@@ -32,6 +32,14 @@ See **[environmental features, correctness fixes, APIs, verification and limitat
 
   Packs can also be dragged onto the title screen or loaded from the pause menu at any time, including when the file is opened directly from disk.
 
+## Mods — import a ZIP, no console needed
+
+Open **Mods** from the title screen or pause menu. Choose **Import mod ZIPs**, then **Review & enable** to approve the package and its dependencies. Imported code stays disabled until approval. **Download starter ZIP** provides a complete animated beacon/portal/pocket-realm mod; import it, approve it and start/resume a world.
+
+Packages contain `mod.json` plus CommonJS JavaScript and optional local modules/assets. The full runtime API is available, including `permissions:["*"]`; the importer does not replace it with a limited scripting language. Installed ZIPs persist in IndexedDB when available; session-only importing still works without storage/WebCrypto. Remembered startup is separately opt-in, with `?mods-off` recovery. Same-realm JavaScript remains explicitly trusted, not sandboxed.
+
+See **[the ZIP format and complete authoring/safety guide](docs/MOD-FORMAT.md)**, [manifest schema](docs/mod.schema.json), [starter source](examples/starter-mod/README.md), and [runtime APIs](APIs.md). Mods and Minecraft texture/resource packs have separate importers. Keep matching mod ZIPs with world backups; disabling active dimensions requires returning to the overworld and explicitly handling saved realm data.
+
 ## Features
 
 **World**
@@ -120,7 +128,7 @@ npm install --no-save --package-lock=false playwright-core@1.65.1 @sparticuz/chr
 node --test --test-concurrency=1 tests/*.test.cjs
 ```
 
-The suites use headless Chromium with software WebGL and serve the existing CDN library versions from local npm packages during tests. They cover seeded world startup, touch/desktop controls, layouts, adaptive quality, block edits, physics, crafting, furnaces, saves, resource disposal, graphics/shader passes (including WebGL 1 fallback), camera collision and the audio graph. The worker suite uses real Blob Workers to check scheduling/cancellation/recovery/transfer ownership, shared-kernel parity, world/atlas/movement guards, legacy saves and Worker/SAB-unavailable phone fallback. The environmental suite additionally checks all item categories, boundary destruction, stale mesh rejection, attachment lighting, transparency/depth fallbacks and repeated GPU-target cleanup. The runtime suite exercises live class/system discovery, components/inheritance, custom entity collision/interaction/SkinnedMesh animation, dimension/portal persistence, trusted-mod cleanup, WASM/isolated-frame bindings, real transport data and failed-load recovery. The final combined run passed **58 checks** in software Chromium. See [APIs.md](APIs.md) and the upgrade notes for the full verification scope. Set `CHROME_PATH` to use an existing compatible Chromium installation. On minimal Linux environments missing NSS/NSPR libraries, extract the package's bundled libraries first:
+The suites use headless Chromium with software WebGL and serve the existing CDN library versions from local npm packages during tests. They cover seeded world startup, touch/desktop controls, layouts, adaptive quality, block edits, physics, crafting, furnaces, saves, resource disposal, graphics/shader passes (including WebGL 1 fallback), camera collision and the audio graph. The worker suite uses real Blob Workers to check scheduling/cancellation/recovery/transfer ownership, shared-kernel parity, world/atlas/movement guards, legacy saves and Worker/SAB-unavailable phone fallback. The environmental suite additionally checks all item categories, boundary destruction, stale mesh rejection, attachment lighting, transparency/depth fallbacks and repeated GPU-target cleanup. The runtime suite exercises live class/system discovery, components/inheritance, custom entity collision/interaction/SkinnedMesh animation, dimension/portal persistence, trusted-mod cleanup, WASM/isolated-frame bindings, real transport data and failed-load recovery. The final combined run passed **69 checks** in software Chromium, including the ZIP importer’s file-input/module/storage/archive/UI coverage and all 58 prior checks. See [APIs.md](APIs.md) and the upgrade notes for the full verification scope. Set `CHROME_PATH` to use an existing compatible Chromium installation. On minimal Linux environments missing NSS/NSPR libraries, extract the package's bundled libraries first:
 
 ```bash
 node -e "require('@sparticuz/chromium').inflate(require('path').resolve('node_modules/@sparticuz/chromium/bin/al2023.tar.br')).then(console.log)"

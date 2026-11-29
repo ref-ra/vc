@@ -19,7 +19,7 @@ rt.classes.describe('engine:RuntimeEntity');
 rt.diagnostics;                      // last 100 owned errors, phase/message/time
 ```
 
-The bootstrap catalog connects the existing lexical engine objects once: Game, world, player, Player, Entities, Mobs, Physics, Interaction, Graphics, Environment, Avatar, Input, AudioSystem, Save, Resources, ChunkManager, Terrain, Mesher, Atlas, Blocks, Items, Settings, Scheduler, Events, WorkerIntegration, Sky, Weather, Particles, Inventory, RenderQuality, Viewport, TouchControls, THREE, plus live renderer/scene/camera/workers providers. The class catalog includes the actual Rand, Noise, GrowBuf, Chunk, World, MeshBuilder and WorkerManager constructors and the three extension base classes.
+The bootstrap catalog connects the existing lexical engine objects once: Game, world, player, Player, Entities, Mobs, Physics, Interaction, Graphics, Environment, Avatar, Input, AudioSystem, Save, Resources, ChunkManager, Terrain, Mesher, Atlas, Blocks, Items, Settings, Scheduler, Events, WorkerIntegration, Sky, Weather, Particles, Inventory, RenderQuality, Viewport, TouchControls, THREE, HUD, Menus, Screens, ResourcePack, plus live renderer/scene/camera/workers providers. The class catalog includes the actual Rand, Noise, GrowBuf, Chunk, World, MeshBuilder and WorkerManager constructors and the three extension base classes.
 
 **New registrations automatically appear in discovery and live system lookup.** They do not require a new host wrapper or a hardcoded name list. System registration is not automatic scheduling: a system explicitly subscribes to a phase with `ctx.hook`. Registered native classes are their real constructors; creating another World or extending Player's internals does not magically replace the active engine singleton. Use the supported dimension/entity paths below, or an explicit scoped patch.
 
@@ -27,7 +27,11 @@ IDs are bounded `owner:Name` strings. Mod IDs use lower-case letters, digits, `_
 
 ## 2. Trusted mod loading, permissions and dependencies
 
-There is deliberately **no automatic download/eval of a mod manifest**. Host code imports/reviews JavaScript and explicitly approves activation:
+**In-game ZIP importing is now available:** click **Mods** on the title or pause menu, import ZIPs, then **Review & enable**. The manager uses this same runtime—not a reduced mod API—and never executes imported code before approval. Startup execution is a separate opt-in for exact content/capabilities. See [ZIP format, authoring and safety guide](docs/MOD-FORMAT.md), [manifest schema](docs/mod.schema.json), and [working starter package source](examples/starter-mod/README.md). The Mods screen can generate/download that starter ZIP without console commands or a server.
+
+ZIP mods receive `ctx.package` for packaged files, JS/JSON modules, HTML/CSS/GLSL/WASM assets and owned Blob URLs. Standard programmatic mods receive null unless their trusted host supplies `packageAPI`. Both use the same classes/systems/hooks and capability declarations; `permissions:["*"]` is expanded to all known capabilities by the package importer before runtime approval. IndexedDB/WebCrypto are optional for session-only use. The importer is discoverable as `VoxelRuntime.systems['engine:modPackages']`; its native methods can be inspected using the normal runtime tools.
+
+There is no unsolicited mod download or implicit trust. Host code may still import/review JavaScript and explicitly approve programmatic activation:
 
 ```js
 const permissions = ['classes','systems','events','entities','physics','render'];
@@ -234,6 +238,12 @@ Development browser dependencies (not game dependencies): playwright-core, @spar
 
 Verified in software Chromium: real discovery/ownership/dependency/version checks; inheritance/interfaces/components; live entity frame/tick/physics/raycast/render/SkinnedMesh animation; both custom render paths and state/error recovery; actual terrain worker/fallback; dimension/portal traversal; edited-world/entity/system compressed persistence; invalid/failed-load rejection and rollback; real WASM export; sandboxed iframe/MessagePort handles; data transport state application; BFCache-style worker recreation; activation rollback; unload cleanup/revocation; the shipped example. Prior gameplay, mobile, environment and worker suites remain included. Hardware Safari/iOS/Android/Firefox, network servers, thermal behavior and frame-rate improvements are **not** claimed from these tests. Browser gesture, origin/CSP, localStorage quota and optional API limits still apply.
 
-### Recorded validation — 2026-11-28
+### Runtime-increment validation — 2026-11-28
 
 Final combined run: **58 passed, 0 failed**, approximately 64.7 seconds in this sandbox. This includes 16 runtime integration cases plus their suite and all 41 prior reported checks. Inline-script/example syntax checks, strict TypeScript declaration checking and `git diff --check` also passed. These are software-browser correctness checks, not hardware FPS or security certification.
+
+### ZIP importer follow-up — 2026-11-28
+
+The combined run now includes `tests/mods.test.cjs`: real mod file inputs, review/enable/disable/remove/export controls, inert code before consent, multi-file CommonJS/circular/JSON modules, packaged GLSL/Blob assets, native ESM/WASM asset loading, dependency order and rollback, corrupt/unsafe ZIP rejection, starter/source parity, actual starter portal/dimension/worker lifecycle, IndexedDB and remembered startup/reloads/safe mode, storage-denied session fallback and touch layout/drop isolation. See docs/MOD-FORMAT.md for importer-specific limits and host CSP requirements. The former 58-check run above is retained as historical validation of the runtime increment.
+
+Final ZIP-importer combined verification: **69 passed, 0 failed**, approximately 136.5 seconds; strict TypeScript declarations and starter/source synchronization also passed. This includes every previous suite plus the 10 new importer integration cases and their suite.

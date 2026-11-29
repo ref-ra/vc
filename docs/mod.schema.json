@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Voxelcraft ZIP mod manifest, format 1",
+  "description": "Structural authoring schema. Runtime compatibility, included-file paths, ZIP integrity and trust approval are additionally checked by the game.",
+  "type": "object",
+  "required": ["format", "formatVersion", "id", "name", "version", "engine", "permissions"],
+  "properties": {
+    "$schema": {"type": "string"},
+    "format": {"const": "voxelcraft-mod"},
+    "formatVersion": {"const": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S"},
+    "description": {"type": "string", "maxLength": 1200},
+    "author": {"type": "string", "maxLength": 160},
+    "license": {"type": "string", "maxLength": 160},
+    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "engine": {"$ref": "#/$defs/range"},
+    "main": {"type": "string", "minLength": 1, "maxLength": 240, "pattern": "\\.(js|cjs)$", "default": "main.js"},
+    "permissions": {
+      "oneOf": [
+        {"type": "array", "items": {"const": "*"}, "minItems": 1, "maxItems": 1},
+        {"type": "array", "uniqueItems": true, "items": {"enum": ["classes", "systems", "events", "entities", "physics", "render", "dimensions", "workers", "resources", "audio", "input", "ui", "network", "bindings", "patch"]}}
+      ]
+    },
+    "dependencies": {"$ref": "#/$defs/dependencies"},
+    "optionalDependencies": {"$ref": "#/$defs/dependencies"},
+    "imports": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {"pattern": "^[a-zA-Z@][a-zA-Z0-9@/_.-]*$", "not": {"const": "@voxelcraft/package"}},
+      "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 240}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$", "not": {"const": "engine"}},
+    "range": {"type": "string", "maxLength": 240, "pattern": "^(\\*|(?:\\^|~|>=|<=|>|<|=)?\\d+\\.\\d+\\.\\d+(?:\\s+(?:\\^|~|>=|<=|>|<|=)?\\d+\\.\\d+\\.\\d+)*)$"},
+    "dependencies": {"type": "object", "maxProperties": 64, "propertyNames": {"$ref": "#/$defs/id"}, "additionalProperties": {"$ref": "#/$defs/range"}}
+  },
+  "additionalProperties": true
+}

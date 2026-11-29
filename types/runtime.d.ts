@@ -92,8 +92,31 @@ export interface DataTransport {
   close(): void;
   readonly bufferedAmount?: number;
 }
+export interface ModPackageManifest extends Omit<ModManifest, 'permissions'> {
+  format: 'voxelcraft-mod';
+  formatVersion: 1;
+  engine: string;
+  name: string;
+  main?: string;
+  description?: string;
+  author?: string;
+  license?: string;
+  permissions: (Capability | '*')[];
+  imports?: Record<string, string>;
+}
+export interface ModPackageAssets {
+  readonly manifest: ModPackageManifest;
+  list(): string[];
+  bytes(path: string): Uint8Array;
+  text(path: string): string;
+  json(path: string): Json;
+  blob(path: string, mimeType?: string): Blob;
+  url(path: string, mimeType?: string): string;
+}
 export interface ModContext {
   readonly id: string; readonly version: string;
+  /** Non-null for ZIP mods, null for normal runtime activation unless supplied by the host. */
+  readonly package: ModPackageAssets | null;
   discover(): RuntimeDiscovery;
   inspect(id: RuntimeId): any;
   readonly classes: ClassRegistry;
@@ -135,6 +158,8 @@ export interface ModContext {
   readonly network: { register(id: RuntimeId, transport: DataTransport): { send(data: Json): void } };
   readonly bindings: { open(): BindingSession; connect(port: MessagePort): () => void };
 }
+/** CommonJS ZIP entrypoints receive this narrowed context. */
+export interface PackagedModContext extends ModContext { readonly package: ModPackageAssets }
 export interface RuntimeDiscovery {
   version: string;
   classes: ClassInfo[];
@@ -159,7 +184,7 @@ export interface RuntimeHost {
   };
   readonly mods: {
     load(manifest: ModManifest, activate: (context: ModContext) => void | Cleanup | Promise<void | Cleanup>,
-      approval: { trusted: boolean; grants?: Capability[] }): Promise<ModContext>;
+      approval: { trusted: boolean; grants?: Capability[]; packageAPI?: ModPackageAssets | null }): Promise<ModContext>;
     unload(id: string, options?: { cascade?: boolean; discardState?: boolean }): Promise<boolean>;
   };
   discover(): RuntimeDiscovery;

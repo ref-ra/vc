@@ -205,6 +205,48 @@
   #touch-actions { margin-right: var(--control-x); margin-bottom: var(--control-y); transform: scale(var(--control-size)); transform-origin: bottom right; }
   @media (max-width: 420px) { .setting-grid { grid-template-columns: 1fr; } #settings-panel, #pause > .panel, #start > .panel { padding: 16px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* Mods: quiet glass/voxel palette, native controls and touch-sized actions. */
+  #mods { z-index:40; padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); backdrop-filter:blur(7px); }
+  #mods-panel { width:820px; min-width:0; max-width:100%; padding:26px; border:1px solid #738a8a77; border-radius:18px; background:radial-gradient(ellipse at 0 0,#26433d88,transparent 60%),#111d26fa; color:#e3eeea; box-shadow:0 30px 110px #000b; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; overflow-wrap:anywhere; }
+  #mods-panel h1,#mods-panel h2,#mods-panel h3 { color:#edf4e5; }
+  #mods-panel h1 { font-size:27px; letter-spacing:-.7px; margin:2px 0 4px; }
+  #mods-panel h2 { font-size:18px; } #mods-panel h3 { font-size:16px; margin:0 0 3px; }
+  #mods-panel p { font-size:12px; line-height:1.65; }
+  #mods-panel .eyebrow { margin:0; font-family:monospace; font-size:9px; }
+  .mod-topbar,.mod-card-heading { display:flex; align-items:center; gap:14px; }
+  .mod-topbar { justify-content:space-between; }
+  #mods-count { display:block; color:#98b2b4; font-size:11px; font-weight:500; letter-spacing:0; margin-top:5px; }
+  #mods-panel .mod-lead { color:#b3c7c5; margin:10px 0 20px; font-size:14px; }
+  #mods .btn { border:1px solid #61828388; border-radius:7px; background:#25414c; font-family:inherit; text-shadow:none; min-height:42px; font-size:12px; margin:0; }
+  #mods .btn:hover:not(:disabled) { background:#375c64; } #mods .btn:disabled { opacity:.45; cursor:default; transform:none; }
+  #mods .btn.mod-primary { background:#c2daa3; border-color:#c2daa3; color:#18312d; font-weight:700; }
+  #mods .btn.mod-primary:hover:not(:disabled) { background:#d5e8bc; }
+  #mods-drop { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px; border:1px dashed #83ae9b99; border-radius:12px; background:#8fb99b08; }
+  #mods-drop.over { background:#b3d59124; border-color:#d5efb5; }
+  #mods-drop strong { font-size:15px; } #mods-drop p { color:#9bb7b9; margin-bottom:0; }
+  .mod-options,.mod-toolbar,.mod-card-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .mod-options { gap:18px; margin:12px 0 5px; color:#b2c9c8; }
+  #mods input[type=checkbox] { width:17px; height:17px; accent-color:#c2daa3; vertical-align:middle; margin-right:5px; }
+  .mod-toolbar { padding-top:13px; margin-top:13px; border-top:1px solid #ffffff15; }
+  #mods-panel .mod-muted { color:#9fb8bc; font-size:11px; }
+  #mods-status { padding:12px 14px; margin:14px 0 !important; border:1px solid #adc9a526; border-radius:8px; background:#91b19c0c; color:#c7dcbc; white-space:pre-wrap; }
+  #mods-status[data-error=true],#mods-panel .mod-error { color:#ffbea9; } #mods-status[data-error=true] { border-color:#d18b6a77; background:#b85d3c12; }
+  #mods-review { margin:16px 0; padding:19px; border:1px solid #ceb88b88; border-radius:11px; background:#c6a87109; }
+  #mods-review-warning { color:#e6ccb0; } .mod-review-item { padding:13px 0; border-bottom:1px solid #ffffff15; }
+  .mod-check { display:block; font-size:12px; line-height:1.6; padding:10px 0; }
+  #mods-list { display:grid; gap:12px; margin:18px 0; }
+  .mod-card { border:1px solid #71878a44; border-radius:12px; padding:17px; background:#ffffff04; }
+  .mod-monogram { width:42px; height:42px; flex:none; border-radius:10px; display:grid; place-items:center; font:700 13px monospace; color:#c3e2bb; background:linear-gradient(145deg,#446358,#263f4a); border:1px solid #91b39c55; }
+  .mod-card-intro { flex:1; min-width:0; }.mod-card-intro p { margin:0; }
+  .mod-pill { border-radius:20px; background:#a8bcc311; border:1px solid #98b1b333; color:#a8bfc3; padding:4px 8px; font-size:10px; flex:none; }
+  .mod-pill.active { color:#d2ebb5; background:#a7cf6720; border-color:#a7cf6755; }
+  #mods-panel .mod-description { color:#ccd9d6; margin:11px 0 6px; }.mod-card-actions { margin:13px 0 0; }
+  .mod-details,.mod-guide { margin-top:13px; border-top:1px solid #ffffff16; padding-top:11px; }
+  #mods summary { cursor:pointer; font-size:12px; color:#b4cfca; padding:3px 0; }
+  .mod-source { font:11px/1.6 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; background:#0003; padding:12px; border-radius:6px; max-height:240px; overflow:auto; user-select:text; -webkit-user-select:text; }
+  .mod-empty { text-align:center; padding:32px 20px; border:1px solid #8dafa51f; border-radius:12px; }.mod-empty p { max-width:420px; margin:10px auto !important; color:#a8bebe; }
+  @media(max-width:540px) { #mods-panel { padding:17px; border-radius:12px; } #mods-drop { align-items:stretch; flex-direction:column; padding:16px; } .mod-card-heading { gap:9px; flex-wrap:wrap; } .mod-pill { margin-left:auto; } #mods .mod-card-actions .btn { flex:1; } .mod-topbar { gap:8px; } #mods-panel h1 { font-size:23px; } }
+
 </style>
 </head>
 <body>
@@ -256,6 +298,7 @@
       <div class="row">
         <button class="btn" id="btn-resume">Back to Game</button>
         <button class="btn" id="btn-settings">Settings</button>
+        <button class="btn" id="btn-mods">Mods</button>
         <button class="btn" id="btn-save">Save World</button>
         <button class="btn" id="btn-load">Load World</button>
         <button class="btn" id="btn-export">Export JSON</button>
@@ -365,6 +408,46 @@
     </div>
   </div>
 
+  <!-- ZIP mods: independent from texture/resource-pack imports. -->
+  <div id="mods" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mods-title">
+    <div class="panel" id="mods-panel" tabindex="-1">
+      <div class="mod-topbar"><div><p class="eyebrow">BUILD BEYOND THE BLOCKS</p><h1 id="mods-title">Your mods <span id="mods-count"></span></h1></div><button class="btn small" id="mods-close">Done</button></div>
+      <p class="mod-lead">New worlds. New rules. Your kind of game.</p>
+      <div id="mods-drop">
+        <div><strong>Drop mod ZIPs here</strong><p>Not a texture pack. Packages use mod.json + JavaScript.</p></div>
+        <button class="btn mod-primary" id="mods-pick">Import mod ZIPs</button>
+        <input type="file" id="mods-file" accept=".zip,application/zip,application/x-zip-compressed" multiple class="hidden" aria-label="Choose mod ZIP packages">
+      </div>
+      <div class="mod-options"><label><input type="checkbox" id="mods-session"> Session only</label><label><input type="checkbox" id="mods-replace"> Replace an installed, disabled version</label></div>
+      <p class="mod-muted" id="mods-storage">Opening local mod storage …</p>
+      <div class="mod-toolbar"><button class="btn small" id="mods-template">Download starter ZIP</button><button class="btn small" id="mods-backup">Export world backup</button><button class="btn small hidden" id="mods-return">Return to overworld</button><button class="btn small" id="mods-forget">Forget startup approvals</button></div>
+      <p class="mod-muted" id="mods-world-note"></p>
+      <p id="mods-status" role="status" aria-live="polite">Import a ZIP to get started.</p>
+      <button class="btn small hidden" id="mods-operation-cancel">Cancel ZIP reading</button>
+      <section id="mods-review" class="hidden" aria-labelledby="mods-review-title">
+        <h2 id="mods-review-title">Review executable code</h2><p id="mods-review-warning"></p><div id="mods-review-body"></div>
+        <label class="mod-check" id="mods-trust-row"><input type="checkbox" id="mods-confirm-trust"> I trust the code in every package listed above.</label>
+        <div id="mods-remember-row"><label class="mod-check"><input type="checkbox" id="mods-remember"> Remember approval and enable these exact ZIPs on startup</label><p class="mod-muted" id="mods-remember-note"></p></div>
+        <label class="mod-check" id="mods-discard-row"><input type="checkbox" id="mods-discard"> Discard saved inactive dimensions owned by these mods. I have exported any world data I need.</label>
+        <div class="mod-card-actions"><button class="btn mod-primary" id="mods-approve" disabled>Trust &amp; enable</button><button class="btn" id="mods-review-cancel">Cancel</button></div>
+      </section>
+      <div id="mods-list" aria-label="Installed mod packages"></div>
+      <details class="mod-guide"><summary>Make a mod · ZIP format &amp; safety</summary>
+        <div class="mod-card-actions"><button class="btn small" id="mods-guide-download">Download format guide</button><button class="btn small" id="mods-schema-download">Download manifest schema</button></div>
+        <p>Put mod.json and main.js at ZIP root (one enclosing folder is also accepted). main.js exports activate(ctx); relative require() loads local JavaScript and JSON. Use ctx.package for HTML, CSS, shaders, images, audio and WASM assets. Download the starter for a complete working package.</p>
+        <pre class="mod-source">{"format":"voxelcraft-mod","formatVersion":1,
+ "id":"your_mod","name":"Your mod","version":"1.0.0",
+ "engine":"^1.0.0","main":"main.js","permissions":["*"]}
+
+exports.activate = ctx =&gt; {
+  ctx.systems.register('your_mod:hello', {message:'Hello world'});
+};</pre>
+        <p>All existing runtime capabilities are available; “*” requests all of them. Imported code is trusted page JavaScript, not sandboxed code. Node built-ins and native executables do not run in a browser. Prefer explicit permissions and tracked cleanup. See docs/MOD-FORMAT.md and APIs.md in the source.</p>
+        <p>Keep matching ZIPs with modded save backups. Use <code>?mods-off</code> in the game URL to skip remembered startup mods. Disabling cannot undo arbitrary browser/network side effects. Archive size/path checks protect import stability, not you from malicious JavaScript.</p>
+      </details>
+    </div>
+  </div>
+
   <!-- Death screen -->
   <div id="death" class="overlay hidden">
     <div class="panel">
@@ -390,6 +473,7 @@
         <button class="btn" id="btn-play">Play New World</button>
         <button class="btn" id="btn-continue">Continue Saved World</button>
         <button class="btn" id="btn-title-settings">Settings</button>
+        <button class="btn" id="btn-title-mods">Mods</button>
       </div>
       <div id="dropzone">
         Drop a Minecraft Java resource pack (.zip) here, or
@@ -4162,6 +4246,7 @@ const Input = {
   init(canvas) {
     this.canvas = canvas;
     window.addEventListener('keydown', (e) => {
+      if(ModUI.isOpen()){if(e.code==='Escape'){e.preventDefault();ModUI.close();}return;}
       if (e.code !== 'Escape' && e.target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable)) return;
       if (!this.keys[e.code]) Events.emit('keypress', e.code, e);
       this.keys[e.code] = true;
@@ -4182,7 +4267,7 @@ const Input = {
       if (!this.locked) { this.reset(); Events.emit('unlock'); }
     });
   },
-  active() { return Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead && (this.locked || TouchControls.enabled); },
+  active() { return Game.running && Game.ready && !Game.paused && !ModUI.isOpen() && !Screens.isOpen() && !player.dead && (this.locked || TouchControls.enabled); },
   reset() { this.keys = {}; this.buttons = [false, false, false]; this.dx = this.dy = this.wheel = 0; TouchControls.reset(); },
   lock() { if (TouchControls.enabled || this.locked || !this.canvas) return; try { const r = this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not allowed outside a user gesture */ } },
   unlock() { this.reset(); if (this.locked) document.exitPointerLock(); },
@@ -6114,10 +6199,10 @@ const Menus = {
     const dz = $('dropzone');
     ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
     ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('over'); }));
-    dz.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f && f.name.toLowerCase().endsWith('.zip')) loadPack(f); else packStatus('Please drop a .zip resource pack'); });
+    dz.addEventListener('drop', (e) => { e.stopPropagation();const f = e.dataTransfer.files[0]; if (f && f.name.toLowerCase().endsWith('.zip')) loadPack(f); else packStatus('Please drop a .zip resource pack'); });
     // Whole-window drop also works while playing
     window.addEventListener('dragover', (e) => e.preventDefault());
-    window.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && f.name.toLowerCase().endsWith('.zip')) loadPack(f); });
+    window.addEventListener('drop', (e) => { e.preventDefault();if(ModUI.isOpen()){if(!ModUI.busy)void ModUI.importFiles(e.dataTransfer?.files||[]);return;} const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && f.name.toLowerCase().endsWith('.zip')) loadPack(f); });
 
     // Auto-load a pack served next to index.html (needs http://, not file://): ?pack=name.zip or resourcepack.zip
     if (location.protocol.startsWith('http')) {
@@ -6174,6 +6259,7 @@ const Game = {
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
     Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); AudioSystem.init();
     WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
+    ModUI.init();
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
     window.addEventListener('pageshow',e=>{if(e.persisted&&EngineWorkers.closed)WorkerIntegration.init();});
     HUD.debug = false;
@@ -6472,7 +6558,7 @@ class RuntimeObjects {
 }
 class RuntimeModManager {
   constructor(runtime){this.runtime=runtime;this.records=new Map();}
-  async load(manifest,activate,{trusted=false,grants=[]}={}) {
+  async load(manifest,activate,{trusted=false,grants=[],packageAPI=null}={}) {
     const m=RuntimeUtil.json(manifest,65536),id=m.id;
     if(!trusted)throw new Error('Same-realm mods require explicit host trust; use data bindings for isolated guests');
     if(typeof id!=='string'||!/^[a-z][a-z0-9_.-]{0,63}$/.test(id)||id==='engine'||this.records.has(id)||typeof activate!=='function')throw new Error('Invalid or duplicate mod id');
@@ -6480,7 +6566,7 @@ class RuntimeModManager {
     RuntimeUtil.version(m.version);if(!RuntimeUtil.satisfies(this.runtime.version,m.engine||'^1.0.0'))throw new Error('Incompatible runtime version');
     if(!Array.isArray(m.permissions||[])||(m.permissions||[]).some(p=>!this.runtime.capabilities.includes(p)||!grants.includes(p)))throw new Error('Unapproved mod capabilities');
     for(const [dep,range]of Object.entries({...m.optionalDependencies,...m.dependencies})){const d=this.records.get(dep);if(!d&&!m.dependencies?.[dep])continue;if(!d||d.status!=='active'||!RuntimeUtil.satisfies(d.version,range))throw new Error('Missing/incompatible dependency '+dep);}
-    const entry={...m,id,permissions:new Set(m.permissions||[]),status:'loading',cleanup:[],faults:0};this.records.set(id,entry);
+    const entry={...m,id,packageAPI,permissions:new Set(m.permissions||[]),status:'loading',cleanup:[],faults:0};this.records.set(id,entry);
     const ctx=this.runtime.context(entry);entry.context=ctx;
     let timer;
     try{const cleanup=await Promise.race([Promise.resolve().then(()=>activate(ctx)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Mod activation timed out')),10000);})]);
@@ -6646,7 +6732,7 @@ class RuntimeHost {
     for(const s of x.systems){const e=this.systemRecords.get(s.id);if(!this.call(e.owner,'system:load',()=>e.load(s.data,e.get())).ok)throw new Error('System restore failed');}
   }
   context(m){const owner=m.id,host=this,check=p=>{if(host.mods.records.get(owner)!==m)throw new Error('Mod context revoked');host.need(owner,p);},own=fn=>(...args)=>{check();return fn(...args);},track=fn=>{m.cleanup.push(fn);return fn;};
-    const ctx={id:owner,version:m.version,
+    const ctx={id:owner,version:m.version,package:m.packageAPI||null,
       discover:own(()=>host.discover()),inspect:own(id=>host.inspect(id)),
       classes:Object.freeze({get:own((id,range)=>{check('classes');host.useOwner(owner,host.classes.record(id).owner);return host.classes.require(id,range);}),register:own((id,ctor,o={})=>{check('classes');return host.classes.register(id,ctor,{...o,owner});}),define:own((id,o)=>{check('classes');return host.classes.define(id,{...o,owner});}),interface:own((id,methods,o={})=>{check('classes');return host.classes.interface(id,methods,{...o,owner});}),component:own((id,methods,o={})=>{check('classes');return host.classes.component(id,methods,{...o,owner});}),create:own((id,...args)=>{check('classes');const r=host.classes.record(id);host.useOwner(owner,r.owner);if(r.owner!==owner)throw new Error('Create a local subclass to own dependency instances');return host.classes.create(id,...args);}),release:own(o=>{if(host.classes.instances.get(o)?.owner!==owner)throw new Error('Instance ownership violation');return host.classes.release(o,true);}),unregister:own(id=>host.classes.unregister(id,owner)),list:own(f=>host.classes.list(f)),isA:own((v,id)=>host.classes.isA(v,id))}),
       systems:Object.freeze({register:own((id,value,o={})=>{check('systems');return host.registerSystem(id,value,{...o,owner});}),get:own((id,range='*')=>{check('systems');const e=host.systemRecords.get(id);if(!e||!RuntimeUtil.satisfies(e.version,range))throw new Error('Missing/incompatible system');host.useOwner(owner,e.owner);return e.get();})}),
@@ -6667,9 +6753,298 @@ class RuntimeHost {
 const VoxelRuntime=new RuntimeHost();
 Object.defineProperty(window,'VoxelRuntime',{value:VoxelRuntime,writable:false,configurable:false,enumerable:true});
 // Bootstrap lexical engine ownership once. Further registrations are automatic.
-for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Input,AudioSystem,Save,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE}))VoxelRuntime.registerSystem('engine:'+id,value);
+for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Input,AudioSystem,Save,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack}))VoxelRuntime.registerSystem('engine:'+id,value);
 for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});
 for(const [id,ctor]of Object.entries({RuntimeValue,RuntimeEntity,RuntimeDimension,Rand,Noise,GrowBuf,Chunk,World,MeshBuilder,WorkerManager}))VoxelRuntime.classes.register('engine:'+id,ctor,{abstract:['RuntimeValue','RuntimeEntity','RuntimeDimension'].includes(id),metadata:{native:true}});
+
+/* ZIP packages are executable trusted code. Parsing/listing NEVER evaluates JS. */
+const ModArchive = {
+  limits:Object.freeze({compressed:32*1024*1024,expanded:96*1024*1024,file:16*1024*1024,files:1024,manifest:65536,script:2*1024*1024,scripts:8*1024*1024}),
+  utf8:new TextDecoder('utf-8',{fatal:true}),
+  path(name,directory=false){
+    if(typeof name!=='string'||!name||name.length>240||/[\\\x00-\x1f\x7f-\x9f:]/.test(name)||name.startsWith('/')||name.normalize('NFC')!==name)throw new Error('Unsafe or noncanonical ZIP path: '+String(name).slice(0,160));
+    const value=directory&&name.endsWith('/')?name.slice(0,-1):name;
+    if(value.split('/').some(part=>!part||part==='.'||part==='..'))throw new Error('ZIP paths cannot contain traversal, empty or dot segments');return value;
+  },
+  resolve(name,from=''){
+    if(typeof name!=='string'||!name||name.startsWith('/')||/[\\\x00-\x1f\x7f-\x9f:]/.test(name))throw new Error('Invalid package path');
+    const parts=from?from.split('/'):[];for(const part of name.split('/')){if(part==='.'||!part)continue;if(part==='..'){if(!parts.length)throw new Error('Package path escapes root');parts.pop();}else parts.push(part);}return this.path(parts.join('/'));
+  },
+  directory(bytes){
+    const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),n=bytes.length,need=(ok,text)=>{if(!ok)throw new Error(text);};let end=-1;
+    need(n>=22&&n<=this.limits.compressed,'ZIP must be at most 32 MiB');
+    for(let p=n-22;p>=Math.max(0,n-65557);p--)if(view.getUint32(p,true)===0x06054b50&&p+22+view.getUint16(p+20,true)===n){end=p;break;}
+    need(end>=0,'Not a complete ZIP archive');
+    const count=view.getUint16(end+10,true),size=view.getUint32(end+12,true),start=view.getUint32(end+16,true);
+    need(!view.getUint16(end+4,true)&&!view.getUint16(end+6,true)&&view.getUint16(end+8,true)===count,'Multi-disk ZIP is not supported');
+    need(count>0&&count<=this.limits.files&&count!==65535&&start!==0xffffffff&&size!==0xffffffff,'ZIP file count limit exceeded or ZIP64 unsupported');
+    need(start+size===end,'Invalid ZIP directory boundaries');const entries=new Map(),ranges=[];let p=start,total=0;
+    for(let i=0;i<count;i++){
+      need(p+46<=end&&view.getUint32(p,true)===0x02014b50,'Invalid ZIP directory record');
+      const flags=view.getUint16(p+8,true),method=view.getUint16(p+10,true),crc=view.getUint32(p+16,true),compressed=view.getUint32(p+20,true),expanded=view.getUint32(p+24,true),nl=view.getUint16(p+28,true),el=view.getUint16(p+30,true),cl=view.getUint16(p+32,true),attr=view.getUint32(p+38,true),local=view.getUint32(p+42,true);
+      need(p+46+nl+el+cl<=end&&nl>0,'Truncated ZIP filename');const raw=bytes.subarray(p+46,p+46+nl);
+      need((flags&1)===0&&(method===0||method===8),'Encrypted or unsupported ZIP compression');
+      need(view.getUint16(p+34,true)===0&&(attr>>>16&0xf000)!==0xa000,'ZIP disks/symlinks are not supported');
+      need((flags&2048)!==0||raw.every(b=>b<128),'Use UTF-8 ZIP filenames');
+      let name;try{name=this.utf8.decode(raw);}catch(_){throw new Error('ZIP filename is not valid UTF-8');}
+      const dir=name.endsWith('/');this.path(name,dir);need(!entries.has(name),'Duplicate ZIP entry: '+name);
+      need(expanded<=this.limits.file&&compressed!==0xffffffff&&expanded!==0xffffffff,'ZIP entry exceeds 16 MiB or uses ZIP64');total+=expanded;need(total<=this.limits.expanded,'Expanded ZIP exceeds 96 MiB');
+      need(local+30<=start&&view.getUint32(local,true)===0x04034b50,'Invalid ZIP local header');
+      const localName=view.getUint16(local+26,true),localExtra=view.getUint16(local+28,true),data=local+30+localName+localExtra;
+      need(view.getUint16(local+6,true)===flags&&view.getUint16(local+8,true)===method&&localName===nl&&data+compressed<=start,'ZIP header/size mismatch');
+      need(bytes.subarray(local+30,local+30+localName).every((b,j)=>b===raw[j]),'ZIP local filename mismatch');
+      entries.set(name,{name,dir,crc,compressed,expanded});ranges.push([local,data+compressed]);p+=46+nl+el+cl;
+    }
+    need(p===end,'Unexpected ZIP directory data');ranges.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ranges.length;i++)need(ranges[i][0]>=ranges[i-1][1],'Overlapping ZIP entries');
+    const manifests=[...entries.values()].filter(e=>!e.dir&&!e.name.startsWith('__MACOSX/')&&(e.name==='mod.json'||/^[^/]+\/mod\.json$/.test(e.name)));
+    need(manifests.length===1,'Include exactly one mod.json at ZIP root (or inside one enclosing folder)');
+    const manifest=manifests[0],root=manifest.name.slice(0,-8);need(manifest.expanded<=this.limits.manifest,'mod.json exceeds 64 KiB');
+    for(const e of entries.values())if(!e.dir&&!e.name.startsWith('__MACOSX/')&&e.name!=='.DS_Store'&&!e.name.startsWith(root))throw new Error('Files must be inside the mod.json package folder');
+    return {entries,manifest,root,total};
+  },
+  crcTable:null,
+  async inflate(file,entry,progress,signal){
+    if(!this.crcTable){this.crcTable=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;this.crcTable[n]=c>>>0;}}
+    const table=this.crcTable;
+    return new Promise((resolve,reject)=>{
+      const stream=file.internalStream('uint8array'),chunks=[];let length=0,crc=0xffffffff,failed=false;
+      const abort=()=>fail(new DOMException('Import cancelled','AbortError'));
+      const fail=e=>{if(failed)return;failed=true;stream.pause();signal?.removeEventListener('abort',abort);reject(e);};
+      if(signal?.aborted){abort();return;}signal?.addEventListener('abort',abort,{once:true});
+      stream.on('data',chunk=>{if(failed)return;length+=chunk.length;if(length>entry.expanded||length>this.limits.file){fail(new Error('Inflated ZIP entry exceeds declared size'));return;}
+        for(let i=0;i<chunk.length;i++)crc=table[(crc^chunk[i])&255]^(crc>>>8);chunks.push(chunk);stream.pause();progress?.(chunk.length);setTimeout(()=>{if(!failed)stream.resume();},0);
+      }).on('error',fail).on('end',()=>{if(failed)return;if(length!==entry.expanded||((crc^0xffffffff)>>>0)!==entry.crc){fail(new Error('ZIP size/CRC mismatch: '+entry.name));return;}const out=new Uint8Array(length);let offset=0;for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.length;}signal?.removeEventListener('abort',abort);resolve(out);}).resume();
+    });
+  },
+  manifest(raw,files){
+    const m=RuntimeUtil.json(raw,this.limits.manifest),need=(ok,text)=>{if(!ok)throw new Error(text);};
+    need(m&&m.format==='voxelcraft-mod'&&m.formatVersion===1,'Expected voxelcraft-mod formatVersion 1');
+    need(typeof m.id==='string'&&/^[a-z][a-z0-9_.-]{0,63}$/.test(m.id)&&m.id!=='engine','Invalid mod id');RuntimeUtil.version(m.version);
+    for(const [key,max]of Object.entries({name:80,description:1200,author:160,license:160}))if(m[key]!==undefined)need(typeof m[key]==='string'&&m[key].length<=max,'Invalid manifest '+key);
+    need(typeof m.name==='string'&&m.name.trim().length>0,'Mod name is required');
+    need(typeof m.engine==='string'&&RuntimeUtil.satisfies(VoxelRuntime.version,m.engine),'Mod needs a different runtime version');
+    need(Array.isArray(m.permissions)&&m.permissions.every(p=>typeof p==='string'),'Declare permissions as an array');
+    if(m.permissions.includes('*')){need(m.permissions.length===1,'Use * alone for all runtime capabilities');m.permissions=[...VoxelRuntime.capabilities];}
+    need(m.permissions.every(p=>VoxelRuntime.capabilities.includes(p)),'Unknown mod capability');m.permissions=[...new Set(m.permissions)];
+    m.main=m.main||'main.js';this.path(m.main);need(/\.(?:js|cjs)$/.test(m.main)&&files.has(m.main),'main must name an included .js or .cjs CommonJS module');
+    for(const key of ['dependencies','optionalDependencies','imports']){
+      const value=m[key]||{};need(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length<=64,'Invalid '+key);
+      for(const [id,target]of Object.entries(value)){
+        need(typeof target==='string'&&target.length<=240,'Invalid '+key+' value');
+        if(key==='imports'){need(/^[a-zA-Z@][a-zA-Z0-9@/_.-]*$/.test(id)&&id!=='@voxelcraft/package','Invalid module alias');this.path(target);need(files.has(target),'Missing aliased file '+target);}
+        else {need(/^[a-z][a-z0-9_.-]{0,63}$/.test(id)&&id!==m.id&&id!=='engine','Invalid or self dependency');need(target==='*'||target.split(/\s+/).every(part=>/^(?:\^|~|>=|<=|>|<|=)?\d+\.\d+\.\d+$/.test(part)),'Unsupported dependency version range');}
+      }m[key]=value;
+    }
+    return m;
+  },
+  async read(blob,progress=()=>{},signal){
+    if(signal?.aborted)throw new DOMException('Import cancelled','AbortError');
+    if(!blob||typeof blob.arrayBuffer!=='function'||blob.size>this.limits.compressed)throw new Error('Choose a ZIP no larger than 32 MiB');
+    const bytes=new Uint8Array(await blob.arrayBuffer()),directory=this.directory(bytes),zip=await JSZip.loadAsync(bytes),files=new Map();let completed=0;
+    const inflate=async entry=>{const file=zip.files[entry.name];if(!file||file.dir||file.unsafeOriginalName&&file.unsafeOriginalName!==entry.name)throw new Error('Unsafe or mismatched ZIP entry');return this.inflate(file,entry,n=>{completed+=n;progress(Math.min(1,completed/Math.max(1,directory.total)));},signal);};
+    const manifestBytes=await inflate(directory.manifest);let raw;try{raw=JSON.parse(this.utf8.decode(manifestBytes));}catch(_){throw new Error('mod.json must be valid UTF-8 JSON');}
+    for(const e of directory.entries.values())if(!e.dir&&e.name.startsWith(directory.root)&&!e.name.startsWith('__MACOSX/'))files.set(e.name.slice(directory.root.length),null);
+    const manifest=this.manifest(raw,files);let scripts=0;
+    for(const path of files.keys()){const e=directory.entries.get(directory.root+path);if(/\.(?:js|cjs|mjs)$/.test(path)){scripts+=e.expanded;if(e.expanded>this.limits.script||scripts>this.limits.scripts)throw new Error('JavaScript source exceeds package script budget');}
+      files.set(path,path==='mod.json'?manifestBytes:await inflate(e));
+    }
+    let hash=null;if(globalThis.crypto?.subtle){try{const digest=await crypto.subtle.digest('SHA-256',bytes);hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(_){/* Session trust works without WebCrypto. */}}
+    if(signal?.aborted)throw new DOMException('Import cancelled','AbortError');
+    return {manifest,files,hash,expanded:directory.total,blob:new Blob([bytes],{type:'application/zip'})};
+  },
+  program(archive){
+    const {files,manifest}=archive,cache=new Map(),urls=new Map(),texts=new Map();let disposed=false;
+    const alive=()=>{if(disposed)throw new Error('Package assets have been released');};
+    const file=path=>{alive();const name=this.resolve(path),bytes=files.get(name);if(!bytes)throw new Error('Missing package asset: '+name);return {name,bytes};};
+    const mime=path=>({js:'text/javascript',cjs:'text/javascript',mjs:'text/javascript',json:'application/json',css:'text/css',html:'text/html',txt:'text/plain',glsl:'text/plain',frag:'text/plain',vert:'text/plain',wgsl:'text/plain',wasm:'application/wasm',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',svg:'image/svg+xml',ogg:'audio/ogg',wav:'audio/wav',mp3:'audio/mpeg',gltf:'model/gltf+json',glb:'model/gltf-binary'}[path.split('.').pop().toLowerCase()]||'application/octet-stream');
+    const api=Object.freeze({manifest:RuntimeUtil.json(manifest),list:()=>{alive();return [...files.keys()];},bytes:path=>file(path).bytes.slice(),text:path=>{const f=file(path);if(!texts.has(f.name))texts.set(f.name,this.utf8.decode(f.bytes));return texts.get(f.name);},json:path=>JSON.parse(api.text(path)),blob:(path,type)=>{const f=file(path);return new Blob([f.bytes],{type:type||mime(f.name)});},url:(path,type)=>{const f=file(path),key=f.name+'\0'+(type||'');if(!urls.has(key))urls.set(key,URL.createObjectURL(api.blob(f.name,type)));return urls.get(key);}});
+    const resolve=(request,parent)=>{
+      if(Object.prototype.hasOwnProperty.call(manifest.imports,request))return manifest.imports[request];
+      if(!request.startsWith('./')&&!request.startsWith('../'))throw new Error('Use relative require, an imports alias, or @voxelcraft/package (Node built-ins/npm are not bundled)');
+      const path=this.resolve(request,parent.includes('/')?parent.slice(0,parent.lastIndexOf('/')):'');
+      for(const candidate of [path,path+'.js',path+'.cjs',path+'.json',path+'/index.js'])if(files.has(candidate))return candidate;throw new Error('Cannot resolve '+request+' from '+parent);
+    };
+    const load=path=>{
+      alive();if(cache.has(path))return cache.get(path).exports;const module={exports:{}};cache.set(path,module);
+      try{if(path.endsWith('.json'))module.exports=api.json(path);else {if(!/\.(?:js|cjs)$/.test(path))throw new Error('require loads .js/.cjs/.json; bundle ESM or explicitly import a packaged bundle URL');
+        const source=api.text(path).replace(/^#![^\n]*(?:\n|$)/,'');
+        const execute=new Function('module','exports','require','__filename','__dirname',source+'\n//# sourceURL=voxel-mod/'+encodeURIComponent(manifest.id)+'/'+path.split('/').map(encodeURIComponent).join('/'));
+        execute(module,module.exports,request=>request==='@voxelcraft/package'?api:load(resolve(request,path)),path,path.includes('/')?path.slice(0,path.lastIndexOf('/')):'');
+      }return module.exports;}catch(e){cache.delete(path);throw e;}
+    };
+    return {api,load:()=>load(manifest.main),dispose(){if(disposed)return;disposed=true;for(const url of urls.values())URL.revokeObjectURL(url);urls.clear();cache.clear();texts.clear();files.clear();}};
+  }
+};
+
+class ModPackageStore {
+  constructor(){this.db=null;this.records=new Map();this.warning='';}
+  async open(){
+    try{this.db=await new Promise((resolve,reject)=>{const request=indexedDB.open('voxelcraft-mods-v1',1);let settled=false;const timer=setTimeout(()=>{if(!settled){settled=true;reject(new Error('Storage open timed out'));}},4000);
+      request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('packages'))request.result.createObjectStore('packages',{keyPath:'id'});};
+      request.onsuccess=()=>{clearTimeout(timer);if(settled){request.result.close();return;}settled=true;resolve(request.result);};request.onerror=()=>{clearTimeout(timer);settled=true;reject(request.error);};request.onblocked=()=>{clearTimeout(timer);settled=true;reject(new Error('Close other game tabs to open mod storage'));};});
+      this.db.onversionchange=()=>{this.db.close();this.db=null;this.warning='Mod storage changed in another tab. Reload before making persistent changes.';};
+      const records=await this.transaction('readonly',store=>store.getAll());for(const record of records||[])if(record?.id&&record.blob instanceof Blob)this.records.set(record.id,{...record,persistent:true});
+    }catch(e){this.db?.close();this.db=null;this.warning='Session-only mode: '+String(e.message||e)+'. Export ZIPs before closing this page.';}
+  }
+  transaction(mode,fn){return new Promise((resolve,reject)=>{if(!this.db){reject(new Error('Persistent mod storage unavailable'));return;}let result;const tx=this.db.transaction('packages',mode);try{const request=fn(tx.objectStore('packages'));if(request)request.onsuccess=()=>{result=request.result;};}catch(e){tx.abort();reject(e);return;}tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>reject(tx.error||new Error('Mod storage transaction failed (quota or private mode)'));});}
+  async put(record){if(record.persistent){if(!this.db)throw new Error('Storage unavailable; select Session only and retry');await this.transaction('readwrite',store=>store.put(record));}this.records.set(record.id,record);}
+  async putMany(records){if(records.some(r=>r.persistent))await this.transaction('readwrite',store=>{for(const record of records)if(record.persistent)store.put(record);});for(const record of records)this.records.set(record.id,record);}
+  async remove(id){const record=this.records.get(id);if(record?.persistent)await this.transaction('readwrite',store=>store.delete(id));this.records.delete(id);}
+}
+class ModPackageManager {
+  constructor(runtime){this.runtime=runtime;this.store=new ModPackageStore();this.errors=new Map();this.busy=false;this.listeners=new Set();this.ready=null;this.startup=[];runtime.events.on('mod:loaded',()=>this.notify());runtime.events.on('mod:unloaded',()=>this.notify());}
+  notify(){for(const fn of this.listeners)fn();}
+  async init(){if(this.ready)return this.ready;this.ready=(async()=>{await this.store.open();
+    if(new URLSearchParams(location.search).has('mods-off')){this.startup.push('Safe mode: remembered mod startup is disabled for this visit.');return;}
+    for(const record of this.store.records.values())if(record.autoStart&&!this.runtime.mods.records.has(record.id)){
+      try{const plan=await this.prepare(record.id);if(!plan.every(p=>this.approved(p.record,p.archive)))throw new Error('Startup approval missing or changed; review package permissions again');await this.enable(plan,{trusted:true,remember:true});}
+      catch(e){this.errors.set(record.id,String(e.message));this.startup.push(record.manifest.name+': '+e.message);try{const current=this.store.records.get(record.id)||record;await this.store.put({...current,autoStart:false,approval:null});}catch(storageError){this.store.warning='Could not clear failed startup approval: '+storageError.message+'. Use ?mods-off before reloading.';}}
+    }
+  })().finally(()=>this.notify());return this.ready;}
+  approved(record,archive){return !!archive.hash&&record.approval?.hash===archive.hash&&JSON.stringify([...(record.approval.permissions||[])].sort())===JSON.stringify([...archive.manifest.permissions].sort());}
+  async install(file,{session=false,replace=false,progress,signal}={}){
+    const archive=await ModArchive.read(file,progress,signal),m=archive.manifest,old=this.store.records.get(m.id);
+    if(this.runtime.mods.records.has(m.id))throw new Error('Disable '+m.id+' before importing/replacing its ZIP');
+    if(old&&!replace)throw new Error('Package '+m.id+' is already installed. Confirm replacement before importing an update');
+    if(!old&&this.store.records.size>=64)throw new Error('64 installed package budget reached');
+    const record={id:m.id,manifest:m,hash:archive.hash,blob:archive.blob,filename:String(file.name||m.id+'-'+m.version+'.zip'),expanded:archive.expanded,installed:Date.now(),persistent:!session&&!!this.store.db,autoStart:false,approval:null};
+    await this.store.put(record);this.errors.delete(m.id);this.notify();return record;
+  }
+  order(id){const order=[],visited=new Set(),visiting=new Set();const visit=(name,range='*')=>{
+    const live=this.runtime.mods.records.get(name);if(live){if(live.status!=='active'||!RuntimeUtil.satisfies(live.version,range))throw new Error('Active dependency '+name+' is incompatible');return;}
+    const record=this.store.records.get(name);if(!record||!RuntimeUtil.satisfies(record.manifest.version,range))throw new Error('Import compatible dependency '+name+' '+range+' first');
+    if(visiting.has(name))throw new Error('Dependency cycle at '+name);if(visited.has(name))return;visiting.add(name);
+    for(const [dep,required]of Object.entries(record.manifest.dependencies))visit(dep,required);
+    for(const [dep,required]of Object.entries(record.manifest.optionalDependencies))if(this.store.records.has(dep)||this.runtime.mods.records.has(dep))visit(dep,required);
+    visiting.delete(name);visited.add(name);order.push(record);
+  };visit(id);return order;}
+  async prepare(id,progress,signal){const ordered=this.order(id),plan=[];for(const record of ordered){const archive=await ModArchive.read(record.blob,progress,signal);if(archive.manifest.id!==record.id||archive.manifest.version!==record.manifest.version||record.hash&&record.hash!==archive.hash)throw new Error('Stored ZIP integrity/manifest changed; reimport '+record.id);plan.push({record,archive});}return plan;}
+  async enable(plan,{trusted=false,remember=false}={}){
+    if(!trusted)throw new Error('Explicit trust approval is required');const activated=[],previous=new Set(this.runtime.mods.records.keys());
+    try{for(const {record,archive}of plan){if(this.store.records.get(record.id)!==record||this.runtime.mods.records.has(record.id))throw new Error('Activation plan changed; review again');
+        const program=ModArchive.program(archive);let context;
+        try{context=await this.runtime.mods.load(archive.manifest,ctx=>{ctx.defer(()=>program.dispose());const entry=program.load(),activate=typeof entry==='function'?entry:entry?.activate;if(typeof activate!=='function')throw new Error('main must export activate(ctx) or an activation function');if(typeof entry?.deactivate==='function')ctx.defer(()=>entry.deactivate(ctx));return activate.call(entry,ctx);},{trusted:true,grants:archive.manifest.permissions,packageAPI:program.api});}
+        catch(e){program.dispose();throw e;}
+        activated.push(record.id);this.errors.delete(record.id);
+      }
+      await this.store.putMany(plan.map(({record,archive})=>({...record,manifest:archive.manifest,autoStart:!!remember&&record.persistent&&!!archive.hash,approval:remember&&record.persistent&&archive.hash?{hash:archive.hash,permissions:[...archive.manifest.permissions]}:null})));
+      this.notify();return activated;
+    }catch(e){const retained=[];for(const id of activated.reverse())try{if(this.runtime.mods.dependents(id).some(dep=>previous.has(dep)))throw new Error('A previously active mod depends on this provider');await this.runtime.mods.unload(id,{cascade:false,discardState:true});}catch(cleanupError){retained.push(id);this.runtime.report(id,'package:rollback',cleanupError);}const message=String(e.message||e)+(retained.length?'; rollback retained active providers: '+retained.join(', ')+'. Disable their consumers before removing them.':'');for(const {record}of plan)this.errors.set(record.id,message);this.notify();throw new Error(message);}
+  }
+  affected(id){const ids=[],seen=new Set();const visit=name=>{if(seen.has(name))return;seen.add(name);for(const dep of this.runtime.mods.dependents(name))visit(dep);ids.push(name);};visit(id);return ids;}
+  async disable(id,{discardState=false}={}){
+    const affected=this.affected(id);this.runtime.mods.preflightUnload(id,{cascade:true,discardState});
+    // Clear startup approval before unloading so a quota error cannot resurrect code.
+    await this.store.putMany(affected.map(name=>this.store.records.get(name)).filter(Boolean).map(r=>({...r,autoStart:false,approval:null})));
+    await this.runtime.mods.unload(id,{cascade:true,discardState});this.notify();return affected;
+  }
+  async remove(id){if(this.runtime.mods.records.has(id))throw new Error('Disable the mod before removing its ZIP');await this.store.remove(id);this.errors.delete(id);this.notify();}
+  async forgetStartup(){await this.store.putMany([...this.store.records.values()].filter(r=>r.autoStart||r.approval).map(record=>({...record,autoStart:false,approval:null})));this.notify();}
+}
+const ModPackages=new ModPackageManager(VoxelRuntime);
+VoxelRuntime.registerSystem('engine:modPackages',ModPackages,{metadata:{kind:'zip-mod-manager',formatVersion:1}});
+
+/* MOD_STARTER_BEGIN */
+const ModStarter={files:{"config.json":"{\n  \"seed\": \"pocket-realms-v1\"\n}\n","lib/dimension.js":"module.exports = function(ctx) {\n  const Dimension=ctx.classes.get('engine:RuntimeDimension');\n  const stone=ctx.systems.get('engine:Blocks').byName.stone.id;\n  const grass=ctx.systems.get('engine:Blocks').byName.grass_block.id;\n  ctx.workers.register('starter.terrain',{\n    category:'world',\n    validate:p=>Number.isInteger(p.stone)&&Number.isInteger(p.grass),\n    handler:async function terrain(p,job) {\n      const blocks=new Uint8Array(32768),meta=new Uint8Array(32768),biomes=new Uint8Array(256),height=new Uint8Array(256);\n      for(let x=0;x<16;x++) {\n        for(let z=0;z<16;z++) {\n          for(let y=0;y<69;y++)blocks[(x<<11)|(z<<7)|y]=p.stone;\n          blocks[(x<<11)|(z<<7)|69]=p.grass; height[x*16+z]=70;\n        }\n        await job.cooperate();\n      }\n      return {blocks,meta,biomes,height,cols:Array(256).fill(null)};\n    }\n  });\n  ctx.classes.register('starter:Pocket',class Pocket extends Dimension {\n    constructor(options) { super(options); this.spawn=[.5,70,.5]; this.terrainTask='starter.terrain'; this.terrainPayload={stone,grass}; }\n  });\n};\n","lib/entities.js":"module.exports = function(ctx) {\n  const THREE = ctx.systems.get('engine:THREE');\n  const Entity = ctx.classes.get('engine:RuntimeEntity');\n  ctx.classes.register('starter:Beacon',class Beacon extends Entity {\n    constructor(data={}) {\n      super(data); this.solid=true; this.color=Number.isInteger(data.color)?((data.color%3)+3)%3:0;\n      this.mesh=new THREE.Group();\n      const column=new THREE.Mesh(new THREE.BoxGeometry(.6,1,.6),new THREE.MeshBasicMaterial({color:[0x6fe6d0,0xffce75,0xbca5ff][this.color%3]}));\n      column.position.y=.5; this.mesh.add(column); this.column=column;\n    }\n    animate(dt) { this.column.rotation.y+=dt; }\n    interact({action}) { if(action==='use') { this.color=(this.color+1)%3; this.column.material.color.setHex([0x6fe6d0,0xffce75,0xbca5ff][this.color]); this.emit('color',this.color); } }\n    serialize() { return {...super.serialize(),color:this.color}; }\n    restore(data) { super.restore(data); if(Number.isInteger(data.color))this.color=((data.color%3)+3)%3; }\n  });\n  ctx.classes.register('starter:Portal',class Portal extends Entity {\n    constructor(data={}) {\n      super(data); this.destination=typeof data.destination==='string'?data.destination:'starter:pocket'; this.w=1; this.h=3;\n      this.mesh=new THREE.Group();\n      const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.12,8,24),new THREE.MeshBasicMaterial({color:0xc29cff}));\n      ring.position.y=1.3; ring.scale.y=1.4; this.mesh.add(ring);\n    }\n    interact({action}) { if(action==='use') void ctx.dimensions.transition(this.destination).catch(e=>ctx.systems.get('engine:HUD').message('Portal: '+e.message)); }\n    serialize() { return {...super.serialize(),destination:this.destination}; }\n  });\n};\n","main.js":"const registerEntities = require('./lib/entities');\nconst registerDimension = require('./lib/dimension');\nconst config = require('./config.json');\n\nexports.activate = function(ctx) {\n  const game = ctx.systems.get('engine:Game');\n  const player = ctx.systems.get('engine:player');\n  registerEntities(ctx);\n  registerDimension(ctx);\n\n  // Only register reusable capabilities at activation. A new world clears\n  // dimension instances, so install world content in lifecycle callbacks.\n  function prepareWorld() {\n    if (!ctx.discover().dimensions.some(d => d.id === 'starter:pocket'))\n      ctx.dimensions.create('starter:pocket','starter:Pocket',{seed:config.seed});\n  }\n  function populate() {\n    prepareWorld();\n    const existing = ctx.entities.list();\n    const x = player.x + 3, z = player.z;\n    const world = ctx.systems.get('engine:world');\n    const ground = (px,pz) => world.isLoaded(Math.floor(px),Math.floor(pz)) ? world.getHeight(Math.floor(px),Math.floor(pz)) : player.y;\n    const y = ground(x,z);\n    if (!existing.some(o => o.constructor === ctx.classes.get('starter:Beacon')))\n      ctx.entities.spawn('starter:Beacon',{x,y,z});\n    if (!existing.some(o => o.constructor === ctx.classes.get('starter:Portal')))\n      ctx.entities.spawn('starter:Portal',{x,y:ground(x,z+3),z:z+3,destination:ctx.dimensions.current()==='starter:pocket'?'engine:overworld':'starter:pocket'});\n    const message = ctx.systems.get('engine:HUD');\n    message.message('Pocket Realms: beacon and purple portal nearby. Aim and Use / right-click.');\n  }\n  ctx.hook('start',prepareWorld);\n  ctx.hook('ready',populate);\n  if (game.running) { prepareWorld(); if (game.ready) populate(); }\n\n  // HTML/CSS assets use owned DOM, not a separate UI or asset runtime.\n  const note = document.createElement('div');\n  note.className = 'realm-note'; note.textContent = 'POCKET REALMS · beacon + portal';\n  const shadow = ctx.ui.mount(note,ctx.package.text('style.css'));\n  shadow.host.hidden = !game.running;\n  ctx.hook('start',()=>{shadow.host.hidden=false;});\n  ctx.hook('stop',()=>{shadow.host.hidden=true;});\n};\n","mod.json":"{\n  \"format\": \"voxelcraft-mod\",\n  \"formatVersion\": 1,\n  \"id\": \"starter\",\n  \"name\": \"Pocket Realms\",\n  \"version\": \"1.0.0\",\n  \"engine\": \"^1.0.0\",\n  \"author\": \"Voxelcraft starter kit\",\n  \"description\": \"An animated beacon and a portal to a worker-generated pocket realm. Use the purple ring to travel, and the beacon to change its color.\",\n  \"license\": \"MIT\",\n  \"main\": \"main.js\",\n  \"permissions\": [\"classes\", \"systems\", \"events\", \"entities\", \"physics\", \"render\", \"dimensions\", \"workers\", \"ui\"],\n  \"dependencies\": {},\n  \"optionalDependencies\": {}\n}\n","README.md":"# Pocket Realms — starter ZIP mod\n\nZip the CONTENTS of this directory (mod.json at root), or download the identical starter from the in-game Mods menu. Import the ZIP, Review & enable, read the trust notice and approve. Start or resume a world. The rotating beacon and purple portal appear near the player. Aim at either and Use / right-click: the beacon changes color; the portal travels to a flat pocket realm. Its return portal brings you back.\n\nEdits, beacons and portals use the existing extension save format. To disable/remove this mod, first return to the overworld, export the world, then explicitly discard its inactive realm snapshot in the Mods manager. That confirmation does not erase an already exported world file. Keep the ZIP alongside modded save backups.\n\nmain.js is CommonJS. require resolves relative JS/JSON modules. ctx.package reads packaged assets. Classes/hooks/workers/entities/dimensions/UI use the same unrestricted trusted runtime API as programmatic mods; this isn't Node.js and arbitrary code is not sandboxed. Lifecycle hooks repopulate new worlds without duplicating saved objects.\n\nSee docs/MOD-FORMAT.md and APIs.md in the game source for the complete format, lifecycle, browser/security limits and authoring contracts. MIT; see the project's LICENSE.\n\nThe in-game starter download also bundles FORMAT.md, mod.schema.json and the project LICENSE. These are embedded from the authoritative project documents by the optional development helper `node tools/sync-mod-starter.cjs`; no sync/build command is required to play or import a ZIP.\n","style.css":":host { position:absolute; left:50%; top:48px; transform:translateX(-50%); z-index:4; pointer-events:none; }\n.realm-note { padding:6px 10px; border:1px solid #bca5ff66; border-radius:20px; background:#15242bc9; color:#dcdbff; font:10px monospace; letter-spacing:1px; white-space:nowrap; }\n","FORMAT.md":"# Voxelcraft ZIP mods — package format 1\n\n## Install and play (no console required)\n\n1. Click **Mods** on the title screen or pause menu.\n2. Choose **Import mod ZIPs**, or drop ZIPs into the mod manager. This is separate from the Minecraft texture/resource-pack importer.\n3. Imports are installed **disabled**. Nothing in a ZIP runs during archive inspection, listing, source preview or installation.\n4. Choose **Review & enable**. The manager resolves installed dependencies, verifies every ZIP again, and lists every package that will be activated, its requested capabilities, manifest, file list and readable source preview.\n5. Check **I trust the code in every package listed above**, then **Trust & enable**. You are approving real same-realm JavaScript, not sandboxed scripts.\n6. Start/continue a world, or resume your paused world. What the mod adds is determined by its code.\n\nUse **Download starter ZIP** to obtain the complete Pocket Realms example. Import and approve it, then start a world. A rotating beacon and purple portal appear nearby. Aim and Use/right-click: the beacon changes color; the portal travels to a flat pocket realm with a return portal. The source is `examples/starter-mod/`. The download also contains this full guide as `FORMAT.md`, the manifest schema and the project license; the manager can download the guide/schema separately from its authoring section. The downloadable ZIP and checked-in source are compared by browser tests.\n\nThe manager supports ZIP export, dependency-aware disabling, removal, explicit replacement of **disabled** versions, world JSON backup, return to overworld and forgetting startup approvals. Removing a ZIP does not erase an exported world or the normal disk save. Match mod ZIP versions with world backups.\n\n## Package layout\n\n```text\nmy-mod.zip\n├── mod.json\n├── main.js\n├── lib/\n│   └── machines.js\n├── config.json\n├── style.css\n├── shaders/material.glsl\n├── wasm/logic.wasm\n└── README.md\n```\n\nPut `mod.json` at root. One enclosing folder is also supported (`my-mod/mod.json`, `my-mod/main.js`, …). Do not put multiple mods into one ZIP; import multiple ZIPs together instead. Apart from macOS metadata, files in a wrapped ZIP must be inside its package folder. Paths are UTF-8, NFC-normalized, case-sensitive, forward-slash relative paths. Absolute paths, backslashes, dot/traversal segments, duplicate entries, symlinks, encrypted ZIPs, ZIP64, multi-disk ZIPs and unsupported compression methods reject. Ordinary STORE and DEFLATE ZIPs from common ZIP tools are supported.\n\n### mod.json\n\n```json\n{\n  \"format\": \"voxelcraft-mod\",\n  \"formatVersion\": 1,\n  \"id\": \"my_mod\",\n  \"name\": \"My Mod\",\n  \"version\": \"1.0.0\",\n  \"engine\": \"^1.0.0\",\n  \"main\": \"main.js\",\n  \"description\": \"A new kind of machine, creature, world or game rule.\",\n  \"author\": \"Your name\",\n  \"license\": \"MIT\",\n  \"permissions\": [\"classes\", \"systems\", \"events\", \"entities\", \"physics\", \"render\"],\n  \"dependencies\": {\"power\": \"^1.2.0\"},\n  \"optionalDependencies\": {},\n  \"imports\": {\"tools\": \"lib/tools.js\"}\n}\n```\n\n`$schema` is optional metadata and is **never fetched** by the importer. For editor validation point your tooling at the local `docs/mod.schema.json` in this repository. You may omit `$schema` entirely.\n\nRequired: `format`, `formatVersion`, `id`, `name`, `version`, `engine`, `permissions`. `main` defaults to `main.js`; it must name an included `.js` or `.cjs` file. IDs follow the runtime owner rules (`[a-z][a-z0-9_.-]{0,63}`, excluding `engine`). Names are at most 80 characters; description 1,200; author/license 160 each. Version and dependency range syntax is defined in [APIs.md](../APIs.md). Required dependencies must be installed in compatible versions or already active through the runtime. Installed optional dependencies are included in the activation plan; missing optional dependencies are skipped. Cycles or incompatible active providers reject before executing the plan. Bare `imports` aliases resolve to included package files, not URLs or npm packages. Unknown JSON metadata fields are retained but do not automatically implement new behavior.\n\n**All existing runtime capabilities can be requested**, including the full system objects and advanced patch/worker/dimension/binding/UI/network APIs:\n\n```json\n\"permissions\": [\"*\"]\n```\n\n`*` must appear alone and expands to the runtime's complete known capability list. It is not a limited scripting tier. Prefer explicit capability lists so reviewers can understand intent. An added capability after an engine update invalidates remembered wildcard approval and requires review again. Unknown capability names reject; browser-impossible features cannot be enabled by inventing a permission.\n\n## JavaScript modules and lifecycle\n\nFormat 1 uses **CommonJS source** to support multi-file browser packages without source rewriting, an extra bundler dependency or import-map requirements:\n\n```js\nconst machines = require('./lib/machines'); // .js/.cjs/.json/index.js resolution\nconst config = require('./config.json');\nconst tools = require('tools');            // explicit manifest imports alias\n\nexports.activate = async function(ctx) {\n  machines.register(ctx,config);\n  ctx.systems.register('my_mod:power',{watts:0});\n  const timer = setInterval(()=>{},1000);\n  ctx.defer(()=>clearInterval(timer));\n  // May return an additional synchronous/async cleanup function.\n};\n\nexports.deactivate = function(ctx) {\n  // Optional cleanup. Context operations are revoked during unload; capture\n  // raw owned cleanup handles during activation instead of registering here.\n};\n```\n\nAlternatively `module.exports = function activate(ctx) { … }`. Local require supports module caching, circular references and JSON. Each module receives `module`, `exports`, `require`, `__filename`, `__dirname`. Paths cannot escape the virtual package root. There is no browser filesystem mount and no Node process, fs, npm install, native addon or Node module-resolution emulation. Compile TypeScript to CommonJS, bundle third-party dependencies, or use explicit `imports` aliases to vendored modules.\n\n`ctx` is the **same full runtime context** as programmatic trusted mods, with `ctx.package` added; it is not a reduced game API. The mod runs through RuntimeModManager, including owner namespaces, permissions, dependency checks, tracked cleanup and diagnostics. See [APIs.md](../APIs.md) and [types/runtime.d.ts](../types/runtime.d.ts) for classes, inheritance/components, systems/events, entities/collision/animation/render passes, workers, dimensions, saving, patches, UI/audio, bindings and transports.\n\n### Add gameplay when a world exists\n\nRegistration happens when a mod is enabled—even on the title screen. Register class/task/system definitions once in `activate`. New worlds reset live custom entities and dimension instances, so use lifecycle hooks for world content:\n\n```js\nexports.activate = ctx => {\n  // Register classes, terrain workers and other reusable capabilities here.\n  function prepareWorld() {\n    if(!ctx.discover().dimensions.some(d=>d.id==='my_mod:realm'))\n      ctx.dimensions.create('my_mod:realm','my_mod:Realm',{seed:'realm-1'});\n  }\n  function onReady() {\n    prepareWorld();\n    // Spawn missing owned entities, checking ctx.entities.list() first so that\n    // restored saves/transitions do not duplicate persisted objects.\n  }\n  ctx.hook('start',prepareWorld);\n  ctx.hook('ready',onReady);\n  const game=ctx.systems.get('engine:Game');\n  if(game.running){prepareWorld();if(game.ready)onReady();}\n};\n```\n\nHooks/frame/tick/render callbacks remain synchronous; async activation and queued dimension transitions are supported. The importer pauses gameplay while its dialog is open and does not resume merely because you close it. Opening a file picker may also trigger the engine's normal pause-on-blur behavior.\n\n## Packaged assets\n\nOnly activated mods receive this immutable API object (its manifest is a descriptive JSON copy):\n\n```js\nctx.package.manifest;\nctx.package.list();                    // all included package paths\nctx.package.bytes('wasm/logic.wasm');   // independent Uint8Array copy\nctx.package.text('style.css');         // UTF-8 text\nctx.package.json('config.json');        // fresh parsed JSON value\nctx.package.blob('images/skin.png');    // Blob with extension-derived MIME\nctx.package.url('images/skin.png');     // stable per-package Blob URL\nctx.package.url('file.bin','image/png'); // optional explicit MIME\n```\n\nAt module top level, `require('@voxelcraft/package')` returns that same asset API. Asset reads are synchronous because import validation already inflated and verified the files. URLs are tracked and revoked on unload/activation failure; the package API stops working after release. Dispose your own Three textures/materials/mixers, audio nodes, timers and untracked objects using normal runtime resource ownership/defer mechanisms. Blob URLs are page-session resources, not persistent world-save values.\n\nExamples:\n\n```js\nconst wasm=await WebAssembly.instantiate(ctx.package.bytes('wasm/logic.wasm'),imports);\nconst material=new THREE.ShaderMaterial({\n  vertexShader:ctx.package.text('shaders/vertex.glsl'),\n  fragmentShader:ctx.package.text('shaders/fragment.glsl')\n});\nconst element=document.createElement('section');\nelement.textContent='My mod';\nctx.ui.mount(element,ctx.package.text('style.css'));\nconst module=await import(ctx.package.url('vendor/bundled.mjs'));\n```\n\nThe last example supports an actual **self-contained ESM bundle** through native dynamic import; relative imports inside Blob-URL ESM are not rewritten. CommonJS is the supported multi-file relative module graph. HTML/CSS referring to other packaged images/fonts must explicitly use the corresponding package URLs; relative paths in a Blob asset are not magically mounted to a ZIP filesystem. Same-realm trusted mods may use normal browser dynamic imports/network APIs where CORS/CSP permits; the importer does not disable those capabilities.\n\nWASM C++/Rust code must use explicit exported functions/memory/handles or data adapters. A WASM export and a self-contained ESM bundle loaded from package assets are exercised in the tests. No automatic native class sharing, Python interpreter or WGSL renderer is added by the importer. GLSL uses the existing WebGL/Three integration; WGSL needs a separately supplied compatible backend. You cannot package arbitrary native executables and make the browser execute them.\n\n## Persistence, updates and recovery\n\n- Original compressed ZIPs and descriptive metadata are stored in IndexedDB on this origin/device, not uploaded. World JSON remains in the existing save system. Package and world storage are separate.\n- Import is inert. **Remember approval and enable these exact ZIPs on startup** is a separate, unchecked-by-default approval. Every dependency in that plan is visible and receives the same explicit choice.\n- Startup re-reads and structurally validates each ZIP, verifies its SHA-256 and compares its declared capabilities with the saved approval before running it. WebCrypto plus persistent storage is required to remember trust. Fingerprints are integrity checks, **not author signatures or malware detection**, and do not authenticate network code that a trusted mod chooses to fetch.\n- A failed startup disables its remembered approval and reports the error where storage allows. Open the game with **`?mods-off`** to skip all remembered startup mods for that visit, especially if trusted code blocks the main thread. This does not delete ZIPs or world saves. Use **Forget startup approvals** to permanently stop future auto-start; it does not unload currently running code.\n- If IndexedDB is unavailable, the manager clearly labels **Session only**. You can still import, approve and run full mods, and export ZIPs before closing. No WebCrypto is required for session approval. Quota/write failures do not silently overwrite an existing installation; choose Session only or free space.\n- Updates never inherit trust. Disable the old runtime mod, check **Replace an installed, disabled version**, then import the replacement. Replacements clear startup approval. Keep old ZIPs if saved worlds need those exact versions. No implicit hot replacement or save migration is claimed.\n- Enabling a plan rolls back newly activated owned mods on failure and does not cascade-unload preexisting mods. If a preexisting consumer/host pin prevents provider cleanup, the error explicitly identifies retained providers for manual cleanup. Arbitrary side effects of trusted JavaScript cannot be transactionally undone.\n- Disabling lists dependent mods and uses runtime unload preflight. Leave an active mod dimension first using its portal or **Return to overworld**. To discard owned inactive dimension snapshots, explicitly confirm the discard checkbox after exporting the world. Approval preferences for an affected group are cleared before unloading it. All mod lifecycle/class/save limitations in APIs.md still apply.\n- Multiple tabs share origin storage; there is no multiplayer/cross-tab runtime lock. Do not make simultaneous mod edits in several tabs. Database version changes close the old connection and ask for reload.\n\n## Stability and browser limits\n\nArchive budgets are resource-safety limits, not reduced gameplay capabilities: 32 MiB compressed, 96 MiB total declared expansion, 16 MiB per entry, 1,024 entries including directories, 64 KiB manifest, 2 MiB per JavaScript source file and 8 MiB combined `.js/.cjs/.mjs` source. At most 16 files per UI import batch and 64 installed packages. Split or compile oversized code/assets appropriately; avoid shipping development node_modules in a mod ZIP. Browser storage/memory quotas can be lower than these limits.\n\nThe importer preflights central and local ZIP records, file ranges, names and sizes **before** JSZip inflation. Inflation yields between chunks, verifies actual output length and CRC-32, and supports cancelling ZIP reading. This limits ordinary corrupt/archive-bomb cases but is not a formal parser/security audit. Ignored macOS metadata is never executed. Installing and previewing code do not use new Function; **approved CommonJS execution does**. A host CSP must permit the existing inline game scripts and trusted dynamic compilation (`unsafe-eval`); Blob-module/asset use must also be permitted. The importer reports browser execution errors rather than claiming it can bypass CSP. Author-defined arbitrary JavaScript can still block forever, allocate too much memory, ignore cleanup or use sensitive browser APIs. No main-realm API can make that safe.\n\nNo new dependency or game build step is introduced: this reuses the existing JSZip, renderer, worker pool, runtime and save system. IndexedDB and WebCrypto are optional for session play; modern Blob/typed-array/TextDecoder/AbortController/File APIs are used. User gesture, audio unlock, file download, CSP/CORS, sandbox-origin, WebGL and storage quota restrictions remain. Physical Safari/iOS/Android, long-session memory and hardware FPS have not been validated by software Chromium tests.\n\n## Validation\n\n`tests/mods.test.cjs` uses actual file inputs/buttons, JSZip archives, browser module execution, IndexedDB/reloads, native Blob-URL ESM and WASM, world/entity/dimension hooks, MessagePort-compatible existing runtime features and touch viewport layout. It tests inert imports, review/approval, dependencies/cycles/versions/rollback, assets/URL cleanup, malformed ZIP paths/duplicates/encryption/symlinks/sizes/CRC, wrapped packages, safe text rendering, replacement policy, exact starter/source parity, dimension unload guards, remembered startup, safe mode, export/removal and real storage-denial fallback. The previous engine/mobile/environment/runtime/worker suites remain in the combined run.\n\nMaintainers editing the shipped starter/docs can run `node tools/sync-mod-starter.cjs` to refresh the inline template, then `node tools/sync-mod-starter.cjs --check` to verify it. This optional development helper introduces no game build/runtime requirement.\n","mod.schema.json":"{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"title\": \"Voxelcraft ZIP mod manifest, format 1\",\n  \"description\": \"Structural authoring schema. Runtime compatibility, included-file paths, ZIP integrity and trust approval are additionally checked by the game.\",\n  \"type\": \"object\",\n  \"required\": [\"format\", \"formatVersion\", \"id\", \"name\", \"version\", \"engine\", \"permissions\"],\n  \"properties\": {\n    \"$schema\": {\"type\": \"string\"},\n    \"format\": {\"const\": \"voxelcraft-mod\"},\n    \"formatVersion\": {\"const\": 1},\n    \"id\": {\"$ref\": \"#/$defs/id\"},\n    \"name\": {\"type\": \"string\", \"minLength\": 1, \"maxLength\": 80, \"pattern\": \"\\\\S\"},\n    \"description\": {\"type\": \"string\", \"maxLength\": 1200},\n    \"author\": {\"type\": \"string\", \"maxLength\": 160},\n    \"license\": {\"type\": \"string\", \"maxLength\": 160},\n    \"version\": {\"type\": \"string\", \"pattern\": \"^\\\\d+\\\\.\\\\d+\\\\.\\\\d+$\"},\n    \"engine\": {\"$ref\": \"#/$defs/range\"},\n    \"main\": {\"type\": \"string\", \"minLength\": 1, \"maxLength\": 240, \"pattern\": \"\\\\.(js|cjs)$\", \"default\": \"main.js\"},\n    \"permissions\": {\n      \"oneOf\": [\n        {\"type\": \"array\", \"items\": {\"const\": \"*\"}, \"minItems\": 1, \"maxItems\": 1},\n        {\"type\": \"array\", \"uniqueItems\": true, \"items\": {\"enum\": [\"classes\", \"systems\", \"events\", \"entities\", \"physics\", \"render\", \"dimensions\", \"workers\", \"resources\", \"audio\", \"input\", \"ui\", \"network\", \"bindings\", \"patch\"]}}\n      ]\n    },\n    \"dependencies\": {\"$ref\": \"#/$defs/dependencies\"},\n    \"optionalDependencies\": {\"$ref\": \"#/$defs/dependencies\"},\n    \"imports\": {\n      \"type\": \"object\",\n      \"maxProperties\": 64,\n      \"propertyNames\": {\"pattern\": \"^[a-zA-Z@][a-zA-Z0-9@/_.-]*$\", \"not\": {\"const\": \"@voxelcraft/package\"}},\n      \"additionalProperties\": {\"type\": \"string\", \"minLength\": 1, \"maxLength\": 240}\n    }\n  },\n  \"$defs\": {\n    \"id\": {\"type\": \"string\", \"pattern\": \"^[a-z][a-z0-9_.-]{0,63}$\", \"not\": {\"const\": \"engine\"}},\n    \"range\": {\"type\": \"string\", \"maxLength\": 240, \"pattern\": \"^(\\\\*|(?:\\\\^|~|>=|<=|>|<|=)?\\\\d+\\\\.\\\\d+\\\\.\\\\d+(?:\\\\s+(?:\\\\^|~|>=|<=|>|<|=)?\\\\d+\\\\.\\\\d+\\\\.\\\\d+)*)$\"},\n    \"dependencies\": {\"type\": \"object\", \"maxProperties\": 64, \"propertyNames\": {\"$ref\": \"#/$defs/id\"}, \"additionalProperties\": {\"$ref\": \"#/$defs/range\"}}\n  },\n  \"additionalProperties\": true\n}\n","LICENSE":"MIT License\n\nCopyright (c) 2026 BridgeMind\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"},async zip(){const zip=new JSZip();for(const [path,source]of Object.entries(this.files))zip.file(path,source);return zip.generateAsync({type:'blob',compression:'DEFLATE'});}};
+/* MOD_STARTER_END */
+
+const ModUI = {
+  plan:null,selection:null,previousFocus:null,busy:false,
+  node(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;},
+  message(text,error=false){const el=$('mods-status');el.textContent=text;el.dataset.error=String(error);},
+  open(){this.previousFocus=document.activeElement;if(Game.running)Game.pause();Input.reset();$('mods').classList.remove('hidden');this.render();Viewport.fitPanels();$('mods-close').focus();},
+  close(){if(this.busy){this.message('Wait for the current package operation to finish.');return;}$('mods').classList.add('hidden');this.clearReview();Input.reset();this.previousFocus?.focus?.();Viewport.fitPanels();},
+  isOpen(){return !$('mods').classList.contains('hidden');},
+  async work(fn,{cancellable=false}={}){if(this.busy)return;this.busy=true;this.abortController=cancellable?new AbortController():null;this.render();try{await ModPackages.ready;await fn();}catch(e){this.message(e.message||String(e),true);}finally{this.busy=false;this.abortController=null;if(this.isOpen()&&Game.running)Game.pause();this.render();Viewport.fitPanels();}},
+  async importFiles(files){const selected=[...files];if(!selected.length)return;this.open();await ModPackages.ready;let imported=0;await this.work(async()=>{
+    this.clearReview();if(selected.length>16)throw new Error('Import at most 16 ZIPs in one batch');
+    for(const file of selected){this.message('Checking '+file.name+' …');try{await ModPackages.install(file,{session:$('mods-session').checked,replace:$('mods-replace').checked,signal:this.abortController?.signal,progress:f=>{this.message('Checking '+file.name+' · '+Math.round(f*100)+'%');}});imported++;}catch(e){this.message('Imported '+imported+' of '+selected.length+'. '+file.name+': '+e.message,true);return;}}
+    this.clearReview();this.message('Imported '+imported+' package'+(imported===1?'':'s')+'. Nothing has run. Choose Review & enable to approve code.');
+  },{cancellable:true});},
+  clearReview(){if(this.plan)for(const p of this.plan)p.archive.files.clear();this.plan=null;this.selection=null;$('mods-review').classList.add('hidden');$('mods-review-body').replaceChildren();$('mods-confirm-trust').checked=false;$('mods-discard').checked=false;},
+  async review(id,action='enable'){
+    this.clearReview();await this.work(async()=>{
+      let packages=[];if(action==='enable'){this.message('Verifying code and dependencies …');this.plan=await ModPackages.prepare(id,undefined,this.abortController?.signal);if(!this.plan.length)throw new Error('Mod is already active');packages=this.plan.map(p=>({id:p.record.id,manifest:p.archive.manifest}));}
+      else packages=ModPackages.affected(id).map(name=>({id:name,manifest:ModPackages.store.records.get(name)?.manifest||ModPackages.runtime.mods.records.get(name)||{name}}));
+      this.selection={id,action};const body=$('mods-review-body');
+      $('mods-review-title').textContent=action==='enable'?'Review executable code':action==='remove'?'Remove package':'Disable mods';
+      for(const p of packages){const section=this.node('div','mod-review-item');section.append(this.node('strong','',p.manifest.name||p.id),this.node('span','mod-muted',' '+(p.manifest.version||'')+' · '+p.id));
+        if(action==='enable'){section.append(this.node('p','','Requested capabilities: '+(p.manifest.permissions.join(', ')||'none declared — code is still trusted JavaScript')));const archive=this.plan.find(a=>a.record.id===p.id).archive;
+          const details=this.node('details');details.append(this.node('summary','','Manifest & package files'));const pre=this.node('pre','mod-source',JSON.stringify(archive.manifest,null,2)+'\n\n'+[...archive.files.keys()].join('\n'));details.append(pre);
+          const label=this.node('label','mod-check','Read packaged source before approving'),select=this.node('select');select.setAttribute('aria-label','Preview files in '+p.id);select.style.width='100%';
+          for(const path of archive.files.keys()){const option=this.node('option','',path);option.value=path;select.append(option);}select.value=archive.manifest.main;
+          const preview=this.node('pre','mod-source');const show=()=>{const path=select.value,bytes=archive.files.get(path);if(!bytes){preview.textContent='Assets released; review this package again.';return;}preview.textContent=/\.(?:js|cjs|mjs|json|html|css|glsl|frag|vert|wgsl|txt|md)$/i.test(path)?new TextDecoder().decode(bytes.subarray(0,131072))+(bytes.length>131072?'\n… Preview truncated; export ZIP for the full file.':''):'Binary asset · '+bytes.length+' bytes';};select.onchange=show;show();label.append(select);details.append(label,preview);section.append(details);
+        }body.append(section);
+      }
+      $('mods-trust-row').classList.toggle('hidden',action!=='enable');$('mods-remember-row').classList.toggle('hidden',action!=='enable');
+      const canRemember=action==='enable'&&this.plan.every(p=>p.record.persistent&&!!p.archive.hash);this.canRemember=canRemember;$('mods-remember').checked=false;$('mods-remember').disabled=!canRemember;$('mods-remember-note').textContent=canRemember?'Only this exact ZIP and these capabilities will be remembered.':'Remembering startup needs persistent storage and WebCrypto (HTTPS/localhost).';
+      $('mods-discard-row').classList.toggle('hidden',action==='enable');$('mods-review-warning').textContent=action==='enable'?'These packages run real JavaScript in the game’s page. They can access your world, browser storage and network. Capabilities are declarations, not a sandbox. Only enable code you trust.':'This unloads the listed mods and their dependent mods, destroys their live objects and removes owned hooks/resources. Export your world first. Saved inactive dimensions require the discard checkbox; active dimensions must be left first.';
+      $('mods-approve').textContent=action==='enable'?'Trust & enable '+packages.length+' mod'+(packages.length===1?'':'s'):action==='remove'?'Remove package':'Disable listed mods';$('mods-review').classList.remove('hidden');this.message(action==='enable'?'Review every package below. Importing alone never runs code.':'Review the affected mods before continuing.');
+    },{cancellable:action==='enable'});if(this.selection){$('mods-review').scrollIntoView({block:'nearest'});this.render();}
+  },
+  async approve(){if(!this.selection)return;const {id,action}=this.selection;await this.work(async()=>{
+    if(action==='enable'){
+      if(!$('mods-confirm-trust').checked)throw new Error('Confirm that you trust the listed mod code first');
+      const plan=this.plan;await ModPackages.enable(plan,{trusted:true,remember:$('mods-remember').checked});
+      // Maps belong to active programs now, not to the review panel.
+      this.plan=null;this.clearReview();this.message('Enabled '+id+'. '+(Game.running?'Resume the game to use its features.':'Start or continue a world to use its gameplay features.'));
+    }else{
+      if(ModPackages.runtime.mods.records.has(id))await ModPackages.disable(id,{discardState:$('mods-discard').checked});
+      if(action==='remove')await ModPackages.remove(id);this.clearReview();this.message(action==='remove'?'Removed '+id+'. World save files were not deleted.':'Disabled '+id+' and its dependent mods.');
+    }
+  });if(action==='enable'&&this.selection){this.clearReview();this.message('Activation failed: '+(ModPackages.errors.get(id)||'review the diagnostics')+'. Choose Review & enable to retry.',true);}},
+  download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);},
+  render(){
+    const manager=ModPackages,list=$('mods-list');if(!list)return;list.replaceChildren();
+    const records=[...manager.store.records.values()],external=[...manager.runtime.mods.records.values()].filter(m=>!manager.store.records.has(m.id)).map(m=>({id:m.id,name:m.name||m.id,version:m.version,description:m.description||'',permissions:[...m.permissions],dependencies:m.dependencies||{},optionalDependencies:m.optionalDependencies||{}}));
+    const active=[...manager.runtime.mods.records.values()].filter(m=>m.status==='active').length;$('mods-count').textContent=records.length+' installed · '+active+' active';
+    $('mods-storage').textContent=manager.store.warning||(manager.store.db?'ZIPs stay on this device. Code runs only after approval; startup is opt-in.':'Opening local mod storage …');
+    for(const record of [...records,...external.map(m=>({id:m.id,manifest:m,persistent:false,external:true}))]){
+      const m=record.manifest,live=manager.runtime.mods.records.get(record.id),card=this.node('article','mod-card');card.dataset.modId=record.id;
+      const heading=this.node('div','mod-card-heading'),mark=this.node('div','mod-monogram',(m.name||m.id).slice(0,2).toUpperCase()),intro=this.node('div','mod-card-intro');intro.append(this.node('h3','',m.name||m.id),this.node('p','mod-muted',m.version+' · '+m.id+(m.author?' · by '+m.author:'')));heading.append(mark,intro,this.node('span','mod-pill'+(live?' active':''),live?.status|| (manager.errors.has(record.id)?'Needs attention':'Disabled')));card.append(heading);
+      if(m.description)card.append(this.node('p','mod-description',m.description));
+      const deps=Object.entries(m.dependencies||{}).map(([name,range])=>name+' '+range);if(deps.length)card.append(this.node('p','mod-muted','Requires '+deps.join(' · ')));
+      card.append(this.node('p','mod-muted',record.external?'Loaded through runtime API; no ZIP is managed here.':(record.persistent?'Stored on device':'Session only')+' · '+(record.blob.size/1024).toFixed(1)+' KiB ZIP'+(record.autoStart?' · Startup approved':'')));
+      if(manager.errors.has(record.id))card.append(this.node('p','mod-error',manager.errors.get(record.id)));
+      const actions=this.node('div','mod-card-actions'),button=(label,fn,kind='')=>{const b=this.node('button','btn small '+kind,label);b.type='button';b.disabled=this.busy;b.addEventListener('click',fn);actions.append(b);};
+      if(live)button('Disable',()=>this.review(record.id,'disable'));else if(!record.external)button('Review & enable',()=>this.review(record.id),'mod-primary');
+      if(!record.external){button('Export ZIP',()=>this.download(record.blob,record.id+'-'+m.version+'.zip'));button('Remove',()=>this.review(record.id,'remove'));}
+      const details=this.node('details','mod-details');details.append(this.node('summary','','Details & permissions'),this.node('pre','mod-source',JSON.stringify(m,null,2)+(record.hash?'\n\nSHA-256 '+record.hash:'')));card.append(actions,details);list.append(card);
+    }
+    if(!records.length&&!external.length){const empty=this.node('div','mod-empty');empty.append(this.node('h3','','Make room for something new.'),this.node('p','','Import a mod ZIP, or download the starter mod to try an animated beacon and a world-travelling portal. Imported code stays disabled until you approve it.'));list.append(empty);}
+    const current=manager.runtime.dimensions.active;$('mods-world-note').textContent=Game.running?'Current dimension: '+current:'No world is running. Mods can register capabilities now and add gameplay when a world starts.';
+    $('mods-return').classList.toggle('hidden',!Game.running||current==='engine:overworld');$('mods-backup').disabled=this.busy||!Game.running;
+    for(const id of ['mods-pick','mods-template','mods-guide-download','mods-schema-download','mods-forget','mods-return','mods-review-cancel'])$(id).disabled=this.busy;
+    for(const control of $('mods-review').querySelectorAll('input:not(#mods-remember),select'))control.disabled=this.busy;
+    $('mods-remember').disabled=this.busy||!this.canRemember;
+    $('mods-operation-cancel').classList.toggle('hidden',!this.abortController);
+    $('mods-close').disabled=this.busy;$('mods-file').disabled=this.busy;$('mods-replace').disabled=this.busy;$('mods-session').disabled=this.busy;
+    $('mods-approve').disabled=this.busy||!this.selection||(this.selection.action==='enable'&&!$('mods-confirm-trust').checked);
+  },
+  init(){
+    $('btn-title-mods').onclick=$('btn-mods').onclick=()=>this.open();$('mods-close').onclick=()=>this.close();$('mods-operation-cancel').onclick=()=>this.abortController?.abort();$('mods-pick').onclick=()=>$('mods-file').click();
+    $('mods-file').onchange=e=>{const files=[...e.target.files];e.target.value='';void this.importFiles(files);};
+    $('mods-confirm-trust').onchange=()=>this.render();$('mods-review-cancel').onclick=()=>{this.clearReview();this.message('Cancelled. No code was enabled.');this.render();};$('mods-approve').onclick=()=>this.approve();
+    $('mods-guide-download').onclick=()=>this.download(new Blob([ModStarter.files['FORMAT.md']],{type:'text/markdown'}),'voxelcraft-mod-format.md');
+    $('mods-schema-download').onclick=()=>this.download(new Blob([ModStarter.files['mod.schema.json']],{type:'application/json'}),'mod.schema.json');
+    $('mods-template').onclick=()=>this.work(async()=>{this.download(await ModStarter.zip(),'voxelcraft-starter-1.0.0.zip');this.message('Starter ZIP downloaded. Import it here, then review & enable.');});
+    $('mods-backup').onclick=()=>{try{Save.exportFile();this.message('World JSON exported. Keep the matching mod ZIPs with your backup.');}catch(e){this.message('Export failed: '+e.message,true);}};
+    $('mods-return').onclick=()=>this.work(async()=>{manager.runtime.dimensions.transition('engine:overworld');this.message('Returned to the overworld. You can now disable its dimension provider.');});
+    const manager=ModPackages;$('mods-forget').onclick=()=>this.work(async()=>{await manager.forgetStartup();this.message('Forgot all remembered startup approvals. Currently active mods keep running until disabled.');});
+    const drop=$('mods-drop');for(const type of ['dragenter','dragover'])drop.addEventListener(type,e=>{e.preventDefault();e.stopPropagation();drop.classList.add('over');});
+    for(const type of ['dragleave','drop'])drop.addEventListener(type,e=>{e.preventDefault();e.stopPropagation();drop.classList.remove('over');if(type==='drop'&&!this.busy)void this.importFiles(e.dataTransfer.files);});
+    $('mods').addEventListener('keydown',e=>{
+      if(e.key==='Tab'){const panel=$('mods-panel'),controls=[...panel.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary,a[href]')].filter(el=>{
+          if(!el.getClientRects().length)return false;
+          for(let p=el.parentElement;p&&p!==panel;p=p.parentElement)if(p.tagName==='DETAILS'&&!p.open){const summary=[...p.children].find(child=>child.tagName==='SUMMARY');if(!summary?.contains(el))return false;}return true;
+        });const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===panel)){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===panel)){e.preventDefault();first?.focus();}}
+    });
+    document.addEventListener('focusin',e=>{if(this.isOpen()&&!$('mods').contains(e.target)){const close=$('mods-close');(close.disabled?$('mods-panel'):close).focus();}});
+    manager.listeners.add(()=>{if(this.isOpen())this.render();});
+    $('btn-play').disabled=$('btn-continue').disabled=true;
+    manager.init().then(()=>{if(!manager.store.db)$('mods-session').checked=true;if(manager.startup.length)this.message(manager.startup.join('\n'),true);else this.message('Import a ZIP to get started. Packages stay disabled until you approve their code.');this.render();}).catch(e=>this.message('Mod manager startup: '+e.message,true)).finally(()=>{$('btn-play').disabled=false;$('btn-continue').disabled=!Save.hasSave();});
+  }
+};
 
 window.addEventListener('load', () => {
   try { Game.init(); }
