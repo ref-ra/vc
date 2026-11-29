@@ -1,10 +1,10 @@
 # TACZ three-gun Voxelcraft port
 
 This is an independent trusted ZIP mod. From the repository root, run
-`node tools/build-tacz-mod.cjs` to produce `tacz-voxelcraft.zip`. The builder
+`node tools/build-tacz-mod.cjs` to produce `tacz-voxelcraft-1.0.1.zip`. The builder
 requires `zip`, `unzip`, and the supplied `TACZ_v17_public.mcaddon` at the
-repository root. It extracts only the three guns' assets to a temporary directory;
-the third-party files are not duplicated in the source tree. See
+repository root. It bundles only the three guns' assets into one generated CommonJS module in a
+temporary directory; the third-party files are not duplicated in the source tree. See
 [HOW-TO-PLAY.md](HOW-TO-PLAY.md) for installation, controls, attribution and
 implementation limits.
 

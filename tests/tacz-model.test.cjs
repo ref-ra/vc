@@ -9,9 +9,9 @@ function asset(p){const name=path.basename(p);const gun=name.split('.')[0];const
 test('TACZ models contain textured cubes and animated bones',()=>{
   const old=T.TextureLoader.prototype.load;T.TextureLoader.prototype.load=()=>new T.Texture();
   try{
-    const ctx={systems:{get:()=>T},package:{json:asset,url:p=>p}};
+    const ctx={systems:{get:()=>T}};
     for(const id of ['m1911','m16a1','m870']){
-      const m=build(ctx,id);let count=0;m.root.traverse(o=>{if(o.isMesh){count++;assert.ok(o.geometry.index.count>0);assert.equal(o.material.map,m.texture);}});assert.ok(count>100,id);
+      const data={[id]:{geometry:asset(id+'.geo.json'),animations:asset(id+'.animation.json'),texture:'unused'}};const m=build(ctx,id,data);let count=0;m.root.traverse(o=>{if(o.isMesh){count++;assert.ok(o.geometry.index.count>0);assert.equal(o.material.map,m.texture);}});assert.ok(count>100,id);
       const size=new T.Box3().setFromObject(m.root).getSize(new T.Vector3());assert.ok(size.z>.4&&size.z<1.01,id);
       m.pose([['fp.reload',.4]]);assert.ok(Math.abs(m.nodes.rot.rotation.z-m.nodes.rot.userData.baseRot.z)>.1,id);
       m.pose([]);assert.equal(m.nodes.rot.rotation.z,m.nodes.rot.userData.baseRot.z);

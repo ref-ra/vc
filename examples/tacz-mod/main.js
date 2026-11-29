@@ -1,11 +1,12 @@
 const buildModel=require('./model');
+const assets=require('./assets');
 exports.activate=function(ctx){
   const get=n=>ctx.systems.get('engine:'+n),T=get('THREE'),game=get('Game'),p=get('player'),input=get('Input'),native=get('Interaction'),resources=get('Resources');
   const specs=[{id:'m1911',name:'M1911',capacity:7,damage:9,delay:.25,pellets:1},{id:'m16a1',name:'M16A1',capacity:30,damage:7,delay:.1,pellets:1},{id:'m870',name:'M870',capacity:5,damage:4,delay:1.82,pellets:8}];
   const state={armed:false,weapon:0,ammo:specs.map(s=>s.capacity),cooldown:0,reload:0,shots:0,hits:0,hitTime:0,animation:'',animationTime:0};
-  const models=specs.map(s=>buildModel(ctx,s.id)),holder=new T.Group();game.camera.add(holder);models.forEach(m=>holder.add(m.container));
+  const models=specs.map(s=>buildModel(ctx,s.id,assets)),holder=new T.Group();game.camera.add(holder);models.forEach(m=>holder.add(m.container));
   let firing=false,reloadingWeapon=0,idleTime=0;const traces=[];
-  const sounds=specs.map(s=>Array.from({length:4},()=>new Audio(ctx.package.url('assets/'+s.id+'-shoot.ogg'))));let soundIndex=0;
+  const sounds=specs.map(s=>Array.from({length:4},()=>new Audio(assets[s.id].sound)));let soundIndex=0;
   function sound(){const a=sounds[state.weapon][soundIndex++%4],v=get('Settings').value;a.volume=Math.max(0,Math.min(1,v.volume*v.effectsVolume));a.currentTime=0;a.play().catch(()=>{});}
   function clear(){for(const t of traces)resources.disposeTree(t.line);traces.length=0;}
   ctx.defer(()=>{clear();sounds.flat().forEach(a=>{a.pause();a.removeAttribute('src');a.load();});resources.disposeTree(holder);models.forEach(m=>m.texture.dispose());});

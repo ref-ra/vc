@@ -1,4 +1,4 @@
 {
-  "format":"voxelcraft-mod", "formatVersion":1, "id":"tacz_port", "name":"TACZ v17 — Three Gun Port", "version":"1.0.0", "engine":"^1.0.0", "main":"main.js",
+  "format":"voxelcraft-mod", "formatVersion":1, "id":"tacz_port", "name":"TACZ v17 — Three Gun Port", "version":"1.0.1", "engine":"^1.0.0", "main":"main.js",
   "author":"Voxelcraft community port", "description":"M1911, M16A1 and M870 with imported TACZ models, textures, sounds and adapted first-person animations.", "license":"Port code: MIT; TACZ assets: original rights holders", "permissions":["systems","events","render","ui","patch"], "dependencies":{}, "optionalDependencies":{}
 }

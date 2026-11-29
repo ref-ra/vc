@@ -10,10 +10,10 @@ function sample(track,time,def){
   const raw=track[Object.keys(track).find(k=>Number(k)===keys[i+1])];const b=vec(raw&&raw.pre!==undefined?raw.pre:raw);
   const t=Math.max(0,Math.min(1,(time-keys[i])/(keys[i+1]-keys[i])));return a.map((n,j)=>n+(b[j]-n)*t);
 }
-module.exports=function(ctx,id){
-  const T=ctx.systems.get('engine:THREE'),geo=ctx.package.json('assets/'+id+'.geo.json')['minecraft:geometry'][0],defs=geo.bones;
-  const animations=ctx.package.json('assets/'+id+'.animation.json').animations;
-  const tex=new T.TextureLoader().load(ctx.package.url('assets/'+id+'.png'));tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestFilter;tex.generateMipmaps=false;tex.encoding=T.sRGBEncoding;
+module.exports=function(ctx,id,assets){
+  const T=ctx.systems.get('engine:THREE'),geo=assets[id].geometry['minecraft:geometry'][0],defs=geo.bones;
+  const animations=assets[id].animations.animations;
+  const tex=new T.TextureLoader().load(assets[id].texture);tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestFilter;tex.generateMipmaps=false;tex.encoding=T.sRGBEncoding;
   const material=new T.MeshBasicMaterial({map:tex,alphaTest:.1,side:T.DoubleSide,depthTest:true,depthWrite:true});
   const container=new T.Group(),root=new T.Group();container.add(root);
   const nodes={},byName=Object.fromEntries(defs.map(b=>[b.name,b]));

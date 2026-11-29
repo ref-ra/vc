@@ -1,7 +1,9 @@
 # TACZ v17 — Three Gun Port
 
 ## Install
-Import `tacz-voxelcraft.zip` via **Mods → Import mod ZIPs**, then **Review & enable** and approve the code. Start a world or resume it after closing Mods. The original `.mcaddon` is not itself a Voxelcraft mod.
+Import `tacz-voxelcraft-1.0.1.zip` via **Mods → Import mod ZIPs**, then **Review & enable** and approve the code. Start a world or resume it after closing Mods. The original `.mcaddon` is not itself a Voxelcraft mod.
+
+If version 1.0.0 is already installed, disable it first, check **Replace an installed, disabled version** in the Mods import screen, import the new ZIP, then review and enable it again. Alternatively remove the old mod before importing.
 
 ## Controls
 - **V / Equip** toggles the gun; holster to mine and build normally.
