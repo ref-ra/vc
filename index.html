@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Voxelcraft — browser Minecraft clone</title>
 <!--
   ============================================================================
@@ -128,6 +128,54 @@
   #loadbar i { display: block; height: 100%; background: var(--accent); width: 0; }
   #death .panel { text-align: center; }
   .warn { color: #7a2a00; font-size: 11px; }
+
+  /* Fit the usable viewport, including notches and browser chrome. Render scale
+     is independent of UI scale so adaptive quality never blurs the controls. */
+  :root { --hud-scale: 1; }
+  #app { height: 100dvh; touch-action: none; }
+  .overlay { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .panel { overscroll-behavior: contain; touch-action: pan-y; }
+  #start > .panel, #pause > .panel { min-width: 0 !important; width: 580px; max-width: 100%; }
+  #title-logo { font-size: clamp(24px, 7vw, 42px); }
+  #loading .panel { min-width: 0; width: 340px; max-width: 100%; }
+  #loadbar { width: 100%; }
+  input, select { max-width: 100%; }
+  input[type=file] { width: 100%; }
+  #hotbar { transform: translateX(-50%) scale(var(--hud-scale)); transform-origin: bottom center; bottom: max(8px, env(safe-area-inset-bottom)); }
+  #bars { transform: translateX(-50%) scale(var(--hud-scale)); transform-origin: bottom center; bottom: calc(58px * var(--hud-scale) + max(8px, env(safe-area-inset-bottom))); }
+  #itemname { bottom: calc(98px * var(--hud-scale) + env(safe-area-inset-bottom)); white-space: nowrap; }
+  #screen-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; top: -12px; background: var(--panel); z-index: 2; }
+  #screen-tools label { display: none; }
+  .touch #screen-tools label { display: inline; }
+  #touch-controls { position: absolute; inset: 0; pointer-events: none; z-index: 3; display: none; }
+  .touch.playing #touch-controls { display: block; }
+  .touch.playing #hotbar { pointer-events: auto; z-index: 4; }
+  .touch .hslot { touch-action: none; }
+  .touch #debug { font-size: 10px; max-width: 55%; overflow: hidden; }
+  .touch #mode { top: max(54px, env(safe-area-inset-top)); font-size: 10px; }
+  .touch #msgs { bottom: 270px; max-width: 90%; font-size: 11px; }
+  .touch #cursor-stack { left: 50% !important; top: max(12px, env(safe-area-inset-top)) !important; background: #333c; }
+  .touch #tooltip { display: none !important; }
+  .touch-btn { pointer-events: auto; touch-action: none; min-width: 48px; min-height: 48px; border: 2px solid #ffffff88; border-radius: 10px; background: #141c27aa; color: white; font: bold 12px monospace; text-shadow: 1px 1px #000; }
+  .touch-btn:active, .touch-btn.held { background: #637c9dcc; }
+  #touch-top { position: absolute; right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); display: flex; gap: 8px; }
+  #touch-top .touch-btn { min-height: 40px; }
+  #touch-stick { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: calc(108px + env(safe-area-inset-bottom)); width: 112px; height: 112px; border: 2px solid #ffffff66; border-radius: 50%; background: #141c2755; pointer-events: auto; touch-action: none; }
+  #touch-knob { position: absolute; left: 34px; top: 34px; width: 40px; height: 40px; border-radius: 50%; background: #ffffff88; pointer-events: none; }
+  #touch-actions { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, 58px); gap: 8px; }
+  @media (max-width: 600px) {
+    .controls { columns: 1; }
+    .panel input[type=text], .panel input[type=number], .panel select { font-size: 16px; }
+    #start .btn, #pause .btn { min-height: 44px; }
+    #msgs { max-width: 90%; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #touch-stick { bottom: calc(76px + env(safe-area-inset-bottom)); width: 96px; height: 96px; }
+    #touch-knob { left: 26px; top: 26px; }
+    #touch-actions { bottom: calc(76px + env(safe-area-inset-bottom)); grid-template-columns: repeat(3, 52px); gap: 6px; }
+    #touch-actions .touch-btn { min-height: 44px; }
+    .touch #msgs { bottom: 180px; max-width: 50%; }
+  }
 </style>
 </head>
 <body>
@@ -148,6 +196,22 @@
     <div id="itemname"></div>
     <canvas id="bars" width="182" height="20"></canvas>
     <div id="hotbar"></div>
+  </div>
+
+  <div id="touch-controls" aria-label="Touch game controls">
+    <div id="touch-top">
+      <button class="touch-btn" id="touch-inventory" aria-label="Open inventory">Bag</button>
+      <button class="touch-btn" id="touch-pause" aria-label="Pause game">Menu</button>
+    </div>
+    <div id="touch-stick" role="group" aria-label="Movement joystick"><div id="touch-knob"></div></div>
+    <div id="touch-actions">
+      <button class="touch-btn" data-mouse="0">Mine</button>
+      <button class="touch-btn" data-mouse="2">Use</button>
+      <button class="touch-btn" data-key="Space">Jump</button>
+      <button class="touch-btn" data-key="ShiftLeft">Down</button>
+      <button class="touch-btn" data-key="ControlLeft">Sprint</button>
+      <button class="touch-btn" id="touch-drop">Drop</button>
+    </div>
   </div>
 
   <!-- Generic container screen: inventory / crafting table / furnace / chest / creative -->
@@ -177,6 +241,11 @@
         <button class="btn small" id="btn-unload-pack">Use procedural textures</button>
         <span id="packstatus2" class="warn"></span>
       </div>
+      <div class="row">
+        <label><input type="checkbox" id="auto-scale" checked> Auto render scale</label>
+        <span id="scale-status" style="font-size:12px"></span>
+      </div>
+      <p>Touch: left stick to move, swipe the world to look; hold Mine / Use. Double-tap Jump to fly in creative. Down sneaks or descends. Tap Bag to craft.</p>
       <h2>Controls</h2>
       <div class="controls">
         <div><kbd>W A S D</kbd> move &nbsp; <kbd>Mouse</kbd> look</div>
@@ -2349,6 +2418,11 @@ const ChunkManager = {
       if (c.state === CH_EMPTY) this.genQueue.push(c);
     }
     this.genQueue.sort((a, b) => (dist2(a.cx, 0, a.cz, pcx, 0, pcz) - dist2(b.cx, 0, b.cz, pcx, 0, pcz)));
+    for (const c of world.chunks.values()) {
+      const visible = Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz)) <= rd;
+      if (c.mesh) c.mesh.visible = visible;
+      if (c.waterMesh) c.waterMesh.visible = visible;
+    }
     this.needsScan = false;
   },
   update(px, pz, budgetMs) {
@@ -2486,19 +2560,178 @@ const Physics = {
   blockIntersects(e, x, y, z) { return x < e.x + e.w && x + 1 > e.x - e.w && y < e.y + e.h && y + 1 > e.y && z < e.z + e.w && z + 1 > e.z - e.w; }
 };
 
+/* ---- Responsive viewport and adaptive GPU load --------------------------- */
+const Viewport = {
+  pending: false,
+  init() {
+    const schedule = () => {
+      if (this.pending) return;
+      this.pending = true;
+      requestAnimationFrame(() => { this.pending = false; this.update(); });
+    };
+    window.addEventListener('resize', schedule);
+    if (window.visualViewport) {
+      visualViewport.addEventListener('resize', schedule);
+      visualViewport.addEventListener('scroll', schedule);
+    }
+    document.addEventListener('visibilitychange', () => {
+      Input.reset(); RenderQuality.reset(); Game.last = performance.now();
+      if (document.hidden && Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead) Game.pause();
+    });
+  },
+  update() {
+    const v = window.visualViewport;
+    const w = Math.max(1, Math.round(v ? v.width : window.innerWidth));
+    const h = Math.max(1, Math.round(v ? v.height : window.innerHeight));
+    const app = $('app');
+    app.style.width = w + 'px'; app.style.height = h + 'px';
+    app.style.left = (v ? v.offsetLeft : 0) + 'px'; app.style.top = (v ? v.offsetTop : 0) + 'px';
+    document.documentElement.style.setProperty('--hud-scale', Math.min(1, (w - 24) / 462).toFixed(3));
+    if (Game.renderer) {
+      const ratio = RenderQuality.ratio();
+      // Avoid reallocating the drawing buffer when only the UI changed.
+      if (this.w !== w || this.h !== h || this.ratio !== ratio) {
+        Game.renderer.setPixelRatio(ratio);
+        Game.renderer.setSize(w, h, false);
+        Game.camera.aspect = w / h; Game.camera.updateProjectionMatrix();
+        this.w = w; this.h = h; this.ratio = ratio;
+      }
+    }
+    this.fitPanels();
+    $('scale-status').textContent = Math.round(RenderQuality.scale * 100) + '% · ' + RenderQuality.ratio().toFixed(2) + '× pixels';
+  },
+  fitPanels() {
+    document.querySelectorAll('.overlay:not(.hidden) > .panel').forEach(panel => {
+      const overlay = panel.parentElement, css = getComputedStyle(overlay);
+      const w = overlay.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+      const h = overlay.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+      panel.style.zoom = 1; panel.style.maxHeight = 'none';
+      const scale = Math.max(0.1, Math.min(1, w / Math.max(panel.offsetWidth, panel.scrollWidth + 6), h / Math.min(panel.offsetHeight, 480)));
+      panel.style.zoom = scale;
+      panel.style.maxHeight = Math.max(1, h / scale) + 'px';
+    });
+  }
+};
+const RenderQuality = {
+  auto: true, scale: 1, elapsed: 0, samples: 0, total: 0, warmup: 2000, fastWindows: 0, chunkBudget: 4,
+  ratio() { return Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1 : 1.5) * this.scale; },
+  reset() { this.elapsed = this.samples = this.total = this.fastWindows = 0; this.warmup = 2000; },
+  update(ms) {
+    if (!Game.running || !Game.ready || Game.paused || Screens.isOpen() || document.hidden) return;
+    if (this.warmup > 0) { this.warmup -= ms; return; }
+    if (!this.auto || ms <= 0) return;
+    this.elapsed += ms; this.total += ms; this.samples++;
+    if (this.elapsed < 1500) return;
+    const avg = this.total / this.samples, before = this.scale;
+    // Hysteresis: respond to sustained slow frames, recover more cautiously.
+    if (avg > 1000 / 50) { this.scale = Math.max(0.5, Math.round((this.scale - 0.1) * 10) / 10); this.fastWindows = 0; }
+    else if (avg < 1000 / 57) {
+      if (++this.fastWindows >= 3) { this.scale = Math.min(1, Math.round((this.scale + 0.05) * 100) / 100); this.fastWindows = 0; }
+    } else this.fastWindows = 0;
+    this.chunkBudget = avg > 25 ? 2 : avg > 18 ? 3 : 5;
+    this.elapsed = this.samples = this.total = 0;
+    if (before !== this.scale) Viewport.update();
+  }
+};
+
+/* Touch controls feed the same player/interaction paths as keyboard + mouse.
+   Pointer capture keeps simultaneous move/look/action fingers independent. */
+const TouchControls = {
+  enabled: false, visible: false, split: false, moveX: 0, moveZ: 0, stick: null, look: null, held: new Map(),
+  init() {
+    this.enabled = matchMedia('(pointer: coarse)').matches;
+    document.body.classList.toggle('touch', this.enabled);
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' && !this.enabled) {
+        this.enabled = true; document.body.classList.add('touch'); Viewport.update();
+      }
+    }, { capture: true, passive: true });
+    const stick = $('touch-stick');
+    stick.addEventListener('pointerdown', (e) => {
+      if (!Input.active() || this.stick !== null) return;
+      e.preventDefault(); stick.setPointerCapture(e.pointerId); this.stick = e.pointerId; this.move(e);
+    });
+    stick.addEventListener('pointermove', (e) => { if (e.pointerId === this.stick) this.move(e); });
+    const endStick = (e) => { if (e.pointerId === this.stick) { this.stick = null; this.moveX = this.moveZ = 0; $('touch-knob').style.transform = ''; } };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => stick.addEventListener(type, endStick));
+    const canvas = $('gl');
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || !Input.active() || this.look) return;
+      e.preventDefault(); canvas.setPointerCapture(e.pointerId); this.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!this.look || this.look.id !== e.pointerId || !Input.active()) return;
+      Input.dx += (e.clientX - this.look.x) * 1.5; Input.dy += (e.clientY - this.look.y) * 1.5;
+      this.look.x = e.clientX; this.look.y = e.clientY;
+    });
+    const endLook = (e) => { if (this.look && this.look.id === e.pointerId) this.look = null; };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => canvas.addEventListener(type, endLook));
+    document.querySelectorAll('#touch-actions [data-key], #touch-actions [data-mouse]').forEach(button => {
+      button.addEventListener('pointerdown', (e) => {
+        if (!Input.active()) return;
+        e.preventDefault(); button.setPointerCapture(e.pointerId); this.held.set(e.pointerId, button); button.classList.add('held');
+        if (button.dataset.key) {
+          const code = button.dataset.key;
+          if (!Input.keys[code]) Events.emit('keypress', code, e);
+          Input.keys[code] = true;
+        } else { const n = +button.dataset.mouse; Input.buttons[n] = true; Events.emit('mousedown', n); }
+      });
+      const end = (e) => {
+        if (!this.held.has(e.pointerId)) return;
+        this.held.delete(e.pointerId);
+        if ([...this.held.values()].includes(button)) return;
+        button.classList.remove('held');
+        if (button.dataset.key) Input.keys[button.dataset.key] = false;
+        else Input.buttons[+button.dataset.mouse] = false;
+      };
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, end));
+    });
+    $('touch-pause').onclick = () => { Game.pause(); Viewport.fitPanels(); };
+    $('touch-inventory').onclick = () => Screens.open('inventory');
+    $('touch-drop').onclick = () => { if (Input.active()) Interaction.dropHeld(false); };
+    $('hotbar').addEventListener('pointerdown', (e) => {
+      const slot = e.target.closest('.hslot');
+      if (!slot || !this.enabled || !Input.active()) return;
+      e.preventDefault(); player.hotbar = [...slot.parentElement.children].indexOf(slot); HUD.refreshHotbar();
+    });
+    this.sync();
+  },
+  move(e) {
+    const r = $('touch-stick').getBoundingClientRect(), radius = r.width * 0.34;
+    let x = (e.clientX - r.left - r.width / 2) / radius, z = (e.clientY - r.top - r.height / 2) / radius;
+    const length = Math.hypot(x, z);
+    if (length < 0.12) x = z = 0;
+    else if (length > 1) { x /= length; z /= length; }
+    this.moveX = x; this.moveZ = -z;
+    $('touch-knob').style.transform = `translate(${x * radius}px, ${z * radius}px)`;
+  },
+  reset() {
+    this.stick = this.look = null; this.moveX = this.moveZ = 0; this.held.clear();
+    const knob = $('touch-knob'); if (knob) knob.style.transform = '';
+    document.querySelectorAll('.touch-btn.held').forEach(b => b.classList.remove('held'));
+  },
+  sync() {
+    const visible = this.enabled && Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead;
+    if (visible === this.visible) return;
+    this.visible = visible; document.body.classList.toggle('playing', visible);
+    if (!visible) Input.reset();
+    else Viewport.fitPanels();
+  }
+};
+
 /* ---- Input --------------------------------------------------------------- */
 const Input = {
   keys: {}, buttons: [false, false, false], dx: 0, dy: 0, locked: false, wheel: 0, canvas: null,
   init(canvas) {
     this.canvas = canvas;
     window.addEventListener('keydown', (e) => {
-      if (e.target && e.target.tagName === 'INPUT') return;
+      if (e.target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable)) return;
       if (!this.keys[e.code]) Events.emit('keypress', e.code, e);
       this.keys[e.code] = true;
       if (['Space', 'Tab', 'F3', 'F1'].includes(e.code)) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
-    window.addEventListener('blur', () => { this.keys = {}; this.buttons = [false, false, false]; });
+    window.addEventListener('blur', () => { this.reset(); if (Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead) Game.pause(); });
     document.addEventListener('mousemove', (e) => { if (this.locked) { this.dx += e.movementX; this.dy += e.movementY; } });
     canvas.addEventListener('mousedown', (e) => {
       if (!this.locked) { if (Game.running && !Screens.isOpen() && !Game.paused) this.lock(); return; }
@@ -2509,11 +2742,13 @@ const Input = {
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
-      if (!this.locked) { this.buttons = [false, false, false]; this.keys = {}; Events.emit('unlock'); }
+      if (!this.locked) { this.reset(); Events.emit('unlock'); }
     });
   },
-  lock() { if (this.locked || !this.canvas) return; try { const r = this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not allowed outside a user gesture */ } },
-  unlock() { if (this.locked) document.exitPointerLock(); },
+  active() { return Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead && (this.locked || TouchControls.enabled); },
+  reset() { this.keys = {}; this.buttons = [false, false, false]; this.dx = this.dy = this.wheel = 0; TouchControls.reset(); },
+  lock() { if (TouchControls.enabled || this.locked || !this.canvas) return; try { const r = this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not allowed outside a user gesture */ } },
+  unlock() { this.reset(); if (this.locked) document.exitPointerLock(); },
   consumeMouse() { const r = [this.dx, this.dy]; this.dx = this.dy = 0; return r; }
 };
 
@@ -2541,9 +2776,9 @@ const Player = {
   update(dt) {
     const p = player;
     if (p.dead) return;
-    const k = Input.keys, controls = Input.locked && !Screens.isOpen() && !Game.paused;
+    const k = Input.keys, controls = Input.active();
     // Mouse look
-    if (Input.locked && !Screens.isOpen()) {
+    if (controls) {
       const [mx, my] = Input.consumeMouse();
       p.yaw -= mx * this.SENS; p.pitch = clamp(p.pitch - my * this.SENS, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
     } else Input.consumeMouse();
@@ -2557,13 +2792,14 @@ const Player = {
     // Movement input
     let mx = 0, mz = 0;
     if (controls) {
+      mx = TouchControls.moveX; mz = TouchControls.moveZ;
       if (k.KeyW) mz += 1; if (k.KeyS) mz -= 1; if (k.KeyA) mx -= 1; if (k.KeyD) mx += 1;
       p.sneaking = !!k.ShiftLeft || !!k.ShiftRight;
       if ((k.ControlLeft || k.ControlRight) && mz > 0 && p.hunger > 6) p.sprinting = true;
       if (mz <= 0 || p.sneaking || p.hunger <= 6) p.sprinting = false;
     } else { p.sneaking = false; p.sprinting = false; }
     p.eyeHeight = p.sneaking && !p.flying ? 1.27 : 1.62;
-    const len = Math.hypot(mx, mz); if (len > 0) { mx /= len; mz /= len; }
+    const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
     const f = this.forward(), r = [Math.cos(p.yaw), 0, -Math.sin(p.yaw)];
     const wx = f[0] * mz + r[0] * mx, wz = f[2] * mz + r[2] * mx;
     let speed = 4.317;
@@ -2657,7 +2893,7 @@ const Player = {
     for (let i = 0; i < p.inventory.length; i++) { const s = p.inventory[i]; if (s) { Entities.spawnItem(p.x, p.y + 1, p.z, s, (rng.next() - 0.5) * 4, 3, (rng.next() - 0.5) * 4); p.inventory[i] = null; } }
     Input.unlock();
     $('death-cause').textContent = 'You ' + cause.replace(/^was /, 'were ') + '.';
-    $('death').classList.remove('hidden');
+    $('death').classList.remove('hidden'); Viewport.fitPanels();
   },
   respawn() {
     const p = player;
@@ -2754,7 +2990,7 @@ const Interaction = {
   update(dt) {
     const p = player;
     this.useCooldown -= dt; this.attackCooldown -= dt; p.damageTimer -= dt;
-    const active = Input.locked && !Screens.isOpen() && !Game.paused && !p.dead;
+    const active = Input.active();
     const eye = Player.eye(), dir = Player.lookDir();
     const held = Player.held(), heldItem = held ? Items.get(held.name) : null;
     const wantsLiquid = heldItem && (heldItem.name === 'bucket');
@@ -3155,11 +3391,25 @@ const Screens = {
       this.containers.catalog = list.map(it => ({ name: it.name, count: it.stack }));
       html = `<h2>Creative Inventory</h2><div class="row">${tabs}<span style="font-size:11px">Click: take stack · Click catalogue with item: delete</span></div><div class="catalog">${list.map((it, i) => this.slotHTML('catalog', i)).join('')}</div>${this.playerInvHTML()}`;
     }
-    P.innerHTML = html;
+    P.innerHTML = `<div id="screen-tools"><label><input type="checkbox" id="touch-split" ${TouchControls.split ? 'checked' : ''}> Split / place one</label><button class="btn small" id="screen-close">Close</button></div>` + html;
+    $('screen-close').onclick = () => this.close();
+    $('touch-split').onchange = (e) => { TouchControls.split = e.target.checked; };
+    Viewport.fitPanels();
     P.onclick = null;
     P.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { this.tab = b.dataset.tab; this.render(); }));
     P.querySelectorAll('.slot').forEach(el => {
-      el.addEventListener('mousedown', (e) => { e.preventDefault(); this.onSlot(el.dataset.c, +el.dataset.i, e.button, e.shiftKey); });
+      let tap = null;
+      el.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse') { e.preventDefault(); this.onSlot(el.dataset.c, +el.dataset.i, e.button, e.shiftKey); }
+        else tap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      });
+      el.addEventListener('pointerup', (e) => {
+        if (tap && tap.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10) {
+          e.preventDefault(); this.onSlot(el.dataset.c, +el.dataset.i, TouchControls.split ? 2 : 0, false);
+        }
+        tap = null;
+      });
+      el.addEventListener('pointercancel', () => { tap = null; });
       el.addEventListener('mouseenter', () => this.showTooltip(el));
       el.addEventListener('mouseleave', () => { $('tooltip').style.display = 'none'; });
     });
@@ -3257,7 +3507,7 @@ const Screens = {
   },
   init() {
     document.addEventListener('mousemove', (e) => { const el = $('cursor-stack'); if (el.style.display !== 'none') { el.style.left = (e.clientX - 18) + 'px'; el.style.top = (e.clientY - 18) + 'px'; } });
-    $('screen').addEventListener('mousedown', (e) => { if (e.target === $('screen')) this.close(); });
+    $('screen').addEventListener('pointerdown', (e) => { if (e.target === $('screen')) this.close(); });
     Events.on('keypress', (code) => {
       if (code === 'KeyE') { if (this.isOpen()) this.close(); else if (Game.running && !Game.paused && !player.dead) this.open('inventory'); }
       else if (code === 'Escape' && this.isOpen()) this.close();
@@ -4117,7 +4367,8 @@ const Weather = {
     this.points.visible = this.amount > 0.05;
     if (!this.points.visible) return;
     const speed = this.snowMode ? 3 : 22, p = this.pos;
-    const n = floor(this.N * this.amount);
+    const n = floor(this.N * this.amount * (TouchControls.enabled ? 0.5 : 1));
+    this.points.geometry.setDrawRange(0, n);
     for (let i = 0; i < n; i++) {
       p[i * 3 + 1] -= speed * dt * (0.8 + (i % 5) * 0.1);
       if (this.snowMode) p[i * 3] += Math.sin(p[i * 3 + 1] + i) * dt * 0.5;
@@ -4127,7 +4378,6 @@ const Weather = {
         this.reset(i, false);
       }
     }
-    for (let i = n; i < this.N; i++) p[i * 3 + 1] = -100;
     this.points.geometry.attributes.position.needsUpdate = true;
   }
 };
@@ -4298,6 +4548,7 @@ const Menus = {
     $('btn-mode').addEventListener('click', () => Game.toggleMode());
     $('btn-newworld').addEventListener('click', () => { Save.save(true); Game.stop(); });
     $('rd-slider').addEventListener('input', (e) => { ChunkManager.setRenderDistance(parseInt(e.target.value)); $('rd-val').textContent = e.target.value; });
+    $('auto-scale').addEventListener('change', (e) => { RenderQuality.auto = e.target.checked; RenderQuality.scale = 1; RenderQuality.reset(); Viewport.update(); });
     $('btn-respawn').addEventListener('click', () => Player.respawn());
     Events.on('unlock', () => {
       if (Screens.suppressUnlock) { Screens.suppressUnlock = false; return; }
@@ -4314,23 +4565,26 @@ const Game = {
   init() {
     this.canvas = $('gl');
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(RenderQuality.ratio());
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 600);
     this.camera.rotation.order = 'YXZ';
-    this.resize(); window.addEventListener('resize', () => this.resize());
+    Viewport.init();
     // Texture atlas: register every texture name, draw it, resolve block tiles
     for (const n of Blocks.textureNames) Atlas.register(n);
     Atlas.build();
     Blocks.resolveTiles(Atlas);
     Events.on('atlasRebuilt', () => Blocks.resolveTiles(Atlas));
     Mesher.init(); ChunkManager.init(this.scene); Entities.init(this.scene); Mobs.init(this.scene); Particles.init(this.scene);
-    Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); Menus.init();
+    Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
+    HUD.debug = !TouchControls.enabled;
+    if (TouchControls.enabled) { ChunkManager.setRenderDistance(3); $('rd-input').value = $('rd-slider').value = 3; $('rd-val').textContent = '3'; }
+    Viewport.update();
     this.last = performance.now();
     requestAnimationFrame((t) => this.loop(t));
     console.log('Voxelcraft ready. Blocks: ' + Blocks.byId.length + ', items: ' + Items.list.length + ', atlas ' + Atlas.size + 'px');
   },
-  resize() { const w = window.innerWidth, h = window.innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); },
+  resize() { Viewport.update(); },
 
   // Start a new (or loaded) world with the given seed
   start(seed, data) {
@@ -4355,13 +4609,13 @@ const Game = {
     HUD.refreshHotbar();
     $('start').classList.add('hidden'); $('death').classList.add('hidden'); $('pause').classList.add('hidden');
     $('loading').classList.remove('hidden'); $('loadtext').textContent = 'Generating world…';
-    this.running = true; this.paused = false; this.ready = false; this.autosave = 0;
-    HUD.message('Seed: ' + this.seed + ' · Press E for inventory, Esc for menu');
+    this.running = true; this.paused = false; this.ready = false; this.autosave = 0; this.tickAccum = 0; Input.reset(); RenderQuality.reset();
+    HUD.message('Seed: ' + this.seed + (TouchControls.enabled ? ' · Drag to look, use the stick to move. Bag opens inventory.' : ' · Press E for inventory, Esc for menu'));
   },
   stop() {
     this.running = false; this.ready = false; Input.unlock(); Screens.close();
     $('pause').classList.add('hidden'); $('start').classList.remove('hidden'); $('btn-continue').disabled = !Save.hasSave();
-    world.reset(this.seed); Entities.clear(); Mobs.clear();
+    world.reset(this.seed); Entities.clear(); Mobs.clear(); Viewport.fitPanels();
   },
   // New worlds: the noise height ignores caves/ravines, so pick a nearby column whose real
   // surface matches the sampled height and stand the player on it.
@@ -4378,8 +4632,8 @@ const Game = {
     player.x = best[0]; player.y = best[1]; player.z = best[2]; player.vy = 0; player.fallStart = best[1];
     player.spawn = best.slice(); this.freshSpawn = false;
   },
-  pause() { if (!this.running) return; this.paused = true; $('pause').classList.remove('hidden'); Input.unlock(); },
-  resume() { this.paused = false; $('pause').classList.add('hidden'); if (!player.dead) Input.lock(); },
+  pause() { if (!this.running) return; this.paused = true; $('pause').classList.remove('hidden'); Input.unlock(); Viewport.fitPanels(); },
+  resume() { Input.reset(); RenderQuality.reset(); this.paused = false; $('pause').classList.add('hidden'); if (!player.dead) Input.lock(); },
   toggleMode() {
     this.mode = this.mode === 'creative' ? 'survival' : 'creative';
     if (this.mode === 'survival') player.flying = false;
@@ -4396,20 +4650,23 @@ const Game = {
   },
   loop(now) {
     requestAnimationFrame((t) => this.loop(t));
+    if (document.hidden) { this.last = now; return; }
     this.frameMs = now - this.last;
+    TouchControls.sync();
+    RenderQuality.update(this.frameMs);
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
     if (this.running) {
       if (!this.ready) {
-        ChunkManager.update(player.x, player.z, 40);
+        ChunkManager.update(player.x, player.z, TouchControls.enabled ? 16 : 40);
         $('loadbar').firstElementChild.style.width = (ChunkManager.progress() * 100) + '%';
         if (ChunkManager.isReady(player.x, player.z)) {
           this.ready = true; $('loading').classList.add('hidden');
           if (this.freshSpawn) this.settleSpawn(); else if (Physics.intersects(player)) player.y = world.getHeight(floor(player.x), floor(player.z)) + 1;
-          Input.lock(); HUD.message('Click to capture the mouse if it is not captured.');
+          Input.lock(); if (!TouchControls.enabled) HUD.message('Click to capture the mouse if it is not captured.');
         }
       } else if (!this.paused) {
         Player.update(dt);
-        ChunkManager.update(player.x, player.z, 6);
+        ChunkManager.update(player.x, player.z, RenderQuality.chunkBudget);
         this.tickAccum += dt;
         let n = 0; while (this.tickAccum >= TICK_DT && n++ < 4) { this.tickAccum -= TICK_DT; this.tick(); }
         Interaction.update(dt);
@@ -4433,6 +4690,9 @@ const Game = {
       // Title screen: slowly rotating empty sky
       Sky.update(dt, this.camera, this.scene);
     }
+    // Menus need only a low-rate backdrop; gameplay still uses the display refresh rate.
+    if ((!this.running || this.paused) && now - (this.lastRender || 0) < 1000 / 20) return;
+    this.lastRender = now;
     this.renderer.render(this.scene, this.camera);
   }
 };

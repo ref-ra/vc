@@ -39,6 +39,14 @@ Built with [Three.js](https://threejs.org/) (r128) and [JSZip](https://stuk.gith
 - Passive mobs (pig, cow, sheep, chicken; sheep can be sheared) and hostile mobs (zombie, skeleton, creeper) that spawn in darkness, chase, shoot or explode, and burn in daylight. Melee and bow combat with knockback.
 - Autosave to localStorage (deflated), plus JSON export and import. Worlds are reproducible from their seed.
 
+**Mobile and adaptive performance**
+- Touch controls: analog movement stick, swipe-to-look, hold-to-mine/use, jump, sneak/descend, sprint, drop, inventory and pause buttons. Multiple fingers can move, look and act together; pointer cancellation, pause and focus loss clear held inputs.
+- Tap hotbar slots to select items. Tap inventory slots to move stacks; enable **Split / place one** for right-click-style actions. Use **Close** to return to play.
+- Menus and inventory automatically fit portrait/landscape screens. The HUD scales separately from rendering; browser toolbar/keyboard changes and safe-area insets are handled.
+- Phones/tablets with a coarse primary pointer start at render distance 3 and a maximum 1× device pixel ratio (desktop defaults remain distance 6 and up to 1.5×).
+- **Auto render scale**, enabled by default in the pause menu, adjusts world resolution between 50–100% of that device cap based on sustained frame times, with slower recovery to avoid oscillation. UI stays sharp. Disable it to keep native capped resolution. Chunk work also receives a smaller budget on slow frames.
+- Out-of-range chunk meshes are hidden, mobile precipitation uses fewer particles, menu backgrounds render at up to 20 FPS, and hidden tabs skip simulation/rendering. These reduce work; actual FPS depends on device, world and resource pack.
+
 **Resource packs**
 - Loads standard Minecraft Java resource packs (`.zip`). Block and item textures are matched by vanilla file name; 16x, 32x and 64x packs are handled; animated textures use their first frame; OptiFine/MCPatcher assets and `.mcmeta` files are ignored; legacy (1.12) names are aliased.
 - Anything a pack does not provide falls back to procedurally generated 16x16 pixel art, so the game is fully playable with zero external files.
@@ -55,6 +63,10 @@ Built with [Three.js](https://threejs.org/) (r128) and [JSZip](https://stuk.gith
 | `E`, `Q`, `F` | Inventory, drop item, pick block (creative) |
 | `G`, `T`, `R`, `F3` | Toggle mode, skip to morning, toggle weather, debug overlay |
 | `Esc` | Pause menu, release the mouse |
+
+### Touch controls
+
+Use the **left stick** to move and **swipe the world** to aim the crosshair. Hold **Mine** to mine/attack or **Use** to place/interact/eat. **Jump** also swims upward; double-tap it to toggle creative flight. **Down** sneaks or flies downward. Hold **Sprint** while moving forward. **Bag** opens inventory/crafting; **Menu** pauses. Landscape provides more room for the world, but portrait is supported too.
 
 Right-click crafting tables, furnaces, chests, doors and levers to use them. Flint and steel ignites TNT.
 
@@ -83,6 +95,22 @@ Right-click crafting tables, furnaces, chests, doors and levers to use them. Fli
 19. Bootstrap and main loop
 
 Unfinished or simplified features are marked in the code with `// STUB:`; the full list is at the bottom of the script. Highlights of what is not there yet: the Nether and the End, villages and mineshafts, villager trading, enchanting and brewing, redstone repeaters and pistons, mob textures from resource packs, audio.
+
+## Optional regression tests
+
+The game still needs no build step. To run the browser suite on a Linux machine with Node 22+:
+
+```bash
+npm install --no-save --package-lock=false playwright-core@1.65.1 @sparticuz/chromium@158.0.0 three@0.128.0 jszip@3.10.1
+node --test tests/mobile.test.cjs
+```
+
+The suite uses headless Chromium with software WebGL and serves the existing CDN library versions from local npm packages during tests. It covers real world startup, narrow/landscape layouts, simultaneous touch move/look, cancellation and pause resets, hotbar/inventory actions, adaptive resolution bounds/recovery, and desktop inventory clicks. Set `CHROME_PATH` to use an existing compatible Chromium installation. On minimal Linux environments missing NSS/NSPR libraries, extract the package's bundled libraries first:
+
+```bash
+node -e "require('@sparticuz/chromium').inflate(require('path').resolve('node_modules/@sparticuz/chromium/bin/al2023.tar.br')).then(console.log)"
+LD_LIBRARY_PATH=/tmp/al2023/lib node --test tests/mobile.test.cjs
+```
 
 ## Third-party content
 
