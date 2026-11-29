@@ -8,6 +8,10 @@ Built with [Three.js](https://threejs.org/) (r128) and [JSZip](https://stuk.gith
 
 ## Latest upgrade
 
+The latest foundation increment adds a **bounded shared Web Worker pool** for base terrain, chunk geometry/normals and save/load preparation, with priority/proximity scheduling, cancellation, revision checks, recovery and a cooperative no-worker fallback. Player controls, immediate collision, rendering and urgent edits stay on main. There are no new gameplay features or modding systems.
+
+See [worker architecture/API and browser limits](docs/WORKER-API.md), the [audit/plan](docs/WORKER-PLAN.md), and [next foundation improvements](docs/FOUNDATIONS.md). **F3** includes worker diagnostics; `EngineWorkers.snapshot()` exposes details.
+
 The existing engine now includes anchored vegetation wind, rain wetness, transparent reflective/refractive glass, layered clouds, atmospheric fog, actual held-item lighting, independent emission, enhanced water and optional bloom. The follow-up also fixes edit-remesh starvation/ghost-block paths and shared item UV/geometry/attachment errors across all 155 built-in items. Existing presets, grading uploads, gameplay and saves remain intact. No additional runtime libraries or build step.
 
 See **[environmental features, correctness fixes, APIs, verification and limitations](docs/ENVIRONMENT-NOTES.md)**, the [environment implementation plan](docs/ENVIRONMENT-PLAN.md), and [earlier upgrade notes](docs/UPGRADE-NOTES.md) and the [initial engine audit / plan](docs/UPGRADE-PLAN.md).
@@ -112,7 +116,7 @@ npm install --no-save --package-lock=false playwright-core@1.65.1 @sparticuz/chr
 node --test --test-concurrency=1 tests/*.test.cjs
 ```
 
-The suites use headless Chromium with software WebGL and serve the existing CDN library versions from local npm packages during tests. They cover seeded world startup, touch/desktop controls, layouts, adaptive quality, block edits, physics, crafting, furnaces, saves, resource disposal, graphics/shader passes (including WebGL 1 fallback), camera collision and the audio graph. The environmental suite additionally checks all item categories, boundary destruction, stale mesh rejection, attachment lighting, transparency/depth fallbacks and repeated GPU-target cleanup. See the upgrade notes for the full verification scope. Set `CHROME_PATH` to use an existing compatible Chromium installation. On minimal Linux environments missing NSS/NSPR libraries, extract the package's bundled libraries first:
+The suites use headless Chromium with software WebGL and serve the existing CDN library versions from local npm packages during tests. They cover seeded world startup, touch/desktop controls, layouts, adaptive quality, block edits, physics, crafting, furnaces, saves, resource disposal, graphics/shader passes (including WebGL 1 fallback), camera collision and the audio graph. The worker suite uses real Blob Workers to check scheduling/cancellation/recovery/transfer ownership, shared-kernel parity, world/atlas/movement guards, legacy saves and Worker/SAB-unavailable phone fallback. The environmental suite additionally checks all item categories, boundary destruction, stale mesh rejection, attachment lighting, transparency/depth fallbacks and repeated GPU-target cleanup. See the upgrade notes for the full verification scope. Set `CHROME_PATH` to use an existing compatible Chromium installation. On minimal Linux environments missing NSS/NSPR libraries, extract the package's bundled libraries first:
 
 ```bash
 node -e "require('@sparticuz/chromium').inflate(require('path').resolve('node_modules/@sparticuz/chromium/bin/al2023.tar.br')).then(console.log)"

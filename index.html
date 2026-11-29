@@ -1501,6 +1501,7 @@ class World {
     this.seed = 0;
   }
   reset(seed) {
+    WorkerIntegration.reset();
     this.epoch = (this.epoch || 0) + 1; ChunkManager.urgent.clear();
     for (const c of this.chunks.values()) if (typeof ChunkManager !== 'undefined') ChunkManager.disposeMesh(c);
     if(typeof Environment!=='undefined'){Environment.wetness=0;Environment.cave=0;Environment.lightIntensity=0;Environment.localIntensity=0;}
@@ -1644,7 +1645,7 @@ class World {
   }
 
   // ---- Serialisation (RLE for the block/meta arrays) ----
-  static rle(arr) { const out = []; let cur = arr[0], run = 0; for (let i = 0; i < arr.length; i++) { if (arr[i] === cur && run < 65535) run++; else { out.push(cur, run); cur = arr[i]; run = 1; } } out.push(cur, run); return out; }
+  static rle(arr) { return rleArray(arr); }
   static unrle(list, arr) { let p = 0; for (let i = 0; i < list.length; i += 2) { const v = list[i], n = list[i + 1]; arr.fill(v, p, p + n); p += n; } }
   serializeChunk(c) {
     const tiles = [];
@@ -1726,9 +1727,16 @@ const Terrain = {
 
   // ---- Base terrain ----
   generateChunk(c) {
+    const cols=drainSteps(this.generateBaseSteps(c));
+    this.finishGeneration(c,cols);
+  },
+  finishGeneration(c,cols) {
+    c.state=CH_GENERATED; world.applyPending(c); this.decorateChunk(c,cols);
+  },
+  *generateBaseSteps(c) {
     const bl = c.blocks, meta = c.meta, ox = c.cx * CHUNK_W, oz = c.cz * CHUNK_W;
     const cols = new Array(256);
-    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { const s = this.sample(ox + x, oz + z); cols[x * 16 + z] = s; c.biomes[x * 16 + z] = s.biome; }
+    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { const s = this.sample(ox + x, oz + z); cols[x * 16 + z] = s; c.biomes[x * 16 + z] = s.biome; if(z===15)yield; }
     const r = this.chunkRand(c.cx, c.cz, 'base');
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
       const s = cols[x * 16 + z], h = s.h, bio = s.biome, base = (x << 11) | (z << 7);
@@ -1760,17 +1768,16 @@ const Terrain = {
         bl[base | (h + 1)] = B.snow;
       }
       if (s.temp < 0.25 && h < SEA_LEVEL) bl[base | SEA_LEVEL] = B.ice; // frozen cold seas
+      if(z===15)yield;
     }
-    this.carveCaves(c, cols);
-    this.placeVeins(c);
-    c.recomputeHeights();
-    c.state = CH_GENERATED;
-    world.applyPending(c);
-    this.decorateChunk(c, cols);
+    yield* this.carveCavesSteps(c,cols);
+    this.placeVeins(c); yield;
+    c.recomputeHeights(); return cols;
   },
 
   // ---- Caves: two 3D noise fields (tunnels where both are near zero) + 2D ravines ----
-  carveCaves(c, cols) {
+  carveCaves(c,cols) { drainSteps(this.carveCavesSteps(c,cols)); },
+  *carveCavesSteps(c, cols) {
     const bl = c.blocks, ox = c.cx * CHUNK_W, oz = c.cz * CHUNK_W;
     const LX = 5, LY = CHUNK_H / 4 + 1, LZ = 5; // lattice (4-block spacing)
     const A = new Float32Array(LX * LY * LZ), Bf = new Float32Array(LX * LY * LZ);
@@ -1778,6 +1785,7 @@ const Terrain = {
       const wx = ox + i * 4, wy = j * 4, wz = oz + k * 4, idx = (i * LY + j) * LZ + k;
       A[idx] = this.nCaveA.noise3(wx * 0.022, wy * 0.035, wz * 0.022);
       Bf[idx] = this.nCaveB.noise3(wx * 0.022, wy * 0.035, wz * 0.022);
+      if(k===LZ-1)yield;
     }
     const lat = (arr, i, j, k) => arr[(i * LY + j) * LZ + k];
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
@@ -1809,6 +1817,7 @@ const Terrain = {
         if (bl[base | (y + 1)] === B.water) continue;
         bl[base | y] = (y <= 10 && !inRavine) ? B.lava : AIR;
       }
+      yield;
     }
   },
 
@@ -2443,7 +2452,8 @@ const Mesher = {
   },
 
   // Greedy meshing of all full-cube blocks in the chunk
-  greedy(c) {
+  greedy(c) { drainSteps(this.greedySteps(c)); },
+  *greedySteps(c) {
     const pb = this.pb, pm = this.pm, ps = this.ps, pl = this.pl, op = this.opaqueById, byId = Blocks.byId;
     const mT = this.mT, mK1 = this.mK1, mK2 = this.mK2, mK3 = this.mK3, cl = this.cl, ob = this.ob;
     const DIMS = [16, CHUNK_H, 16];
@@ -2490,7 +2500,7 @@ const Mesher = {
             mK3[m] = (Math.round(tint[0] * 255) << 16) | (Math.round(tint[1] * 255) << 8) | Math.round(tint[2] * 255);
             any = true;
           }
-          if (!any) continue;
+          if (!any) { yield; continue; }
           for (let j = 0; j < nj; j++) for (let i = 0; i < ni;) {
             const m = j * ni + i;
             if (!mT[m]) { i++; continue; }
@@ -2512,6 +2522,7 @@ const Mesher = {
             for (let hh = 0; hh < h; hh++) for (let k = 0; k < w; k++) mT[(j + hh) * ni + i + k] = 0;
             i += w;
           }
+          yield;
         }
       }
     }
@@ -2625,28 +2636,29 @@ const Mesher = {
     }
   },
 
-  // Build (or rebuild) the meshes of a chunk. Returns true if anything was built.
-  buildChunk(c) {
-    const token = { revision: c.revision, epoch: world.epoch };
-    this.fillPadded(c);
-    this.ob.reset(); this.wb.reset(); this.gb.reset();
-    this.ob.environment = this.wb.environment = this.gb.environment = true;
-    this.greedy(c);
-    const pb = this.pb, pm = this.pm, byId = Blocks.byId;
-    for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
-      const bio = BIOMES[c.biomes[(x << 4) | z] || 0];
-      const top = c.height[x * 16 + z];
-      for (let y = 0; y < top; y++) {
-        const id = pb[pidx(x, y, z)];
-        if (id === AIR) continue;
-        const def = byId[id];
-        if (def.model === 'cube' || def.model === 'none') continue;
-        if (def.model === 'liquid') this.emitLiquid(id === B.water ? this.wb : this.ob, x, y, z, def, pm[pidx(x, y, z)], bio);
-        else this.emitModel(this.ob, x, y, z, def, pm[pidx(x, y, z)], bio);
+  // Same CPU kernel in workers, cooperative fallback and the urgent edit barrier.
+  *buildDataSteps(c,padded=false) {
+    if(!padded)this.fillPadded(c);
+    this.ob.reset();this.wb.reset();this.gb.reset();
+    this.ob.environment=this.wb.environment=this.gb.environment=true;
+    yield* this.greedySteps(c);
+    const pb=this.pb,pm=this.pm,byId=Blocks.byId;
+    for(let x=0;x<16;x++)for(let z=0;z<16;z++){
+      const bio=BIOMES[c.biomes[(x<<4)|z]||0];
+      for(let y=0;y<c.height[x*16+z];y++){
+        const id=pb[pidx(x,y,z)];if(id===AIR)continue;const def=byId[id];
+        if(def.model==='cube'||def.model==='none')continue;
+        if(def.model==='liquid')this.emitLiquid(id===B.water?this.wb:this.ob,x,y,z,def,pm[pidx(x,y,z)],bio);
+        else this.emitModel(this.ob,x,y,z,def,pm[pidx(x,y,z)],bio);
       }
+      if(z===15)yield;
     }
-    const g = this.ob.toGeometry(), wg = this.wb.toGeometry(), gg = this.gb.toGeometry();
-    return this.publish(c, token, g, wg, gg);
+    return {opaque:yield* prepareMeshData(this.ob),water:yield* prepareMeshData(this.wb),glass:yield* prepareMeshData(this.gb)};
+  },
+  buildChunk(c) {
+    const token={revision:c.revision,epoch:world.epoch};
+    const data=drainSteps(this.buildDataSteps(c));
+    return this.publish(c,token,meshGeometry(data.opaque),meshGeometry(data.water),meshGeometry(data.glass));
   },
   publish(c, token, g, wg, gg) {
     if (token.epoch !== world.epoch || token.revision !== c.revision || world.chunks.get(c.key) !== c) {
@@ -2669,12 +2681,488 @@ const Mesher = {
    8 generated neighbours), mesh within RD (needs 8 lit neighbours so smooth
    lighting across borders is correct). Work is time-sliced per frame.
    ========================================================================== */
+/* Shared-pool worker foundation. All browser/GPU/world commits remain main-thread. */
+const WorkerProtocol = {
+  version: 1,
+  kinds: new Set(['init','ready','task','result','error','cancel','cancelled','progress','status','shutdown']),
+  valid(m) { return !!m && typeof m==='object' && m.v===1 && this.kinds.has(m.kind) && typeof m.requestId==='string' && m.requestId.length<=160 && (m.taskId===undefined || typeof m.taskId==='string'); },
+  error(message, code='TASK_ERROR') { const e=new Error(message);e.code=code;return e; },
+  buffers(value, out=new Set(), seen=new WeakSet()) {
+    if(value&&typeof value==='object'){if(seen.has(value))return [...out];seen.add(value);}
+    if(value instanceof ArrayBuffer) out.add(value);
+    else if(ArrayBuffer.isView(value)) { if(value.buffer instanceof ArrayBuffer)out.add(value.buffer); }
+    else if(Array.isArray(value)) for(const v of value)this.buffers(v,out,seen);
+    else if(value && typeof value==='object') for(const v of Object.values(value))this.buffers(v,out,seen);
+    return [...out];
+  }
+};
+
+// Runs inside a classic Blob Worker: no DOM, renderer, live world or module APIs.
+function workerRuntime(handlers) {
+  let initialized=false, current=null;
+  const send=(kind,requestId,taskId,data={})=>self.postMessage({v:1,kind,requestId,taskId,...data},kind==='result'?collect(data.result):[]);
+  function collect(v,set=new Set(),seen=new WeakSet()) {
+    if(v&&typeof v==='object'){if(seen.has(v))return [...set];seen.add(v);}
+    if(v instanceof ArrayBuffer)set.add(v);
+    else if(ArrayBuffer.isView(v)){if(v.buffer instanceof ArrayBuffer)set.add(v.buffer);}
+    else if(Array.isArray(v))for(const x of v)collect(x,set,seen);
+    else if(v&&typeof v==='object')for(const x of Object.values(v))collect(x,set,seen);
+    return [...set];
+  }
+  self.onmessage=async({data:m})=>{
+    if(!m || m.v!==1 || typeof m.requestId!=='string')return;
+    if(m.kind==='init'){initialized=true;send('ready',m.requestId,undefined,{status:'idle'});return;}
+    if(m.kind==='shutdown'){self.close();return;}
+    if(m.kind==='status'){send('status',m.requestId,m.taskId,{status:current?'busy':'idle'});return;}
+    if(m.kind==='cancel'){if(current&&current.id===m.taskId)current.cancelled=true;return;}
+    if(m.kind!=='task'||!initialized||typeof m.taskId!=='string')return;
+    if(current || !Object.prototype.hasOwnProperty.call(handlers,m.type)){
+      send('error',m.requestId,m.taskId,{error:{code:'PROTOCOL',message:'Busy worker or unknown task type'}});return;
+    }
+    const token={id:m.taskId,cancelled:false};current=token;
+    let slice=performance.now(),lastProgress=0;
+    const ctx={
+      check(){if(token.cancelled){const e=new Error('Task cancelled');e.code='CANCELLED';throw e;}},
+      async cooperate(){this.check();if(performance.now()-slice>=4){await new Promise(r=>setTimeout(r,0));slice=performance.now();this.check();}},
+      progress(value){const now=performance.now();if(Number.isFinite(value)&&now-lastProgress>=100){lastProgress=now;send('progress',m.requestId,m.taskId,{value:Math.max(0,Math.min(1,value))});}}
+    };
+    const start=performance.now();
+    try{
+      const result=await handlers[m.type](m.payload,ctx);ctx.check();
+      send('result',m.requestId,m.taskId,{result,ms:performance.now()-start});
+    }catch(e){send(e.code==='CANCELLED'?'cancelled':'error',m.requestId,m.taskId,{error:{code:String(e.code||'TASK_ERROR'),message:String(e.message||e).slice(0,2048)},ms:performance.now()-start});}
+    finally{current=null;}
+  };
+}
+
+class WorkerManager {
+  static serial=0;
+  static handlerSource(fn) {
+    const text=Function.prototype.toString.call(fn).trim();
+    if(text.includes('[native code]')||/^class\s/.test(text))throw new Error('Worker handlers must be source-visible functions');
+    const method=text.match(/^(?:async\s+)?(?:\*\s*)?([A-Za-z_$][\w$]*)\s*\(/);
+    return method&&!['function','async'].includes(method[1])?'({'+text+'})['+JSON.stringify(method[1])+']':'('+text+')';
+  }
+  static priorities={critical:0,high:1,normal:2,low:3,background:4};
+  static categories=['world','chunk','entity','physics','environment','storage','asset'];
+  constructor({bootstrap='',limit,workerFactory,urlAPI=URL,initTimeout=8000,taskTimeout=30000,idleTimeout=30000}={}) {
+    const mobile=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+    const cores=Number(navigator.hardwareConcurrency)||2, memory=Number(navigator.deviceMemory)||4;
+    this.hardwareLimit=mobile||memory<=2?1:Math.min(2,Math.max(1,cores-2));
+    this.limit=Math.max(1,Math.min(this.hardwareLimit,limit||this.hardwareLimit));
+    this.bootstrap=bootstrap;this.factory=workerFactory||((url)=>new Worker(url));this.urlAPI=urlAPI;
+    this.enabled=typeof Worker!=='undefined';this.closed=false;this.initTimeout=initTimeout;this.taskTimeout=taskTimeout;this.idleTimeout=idleTimeout;
+    this.prefix='pool'+(++WorkerManager.serial);this.seq=0;this.version=0;this.slots=[];this.tasks=new Map();this.keys=new Map();this.registry=new Map();this.queue=[];
+    this.fallbackBusy=false;this.fallbackTask=null;this.scheduled=false;this.crashes=0;this.samples=[];this.failures=[];
+    this.metrics={completed:0,failed:0,cancelled:0,initializationFailures:0,restarts:0,preemptions:0,bytesSent:0,bytesReceived:0,byCategory:{}};
+  }
+  register(type,{category,handler,fallback=handler,validate=()=>true,validateResult=()=>true}={}) {
+    if(!/^[a-z][a-zA-Z0-9_.-]{0,79}$/.test(type)||!WorkerManager.categories.includes(category)||typeof handler!=='function'||typeof fallback!=='function')throw new Error('Invalid worker task registration');
+    if(this.registry.has(type))throw new Error('Task type already registered: '+type);
+    const source=WorkerManager.handlerSource(handler);
+    this.registry.set(type,{category,handler,source,fallback,validate,validateResult});this.version++;
+    for(const slot of [...this.slots])if(slot.status==='idle')this.retire(slot);
+    this.schedule();return this;
+  }
+  submit(type, options={}) {
+    if(this.closed)throw new Error('Worker manager is shut down');
+    const spec=this.registry.get(type);if(!spec)throw new Error('Unknown task type: '+type);
+    const {payload,payloadFactory,transfer=[],key,scope='global',replace=false,onProgress}=options;
+    if(typeof scope!=='string'||scope.length>160||!Array.isArray(transfer)||(onProgress!==undefined&&typeof onProgress!=='function'))throw new Error('Invalid task options');
+    if(options.timeout!==undefined&&(!Number.isFinite(options.timeout)||options.timeout<=0))throw new Error('Invalid task timeout');
+    const dedupe=key===undefined?null:scope+':'+type+':'+key;
+    const old=dedupe&&this.keys.get(dedupe);
+    if(old&&this.tasks.has(old)){if(!replace)return this.tasks.get(old).handle;this.cancel(old,'Replaced');}
+    if(payloadFactory!==undefined&&typeof payloadFactory!=='function')throw new Error('Invalid payload factory');
+    if(!payloadFactory&&!spec.validate(payload))throw new Error('Invalid task payload: '+type);
+    const id=this.prefix+':'+(++this.seq),requestId=options.requestId||id;
+    if(typeof requestId!=='string'||requestId.length>160)throw new Error('Invalid request identifier');
+    const priority=typeof options.priority==='string'?WorkerManager.priorities[options.priority]:(options.priority??2);
+    if(!Number.isInteger(priority)||priority<0||priority>4)throw new Error('Invalid task priority');
+    if(this.tasks.size>=128){const victim=[...this.tasks.values()].filter(t=>t.state==='queued'&&t.priority>priority).sort((a,b)=>b.priority-a.priority||b.distance-a.distance)[0];if(victim)this.cancel(victim.id,'Evicted for higher priority work');else throw WorkerProtocol.error('Worker queue is full','QUEUE_FULL');}
+    const task={id,requestId,type,spec,payload,payloadFactory,transfer,dedupe,scope,priority,distance:Math.max(0,Number(options.distance)||0),onProgress,
+      forceFallback:!!options.forceFallback,state:'queued',created:performance.now(),timeout:options.timeout||this.taskTimeout,preemptions:0};
+    const promise=new Promise((resolve,reject)=>{task.resolve=resolve;task.reject=reject;});promise.catch(()=>{});
+    task.handle={id,requestId,promise,cancel:()=>this.cancel(id),setPriority:(p,d)=>this.reprioritize(id,p,d)};
+    this.tasks.set(id,task);if(dedupe)this.keys.set(dedupe,id);this.queue.push(task);this.schedule();return task.handle;
+  }
+  reprioritize(id, priority, distance=0) {
+    const t=this.tasks.get(id),p=typeof priority==='string'?WorkerManager.priorities[priority]:priority;
+    if(t&&Number.isInteger(p)&&p>=0&&p<=4){t.priority=p;t.distance=Math.max(0,Number(distance)||0);this.schedule();}
+  }
+  cancel(id, reason='Task cancelled') {
+    const t=this.tasks.get(id);if(!t)return false;
+    t.cancelled=true;this.finish(t,'cancelled',WorkerProtocol.error(reason,'CANCELLED'));
+    if(this.fallbackTask===t){clearTimeout(t.fallbackTimeout);t.fallbackCancelTimer=setTimeout(()=>{if(this.fallbackTask===t){this.fallbackTask=null;this.fallbackBusy=false;this.schedule();}},150);}
+    const slot=this.slots.find(s=>s.task===t);
+    if(slot){
+      try{slot.worker.postMessage({v:1,kind:'cancel',taskId:t.id,requestId:t.requestId});}catch(_){}
+      slot.cancelTimer=setTimeout(()=>{if(slot.task===t){this.retire(slot);this.schedule();}},150);
+    }
+    return true;
+  }
+  cancelScope(scope) {for(const t of [...this.tasks.values()])if(t.scope===scope)this.cancel(t.id,'Scope ended');}
+  setLimit(n) {this.limit=Math.max(1,Math.min(this.hardwareLimit,n|0));for(const s of [...this.slots])if(this.slots.length>this.limit&&s.status==='idle')this.retire(s);this.schedule();}
+  schedule() {if(this.scheduled||this.closed)return;this.scheduled=true;setTimeout(()=>{this.scheduled=false;this.pump();},0);}
+  ordered() {this.queue=this.queue.filter(t=>this.tasks.has(t.id)&&t.state==='queued');return this.queue.sort((a,b)=>a.priority-b.priority||a.distance-b.distance||a.created-b.created);}
+  pump() {
+    if(this.closed)return;
+    const q=this.ordered();if(!q.length)return;
+    if(!this.enabled){if(!this.fallbackBusy)this.runFallback(q.shift());return;}
+    // Only replayable snapshots may be preempted without losing transferred data.
+    const local=q.find(t=>t.forceFallback);if(local&&!this.fallbackBusy)this.runFallback(local);
+    const head=this.ordered().find(t=>!t.forceFallback);if(!head)return;
+    if(!this.slots.some(s=>s.status==='idle')&&this.slots.length>=this.limit){
+      const victim=this.slots.filter(s=>s.task&&s.task.priority>head.priority&&s.task.payloadFactory&&(head.priority===0||s.task.preemptions<2)).sort((a,b)=>b.task.priority-a.task.priority)[0];
+      if(victim){const t=victim.task;t.state='queued';t.preemptions++;this.metrics.preemptions++;this.queue.push(t);this.retire(victim);}
+    }
+    for(const s of [...this.slots])if(s.status==='idle'){
+      if(s.version!==this.version||this.slots.length>this.limit){this.retire(s);continue;}
+      const t=this.ordered().find(t=>!t.forceFallback);if(t)this.dispatch(s,t);
+    }
+    while(this.ordered().some(t=>!t.forceFallback) && this.slots.length<Math.min(this.limit,this.tasks.size)){
+      if(!this.spawn())break;
+    }
+  }
+  source() {
+    const handlers=[...this.registry].map(([type,s])=>JSON.stringify(type)+':'+s.source).join(',');
+    return '"use strict";\n'+this.bootstrap+'\n('+workerRuntime.toString()+')({'+handlers+'});';
+  }
+  spawn() {
+    let url,worker;
+    try{
+      url=this.urlAPI.createObjectURL(new Blob([this.source()],{type:'text/javascript'}));worker=this.factory(url);
+      const s={worker,url,version:this.version,status:'initializing',task:null,id:this.prefix+':worker'+(++this.seq),completed:0,ms:0};this.slots.push(s);
+      worker.onmessage=e=>this.receive(s,e.data);worker.onerror=e=>{if(e.preventDefault)e.preventDefault();this.failSlot(s,e.message||'Worker crashed');};worker.onmessageerror=()=>this.failSlot(s,'Worker message could not be decoded');
+      s.timer=setTimeout(()=>this.failSlot(s,'Worker initialization timed out'),this.initTimeout);
+      worker.postMessage({v:1,kind:'init',requestId:s.id});return true;
+    }catch(e){if(worker)worker.terminate();if(url)this.urlAPI.revokeObjectURL(url);this.metrics.initializationFailures++;this.disable(e.message);return false;}
+  }
+  receive(s,m) {
+    if(!this.slots.includes(s))return;
+    if(!WorkerProtocol.valid(m)){this.failSlot(s,'Malformed worker envelope');return;}
+    if(m.kind==='ready'){
+      if(s.status!=='initializing'||m.requestId!==s.id){this.failSlot(s,'Unexpected worker initialization');return;}
+      clearTimeout(s.timer);this.urlAPI.revokeObjectURL(s.url);s.url=null;s.status='idle';this.schedule();return;
+    }
+    if(m.kind==='status'&&m.requestId===s.id&&['idle','busy'].includes(m.status)){s.reportedStatus=m.status;return;}
+    const t=s.task;if(!t||m.taskId!==t.id||m.requestId!==t.requestId){this.failSlot(s,'Mismatched worker response');return;}
+    if(m.kind==='progress'){
+      if(Number.isFinite(m.value)&&m.value>=0&&m.value<=1&&this.tasks.has(t.id)&&t.onProgress)try{t.onProgress(m.value);}catch(_){}
+      return;
+    }
+    if(!['result','error','cancelled'].includes(m.kind)){this.failSlot(s,'Unexpected worker message');return;}
+    clearTimeout(s.timer);clearTimeout(s.cancelTimer);s.task=null;s.status='idle';s.completed+=m.kind==='result'?1:0;s.ms+=Math.max(0,Number(m.ms)||0);
+    if(this.tasks.has(t.id)){
+      if(m.kind==='result'){
+        try{if(!t.spec.validateResult(m.result))throw new Error('Invalid worker result');this.metrics.bytesReceived+=WorkerProtocol.buffers(m.result).reduce((n,b)=>n+b.byteLength,0);this.finish(t,'completed',m.result,m.ms);}
+        catch(e){this.finish(t,'failed',e);}
+      }else this.finish(t,m.kind==='cancelled'?'cancelled':'failed',WorkerProtocol.error(m.error?.message||'Worker task failed',m.error?.code||'TASK_ERROR'),m.ms);
+    }
+    if(s.version!==this.version||this.slots.length>this.limit){this.retire(s);this.schedule();return;}
+    s.idleTimer=setTimeout(()=>{if(s.status==='idle'){this.retire(s);}},this.idleTimeout);
+    this.schedule();
+  }
+  dispatch(s,t) {
+    clearTimeout(s.idleTimer);t.state='busy';t.started=performance.now();s.task=t;s.status='busy';
+    try{
+      const p=t.payloadFactory?t.payloadFactory():{payload:t.payload,transfer:t.transfer};
+      if(!p||!t.spec.validate(p.payload))throw new Error('Invalid task payload');
+      const transfer=[...new Set(p.transfer||[])];
+      if(!transfer.every(b=>b instanceof ArrayBuffer))throw new Error('Only owned ArrayBuffers may be transferred');
+      const bytes=transfer.reduce((n,b)=>n+b.byteLength,0);
+      s.worker.postMessage({v:1,kind:'task',taskId:t.id,requestId:t.requestId,type:t.type,payload:p.payload},transfer);
+      this.metrics.bytesSent+=bytes;s.timer=setTimeout(()=>this.failSlot(s,'Worker task timed out'),t.timeout);
+    }catch(e){s.task=null;s.status='idle';this.finish(t,e.code==='CANCELLED'?'cancelled':'failed',e);this.schedule();}
+  }
+  async runFallback(t) {
+    this.fallbackBusy=true;this.fallbackTask=t;t.state='busy';t.started=performance.now();let slice=t.started,lastProgress=0;
+    t.fallbackTimeout=setTimeout(()=>{t.cancelled=true;this.finish(t,'failed',WorkerProtocol.error('Fallback task timed out','TASK_TIMEOUT'));if(this.fallbackTask===t){this.fallbackTask=null;this.fallbackBusy=false;this.schedule();}},t.timeout);
+    const ctx={
+      check:()=>{if(t.cancelled||this.closed)throw WorkerProtocol.error('Task cancelled','CANCELLED');if(t.payloadFactory&&this.queue.some(q=>q.state==='queued'&&this.tasks.has(q.id)&&q.priority<t.priority&&(q.priority===0||t.preemptions<2)))throw WorkerProtocol.error('Yield to higher priority work','PREEMPTED');},
+      cooperate:async()=>{ctx.check();if(performance.now()-slice>=2){await new Promise(r=>setTimeout(r,0));slice=performance.now();ctx.check();}},
+      progress:v=>{const now=performance.now();if(Number.isFinite(v)&&v>=0&&v<=1&&now-lastProgress>=100&&t.onProgress){lastProgress=now;try{t.onProgress(v);}catch(_){}}}
+    };
+    try{
+      // Always enter on a later turn; shared handlers yield at bounded CPU steps.
+      const p=t.payloadFactory?t.payloadFactory():{payload:t.payload};
+      if(!t.spec.validate(p.payload))throw new Error('Invalid fallback payload');
+      const result=await t.spec.fallback(p.payload,ctx);ctx.check();
+      if(!t.spec.validateResult(result))throw new Error('Invalid fallback result');
+      this.finish(t,'completed',result,performance.now()-t.started);
+    }catch(e){if(e.code==='PREEMPTED'&&this.tasks.has(t.id)){t.state='queued';t.preemptions++;this.metrics.preemptions++;this.queue.push(t);}else if(this.tasks.has(t.id))this.finish(t,e.code==='CANCELLED'?'cancelled':'failed',e);}
+    finally{clearTimeout(t.fallbackTimeout);clearTimeout(t.fallbackCancelTimer);if(this.fallbackTask===t){this.fallbackTask=null;this.fallbackBusy=false;}this.schedule();}
+  }
+  finish(t,state,value,ms=0) {
+    if(!this.tasks.has(t.id))return;
+    this.tasks.delete(t.id);if(t.dedupe&&this.keys.get(t.dedupe)===t.id)this.keys.delete(t.dedupe);
+    t.state=state;this.metrics[state]++;
+    const c=this.metrics.byCategory[t.spec.category]||(this.metrics.byCategory[t.spec.category]={completed:0,failed:0,cancelled:0,ms:0});c[state]++;c.ms+=Math.max(0,Number(ms)||0);
+    this.samples.push({type:t.type,state,ms:Math.max(0,Number(ms)||0),waitMs:(t.started||performance.now())-t.created});if(this.samples.length>64)this.samples.shift();
+    if(state==='completed')t.resolve(value);else t.reject(value);
+    t.payload=null;t.payloadFactory=null;t.transfer=null;t.onProgress=null;this.schedule();
+  }
+  failSlot(s,message) {
+    if(!this.slots.includes(s))return;
+    const initializing=s.status==='initializing',t=s.task;
+    this.failures.push({id:s.id,phase:initializing?'initialization':'execution',message:String(message).slice(0,256)});if(this.failures.length>8)this.failures.shift();
+    if(initializing)this.metrics.initializationFailures++;else this.metrics.restarts++;
+    this.lastError=String(message).slice(0,256);this.retire(s);
+    if(t&&this.tasks.has(t.id))this.finish(t,'failed',WorkerProtocol.error(message,'WORKER_FAILURE'));
+    if(initializing||++this.crashes>=3)this.disable(message);else this.schedule();
+  }
+  retire(s) {
+    clearTimeout(s.timer);clearTimeout(s.cancelTimer);clearTimeout(s.idleTimer);
+    s.worker.onmessage=s.worker.onerror=s.worker.onmessageerror=null;
+    try{s.worker.postMessage({v:1,kind:'shutdown',requestId:s.id});}catch(_){}s.worker.terminate();
+    if(s.url)this.urlAPI.revokeObjectURL(s.url);this.slots=this.slots.filter(x=>x!==s);
+  }
+  disable(reason='Workers disabled') {
+    this.enabled=false;this.lastError=String(reason).slice(0,256);
+    for(const s of [...this.slots]){const t=s.task;this.retire(s);if(t&&this.tasks.has(t.id))this.finish(t,'failed',WorkerProtocol.error(reason,'WORKER_FAILURE'));}
+    this.schedule();
+  }
+  requestStatus() {for(const s of this.slots)s.worker.postMessage({v:1,kind:'status',requestId:s.id});}
+  retryWorkers() {if(this.closed)return false;this.enabled=typeof Worker!=='undefined';this.crashes=0;this.schedule();return this.enabled;}
+  sharedBuffer(bytes) {return typeof SharedArrayBuffer!=='undefined'&&globalThis.crossOriginIsolated===true&&Number.isInteger(bytes)&&bytes>0&&bytes<=16*1024*1024?new SharedArrayBuffer(bytes):null;}
+  shutdown() {if(this.closed)return;for(const t of [...this.tasks.values()])this.cancel(t.id,'Manager shut down');this.closed=true;if(this.fallbackTask){clearTimeout(this.fallbackTask.fallbackTimeout);clearTimeout(this.fallbackTask.fallbackCancelTimer);this.fallbackTask=null;this.fallbackBusy=false;}for(const s of [...this.slots])this.retire(s);this.queue=[];}
+  snapshot() {
+    const queued=[...this.tasks.values()].filter(t=>t.state==='queued');
+    return {mode:this.closed?'stopped':this.enabled?'workers':'cooperative',limit:this.limit,active:this.slots.length,pending:this.tasks.size,queued:queued.length,
+      queues:[0,1,2,3,4].map(p=>queued.filter(t=>t.priority===p).length),workers:this.slots.map(s=>({id:s.id,status:s.status,type:s.task?.type||null,completed:s.completed,ms:s.ms})),
+      metrics:JSON.parse(JSON.stringify(this.metrics)),recent:this.samples.slice(),failures:this.failures.slice(),lastError:this.lastError||null,
+      sharedArrayBuffer:typeof SharedArrayBuffer!=='undefined'&&globalThis.crossOriginIsolated===true};
+  }
+}
+
+function drainSteps(iterator) { let n;do{n=iterator.next();}while(!n.done);return n.value; }
+async function runSteps(iterator,ctx) { let n;do{ctx.check();n=iterator.next();if(!n.done)await ctx.cooperate();}while(!n.done);return n.value; }
+function* prepareMeshData(b) {
+  if(!b.vcount)return null;
+  const position=b.pos.slice(),index=b.index.slice(),normal=new Float32Array(position.length);
+  for(let i=0;i<index.length;i+=3){
+    const a=index[i]*3,c=index[i+1]*3,d=index[i+2]*3;
+    const ax=position[d]-position[c],ay=position[d+1]-position[c+1],az=position[d+2]-position[c+2];
+    const bx=position[a]-position[c],by=position[a+1]-position[c+1],bz=position[a+2]-position[c+2];
+    const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
+    for(const k of[a,c,d]){normal[k]+=nx;normal[k+1]+=ny;normal[k+2]+=nz;}
+    if(i%6144===0)yield;
+  }
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<position.length;i+=3){
+    const length=Math.hypot(normal[i],normal[i+1],normal[i+2])||1;
+    for(let j=0;j<3;j++){normal[i+j]/=length;min[j]=Math.min(min[j],position[i+j]);max[j]=Math.max(max[j],position[i+j]);}
+    if(i%12288===0)yield;
+  }
+  const center=min.map((v,i)=>(v+max[i])/2);let radius=0;
+  for(let i=0;i<position.length;i+=3){radius=Math.max(radius,Math.pow(position[i]-center[0],2)+Math.pow(position[i+1]-center[1],2)+Math.pow(position[i+2]-center[2],2));if(i%12288===0)yield;}
+  return {position,normal,uv:b.uv.slice(),tile:b.tile.slice(),light:b.light.slice(),tint:b.tint.slice(),surface:b.surface.slice(),emissionColor:b.emission.slice(),index,center,radius:Math.sqrt(radius)+(b.environment?.2:0)};
+}
+function meshGeometry(d) {
+  if(!d)return null;
+  const g=new THREE.BufferGeometry();
+  for(const [key,size]of Object.entries({position:3,normal:3,uv:2,tile:1,light:2,tint:3,surface:4,emissionColor:3}))g.setAttribute(key,new THREE.BufferAttribute(d[key],size,key==='surface'||key==='emissionColor'));
+  g.setIndex(new THREE.BufferAttribute(d.index,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(...d.center),d.radius);return g;
+}
+function isolatedMesher() {
+  const m=Object.create(Mesher);
+  for(const key of['mT','mK1','mK2','mK3'])m[key]=new Int32Array(16*CHUNK_H);
+  m.ob=new MeshBuilder();m.wb=new MeshBuilder();m.gb=new MeshBuilder();
+  m.cl=[[0,0,3],[0,0,3],[0,0,3],[0,0,3]];
+  m.opaqueById=new Uint8Array(256);for(const d of Blocks.byId)m.opaqueById[d.id]=d.opaque?1:0;
+  return m;
+}
+async function terrainJob(p,ctx) {
+  const terrain=Object.create(Terrain);terrain.init(p.seed);
+  const c=new Chunk(p.cx,p.cz);const cols=await runSteps(terrain.generateBaseSteps(c),ctx);
+  return {blocks:c.blocks,meta:c.meta,biomes:c.biomes,height:c.height,cols};
+}
+async function meshJob(p,ctx) {
+  const m=isolatedMesher();m.pb=p.pb;m.pm=p.pm;m.ps=p.ps;m.pl=p.pl;
+  return runSteps(m.buildDataSteps(p.chunk,true),ctx);
+}
+
+// No gzip/SAB/OffscreenCanvas requirement. Reuse the existing ZIP format/library.
+async function storageEncodeJob(p,ctx) {
+  const chunks=[];
+  for(const c of p.chunks){
+    ctx.check();
+    if(c.blocks)chunks.push({cx:c.cx,cz:c.cz,b:rleArray(c.blocks),m:rleArray(c.meta),t:c.tiles,bio:Array.from(c.biomes)});
+    else chunks.push(c);
+    await ctx.cooperate();
+  }
+  const parts=[];
+  for(const c of chunks){parts.push(JSON.stringify(c));await ctx.cooperate();}
+  const meta=JSON.stringify(p.meta),json=meta.slice(0,-1)+',"chunks":['+parts.join(',')+']}';
+  ctx.check();
+  // JSZip's chunked async stream yields between DEFLATE blocks in fallback too.
+  const zip=new JSZip();zip.file('world.json',json);
+  const b64=await zip.generateAsync({type:'base64',compression:'DEFLATE',compressionOptions:{level:6}},()=>ctx.check());ctx.check();
+  return {b64,count:chunks.length};
+}
+function rleArray(arr) {const out=[];let value=arr[0],count=0;for(let i=0;i<arr.length;i++){if(arr[i]===value&&count<65535)count++;else{out.push(value,count);value=arr[i];count=1;}}out.push(value,count);return out;}
+async function storageDecodeJob(p,ctx) {
+  let json=p.raw.trim();
+  if(json.charAt(0)!=='{'){
+    const zip=await JSZip.loadAsync(json,{base64:true});ctx.check();
+    const file=zip.file('world.json');if(!file)throw new Error('Missing world.json');
+    if(file._data?.uncompressedSize>64*1024*1024)throw new Error('World exceeds 64 MB import limit');
+    json=await file.async('string',()=>ctx.check());
+  }
+  if(json.length>64*1024*1024)throw new Error('World exceeds 64 MB import limit');
+  // Split only the top-level chunk array, respecting JSON strings/escapes.
+  // Parse bounded chunk objects individually so fallback does not parse an
+  // entire multi-megabyte save in one uninterrupted JSON.parse call.
+  let depth=0,string=false,escaped=false,start=-1,end=-1;
+  for(let i=0;i<json.length;i++){
+    const c=json[i];
+    if(string){if(escaped)escaped=false;else if(c==='\\')escaped=true;else if(c==='"')string=false;}
+    else if(c==='"'){
+      if(depth===1&&json.slice(i,i+8)==='"chunks"'){
+        let j=i+8;while(/\s/.test(json[j]||'x'))j++;if(json[j++]===':'){while(/\s/.test(json[j]||'x'))j++;if(json[j]==='['){start=j;break;}}
+      }
+      string=true;
+    }else if(c==='{'||c==='[')depth++;else if(c==='}'||c===']')depth--;
+    if(i%32768===0)await ctx.cooperate();
+  }
+  if(start<0)throw new Error('Missing world chunks');
+  const chunks=[];let item=start+1;depth=0;string=false;escaped=false;
+  for(let i=start+1;i<json.length;i++){
+    const c=json[i];
+    if(string){if(escaped)escaped=false;else if(c==='\\')escaped=true;else if(c==='"')string=false;}
+    else if(c==='"')string=true;
+    else if(c==='['||c==='{')depth++;
+    else if(c===']'&&depth===0){if(json.slice(item,i).trim())chunks.push(JSON.parse(json.slice(item,i)));end=i;break;}
+    else if(c===']'||c==='}')depth--;
+    else if(c===','&&depth===0){chunks.push(JSON.parse(json.slice(item,i)));item=i+1;await ctx.cooperate();}
+    if(chunks.length>1024)throw new Error('Too many world chunks');
+    if(i%32768===0)await ctx.cooperate();
+  }
+  if(end<0||chunks.length>1024)throw new Error('Invalid world chunks');
+  const data=JSON.parse(json.slice(0,start)+'[]'+json.slice(end+1));data.chunks=chunks;return data;
+}
+
+let EngineWorkers=null;
+const WorkerIntegration = {
+  atlasRevision:0,staleResults:0,errors:0,lastError:'',lastTune:0,slow:0,fast:0,
+  bootstrap() {
+    // Serialize selected shared pure methods, not a second copied terrain/mesher.
+    const methods=(object,names)=>names.map(n=>object[n].toString()).join(',\n');
+    const defs=Blocks.byId.map(b=>{const d={};for(const k of['id','model','opaque','transparent','cullSame','tiles','facingTiles','variantTiles','tint','wetness','wind','emission','emissionColor','box','glass'])if(b[k]!==undefined)d[k]=b[k];return d;});
+    return `const CHUNK_W=16,CHUNK_H=128,CHUNK_VOL=32768,SEA_LEVEL=62,AIR=0,CH_EMPTY=0,CH_GENERATED=1;
+const floor=Math.floor,clamp=${clamp.toString()},lerp=${lerp.toString()},smoothstep=${smoothstep.toString()};
+const DIRS=${JSON.stringify(DIRS)},HDIRS=${JSON.stringify(HDIRS)};
+const FACE_PX=0,FACE_NX=1,FACE_PY=2,FACE_NY=3,FACE_PZ=4,FACE_NZ=5;
+const pidx=${pidx.toString()};
+const PX=18,PY=130,PZ=18,OPEN_SIDE=${JSON.stringify(OPEN_SIDE)},FACE_SHADE=${JSON.stringify(FACE_SHADE)},AO_CURVE=${JSON.stringify(AO_CURVE)};
+const WHITE_RGB=${JSON.stringify(WHITE_RGB)},BIRCH_RGB=${JSON.stringify(BIRCH_RGB)},SPRUCE_RGB=${JSON.stringify(SPRUCE_RGB)};
+const BIO_OCEAN=0,BIO_PLAINS=1,BIO_FOREST=2,BIO_DESERT=3,BIO_MOUNTAINS=4,BIO_SNOWY=5,BIO_TAIGA=6,BIO_BEACH=7,BIO_BIRCH=8,BIO_DEEP_OCEAN=9;
+const B=${JSON.stringify(B)},BIOMES=${JSON.stringify(BIOMES)};
+const Blocks={byId:${JSON.stringify(defs)},${Blocks.tilesFor.toString()}};
+const atlasNames=${JSON.stringify(Atlas.names)},Atlas={index(name){const i=atlasNames.indexOf(name);return i<0?atlasNames.indexOf('missing'):i;}};
+${[bidx,chunkKey,hashString,Rand,Noise,Chunk,GrowBuf,MeshBuilder,blockBoxes,drainSteps,runSteps,prepareMeshData,isolatedMesher,rleArray,storageEncodeJob,storageDecodeJob].map(f=>f.toString()).join('\n')}
+const Terrain={${methods(Terrain,['init','sample','chunkRand','generateBaseSteps','carveCavesSteps','placeVeins'])}};
+const Mesher={${methods(Mesher,['greedySteps','faceVisible','tintFor','emitFace','lightAt','emitBox','emitCross','emitLiquid','emitModel','buildDataSteps'])}};
+function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');}catch(e){const error=new Error('Worker ZIP dependency unavailable');error.code='ZIP_UNAVAILABLE';throw error;}}}
+`;
+  },
+  init() {
+    EngineWorkers=new WorkerManager({bootstrap:this.bootstrap()});window.EngineWorkers=EngineWorkers;
+    EngineWorkers.register('world.generate',{category:'world',handler:terrainJob,
+      validate:p=>p&&typeof p.seed==='string'&&p.seed.length<=512&&Number.isInteger(p.cx)&&Number.isInteger(p.cz)&&Math.abs(p.cx)<32768&&Math.abs(p.cz)<32768,
+      validateResult:r=>r&&r.blocks instanceof Uint8Array&&r.blocks.length===CHUNK_VOL&&r.meta instanceof Uint8Array&&r.meta.length===CHUNK_VOL&&r.biomes instanceof Uint8Array&&r.biomes.length===256&&r.height instanceof Uint8Array&&r.height.length===256&&Array.isArray(r.cols)&&r.cols.length===256});
+    EngineWorkers.register('chunk.mesh',{category:'chunk',handler:meshJob,
+      validate:p=>p&&['pb','pm','ps','pl'].every(k=>p[k] instanceof Uint8Array&&p[k].length===PX*PY*PZ)&&p.chunk?.height?.length===256&&p.chunk?.biomes?.length===256,
+      validateResult:r=>r&&['opaque','water','glass'].every(k=>this.validMesh(r[k]))});
+    EngineWorkers.register('storage.encode',{category:'storage',handler:async function encode(p,ctx){ensureWorkerZip();return storageEncodeJob(p,ctx);},fallback:storageEncodeJob,
+      validate:p=>p&&p.meta?.version===1&&Array.isArray(p.chunks)&&p.chunks.length<=1024,validateResult:r=>r&&typeof r.b64==='string'&&Number.isInteger(r.count)});
+    EngineWorkers.register('storage.decode',{category:'storage',handler:async function decode(p,ctx){ensureWorkerZip();return storageDecodeJob(p,ctx);},fallback:storageDecodeJob,
+      validate:p=>p&&typeof p.raw==='string'&&p.raw.length<=90*1024*1024,validateResult:r=>r&&typeof r==='object'&&Array.isArray(r.chunks)});
+  },
+  validMesh(d) {
+    if(d===null)return true;if(!d||!(d.position instanceof Float32Array)||d.position.length%3)return false;
+    const count=d.position.length/3;if(count>2000000)return false;
+    for(const [key,n]of Object.entries({normal:3,uv:2,tile:1,light:2,tint:3,surface:4,emissionColor:3}))if(!ArrayBuffer.isView(d[key])||d[key].length!==count*n)return false;
+    return d.index instanceof Uint32Array&&d.index.length%3===0&&Array.isArray(d.center)&&d.center.length===3&&d.center.every(Number.isFinite)&&Number.isFinite(d.radius)&&d.radius>=0;
+  },
+  scope() {return 'world:'+world.epoch;},
+  reset() {
+    if(!EngineWorkers)return;
+    EngineWorkers.cancelScope(this.scope());EngineWorkers.cancelScope('save:'+world.epoch);Save.revision++;
+  },
+  enqueue(type,options) {try{return EngineWorkers.submit(type,options);}catch(e){this.report(e);return null;}},
+  report(e) {if(e.code!=='CANCELLED'){this.errors++;this.lastError=String(e.message||e).slice(0,256);}},
+  cancelChunk(c) {for(const key of['generationTask','meshTask'])if(c[key]){c[key].cancel();c[key]=null;}c.baseReady=null;c.meshReady=null;},
+  refreshAtlas() {
+    this.atlasRevision++;
+    if(!EngineWorkers)return;
+    for(const c of world.chunks.values()){if(c.meshTask)c.meshTask.cancel();c.meshTask=null;c.meshReady=null;}
+    EngineWorkers.bootstrap=this.bootstrap();EngineWorkers.version++;
+    for(const s of [...EngineWorkers.slots])if(s.status==='idle')EngineWorkers.retire(s);EngineWorkers.schedule();
+  },
+  generation(c,distance) {
+    if(c.generationTask||c.baseReady||performance.now()<(c.generationRetry||0))return;
+    const epoch=world.epoch,revision=c.revision,seed=String(world.seed),scope=this.scope();
+    const handle=this.enqueue('world.generate',{scope,key:String(c.key),forceFallback:c.generationFailures>=2,priority:distance<=2?'high':'low',distance,
+      payloadFactory:()=>({payload:{seed,cx:c.cx,cz:c.cz}})});
+    if(!handle){c.generationRetry=performance.now()+100;return;}
+    c.generationTask=handle;
+    handle.promise.then(data=>{
+      if(world.epoch!==epoch||world.chunks.get(c.key)!==c||c.revision!==revision||c.state!==CH_EMPTY){this.staleResults++;return;}
+      c.baseReady=data;c.generationFailures=0;
+    }).catch(e=>{this.report(e);if(e.code!=='CANCELLED'){c.generationFailures=(c.generationFailures||0)+1;c.generationRetry=performance.now()+Math.min(2000,100*c.generationFailures);}}).finally(()=>{if(c.generationTask===handle)c.generationTask=null;});
+  },
+  meshToken(c) {
+    const neighbors=[];
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const n=world.getChunk(c.cx+dx,c.cz+dz);neighbors.push({cx:c.cx+dx,cz:c.cz+dz,chunk:n,revision:n?.revision,state:n?.state});}
+    return {epoch:world.epoch,revision:c.revision,atlas:this.atlasRevision,neighbors};
+  },
+  current(c,token) {return world.epoch===token.epoch&&c.revision===token.revision&&this.atlasRevision===token.atlas&&world.chunks.get(c.key)===c&&token.neighbors.every(n=>{const v=world.getChunk(n.cx,n.cz);return v===n.chunk&&v?.revision===n.revision&&v?.state===n.state;});},
+  meshPayload(c) {
+    Mesher.fillPadded(c);
+    const payload={pb:Mesher.pb.slice(),pm:Mesher.pm.slice(),ps:Mesher.ps.slice(),pl:Mesher.pl.slice(),chunk:{height:c.height.slice(),biomes:c.biomes.slice()}};
+    return {payload,transfer:WorkerProtocol.buffers(payload)};
+  },
+  mesh(c,distance) {
+    if(c.meshTask||c.meshReady||performance.now()<(c.meshRetry||0))return;
+    const token=this.meshToken(c);
+    const handle=this.enqueue('chunk.mesh',{scope:this.scope(),key:String(c.key),forceFallback:c.meshFailures>=2,priority:distance<=2?'high':'normal',distance,
+      payloadFactory:()=>{if(!this.current(c,token))throw WorkerProtocol.error('Obsolete mesh snapshot','CANCELLED');return this.meshPayload(c);}});
+    if(!handle){c.meshRetry=performance.now()+100;return;}
+    c.meshTask=handle;
+    handle.promise.then(data=>{
+      if(!this.current(c,token)){this.staleResults++;return;}
+      c.meshReady={data,token};c.meshFailures=0;
+    }).catch(e=>{this.report(e);if(e.code!=='CANCELLED'){c.meshFailures=(c.meshFailures||0)+1;c.meshRetry=performance.now()+Math.min(2000,100*c.meshFailures);}}).finally(()=>{if(c.meshTask===handle)c.meshTask=null;});
+  },
+  publish(c) {
+    const ready=c.meshReady;if(!ready)return false;c.meshReady=null;
+    if(!this.current(c,ready.token)){this.staleResults++;return false;}
+    const data=ready.data;
+    return Mesher.publish(c,ready.token,meshGeometry(data.opaque),meshGeometry(data.water),meshGeometry(data.glass));
+  },
+  tune(frameMs) {
+    if(!EngineWorkers||performance.now()-this.lastTune<1000||Game.paused||!Game.ready)return;
+    this.lastTune=performance.now();const target=Settings.value.fpsLimit===30?33.4:16.7;
+    this.slow=frameMs>target*1.7?this.slow+1:0;this.fast=frameMs<target*1.15?this.fast+1:0;
+    if(this.slow>=4){EngineWorkers.setLimit(1);this.slow=0;}
+    else if(this.fast>=8){EngineWorkers.setLimit(EngineWorkers.hardwareLimit);this.fast=0;}
+  },
+  async storage(type,payload,options={}) {
+    const factory=()=>({payload});
+    try{return await EngineWorkers.submit(type,{...options,payloadFactory:factory}).promise;}
+    catch(e){if(e.code!=='ZIP_UNAVAILABLE'&&e.code!=='WORKER_FAILURE')throw e;
+      return EngineWorkers.submit(type,{...options,forceFallback:true,payloadFactory:factory}).promise;}
+  }
+};
+
 const ChunkManager = {
   renderDistance: 6, scene: null, pcx: 1e9, pcz: 1e9, needsScan: true,
   genQueue: [], genHead: 0, stats: { generated: 0, meshed: 0, loaded: 0 }, firstLoad: true,
   init(scene) { this.scene = scene; },
   setRenderDistance(n) { this.renderDistance = clamp(n | 0, 2, 16); this.needsScan = true; },
   disposeMesh(c) {
+    WorkerIntegration.cancelChunk(c);
     if (c.mesh) { this.scene.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh = null; }
     if (c.waterMesh) { this.scene.remove(c.waterMesh); c.waterMesh.geometry.dispose(); c.waterMesh = null; }
     if (c.glassMesh) { this.scene.remove(c.glassMesh); c.glassMesh.geometry.dispose(); c.glassMesh = null; }
@@ -2684,6 +3172,7 @@ const ChunkManager = {
   invalidate(c, urgent = false) {
     if (!c) return;
     c.dirty = true; c.revision++;
+    if(c.meshTask){c.meshTask.cancel();c.meshTask=null;}c.meshReady=null;
     if (urgent && c.meshed) this.urgent.add(c);
   },
   // Edits invalidate the owner and boundary neighbours, including diagonal AO.
@@ -2741,6 +3230,13 @@ const ChunkManager = {
       if (c.waterMesh) c.waterMesh.visible = visible;
       if (c.glassMesh) c.glassMesh.visible = visible;
     }
+    for(const c of world.chunks.values()){
+      const distance=Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz));
+      if(distance>rd+2){if(c.generationTask)c.generationTask.cancel();c.generationTask=null;c.baseReady=null;}
+      else if(c.generationTask)c.generationTask.setPriority(distance<=2?'high':'low',distance);
+      if(distance>rd){if(c.meshTask)c.meshTask.cancel();c.meshTask=null;c.meshReady=null;}
+      else if(c.meshTask)c.meshTask.setPriority(distance<=2?'high':'normal',distance);
+    }
     this.needsScan = false;
   },
   update(px, pz, budgetMs) {
@@ -2749,12 +3245,22 @@ const ChunkManager = {
     this.flushEdits();
     const t0 = performance.now();
     const rd = this.renderDistance;
-    // 1. generation (nearest first)
-    while (this.genHead < this.genQueue.length && performance.now() - t0 < budgetMs) {
-      const c = this.genQueue[this.genHead++];
-      if (c.state !== CH_EMPTY || !world.chunks.has(c.key)) continue;
-      Terrain.generateChunk(c);
-      this.stats.generated++;
+    // Bounded speculative CPU work. Ordered main-thread decoration keeps
+    // cross-chunk feature semantics identical to the old nearest-first path.
+    let outstanding=0;
+    for(const c of this.genQueue)if(c.generationTask||c.baseReady)outstanding++;
+    const windowSize=Math.max(2,EngineWorkers.limit*2);
+    for(let i=this.genHead;i<this.genQueue.length&&outstanding<windowSize;i++){
+      const c=this.genQueue[i];if(c.state!==CH_EMPTY||world.chunks.get(c.key)!==c||c.generationTask||c.baseReady)continue;
+      WorkerIntegration.generation(c,Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz)));if(c.generationTask)outstanding++;
+    }
+    while(this.genHead<this.genQueue.length&&performance.now()-t0<budgetMs){
+      const c=this.genQueue[this.genHead];
+      if(c.state!==CH_EMPTY||world.chunks.get(c.key)!==c){this.genHead++;continue;}
+      if(!c.baseReady)break;
+      const data=c.baseReady;c.baseReady=null;
+      c.blocks=data.blocks;c.meta=data.meta;c.biomes=data.biomes;c.height=data.height;
+      Terrain.finishGeneration(c,data.cols);this.genHead++;this.stats.generated++;
     }
     // 2. lighting + 3. meshing: collect candidates sorted by distance
     if (performance.now() - t0 < budgetMs) {
@@ -2771,11 +3277,12 @@ const ChunkManager = {
         if (!this.neighborsAtLeast(c, CH_GENERATED)) continue;
         Lighting.initChunk(c);
       }
+      let meshOutstanding=0;for(const c of world.chunks.values())if(c.meshTask||c.meshReady)meshOutstanding++;
       for (const c of mesh) {
         if (performance.now() - t0 >= budgetMs) break;
         if (!this.neighborsAtLeast(c, CH_LIT)) continue;
-        Mesher.buildChunk(c);
-        this.stats.meshed++;
+        if(c.meshReady){if(WorkerIntegration.publish(c))this.stats.meshed++;meshOutstanding--;}
+        else if(!c.meshTask&&meshOutstanding<Math.max(2,EngineWorkers.limit*2)){WorkerIntegration.mesh(c,Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz)));if(c.meshTask)meshOutstanding++;}
       }
     }
     this.stats.loaded = world.chunks.size;
@@ -5439,19 +5946,20 @@ const HUD = {
     const bio = BIOMES[world.getBiome(bx, bz)];
     $('mode').textContent = `${Game.mode === 'creative' ? 'Creative' : 'Survival'}${p.flying ? ' · Flying' : ''}${p.sprinting ? ' · Sprinting' : ''}\n${bio.name} · ${Sky.clockString()}${Weather.amount > 0.5 ? (Weather.snowMode ? ' · Snow' : ' · Rain') : ''}`;
     if (this.debug) {
+      const workers=EngineWorkers.snapshot();
       const sky = world.getSky(bx, by, bz), blk = world.getBlockLight(bx, by, bz);
-      $('debug').textContent = `FPS ${this.fps}\nXYZ ${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(1)}\nChunk ${bx >> 4}, ${bz >> 4}  Light sky ${sky} block ${blk}\nBiome ${bio.name}  Seed ${Game.seed}\nChunks ${ChunkManager.stats.loaded} loaded · gen ${ChunkManager.stats.generated} · meshed ${ChunkManager.stats.meshed}\nDraws ${Game.renderer.info.render.calls} · triangles ${Game.renderer.info.render.triangles} · GPU geometries ${Game.renderer.info.memory.geometries}\nRender ${Math.round(RenderQuality.scale*100)}% · view ${ChunkManager.renderDistance}/${Settings.value.distance}\nEntities ${Entities.list.length} · Mobs ${Mobs.list.length} · Particles ${Particles.n}\n${Interaction.target ? 'Target: ' + Blocks.byId[world.getBlock(Interaction.target.x, Interaction.target.y, Interaction.target.z)].displayName + ' meta ' + world.getMeta(Interaction.target.x, Interaction.target.y, Interaction.target.z) : ''}`;
+      $('debug').textContent = `FPS ${this.fps}\nXYZ ${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(1)}\nChunk ${bx >> 4}, ${bz >> 4}  Light sky ${sky} block ${blk}\nBiome ${bio.name}  Seed ${Game.seed}\nChunks ${ChunkManager.stats.loaded} loaded · gen ${ChunkManager.stats.generated} · meshed ${ChunkManager.stats.meshed}\nDraws ${Game.renderer.info.render.calls} · triangles ${Game.renderer.info.render.triangles} · GPU geometries ${Game.renderer.info.memory.geometries}\nRender ${Math.round(RenderQuality.scale*100)}% · view ${ChunkManager.renderDistance}/${Settings.value.distance}\nWorkers ${workers.active}/${workers.limit} · ${workers.mode} · queued ${workers.queued} · pending ${workers.pending}\nJobs ✓${workers.metrics.completed} !${workers.metrics.failed} ×${workers.metrics.cancelled} · stale ${WorkerIntegration.staleResults} · init failures ${workers.metrics.initializationFailures}\nLast job ${workers.recent.length?workers.recent[workers.recent.length-1].ms.toFixed(1):'0'} ms · queues ${workers.queues.join('/')}\nEntities ${Entities.list.length} · Mobs ${Mobs.list.length} · Particles ${Particles.n}\n${Interaction.target ? 'Target: ' + Blocks.byId[world.getBlock(Interaction.target.x, Interaction.target.y, Interaction.target.z)].displayName + ' meta ' + world.getMeta(Interaction.target.x, Interaction.target.y, Interaction.target.z) : ''}`;
     } else $('debug').textContent = `FPS ${this.fps}`;
   }
 };
 
 /* ---- Persistence ------------------------------------------------------------ */
 const Save = {
-  KEY: 'voxelcraft_save_v1', revision: 0,
-  serialize() {
+  KEY: 'voxelcraft_save_v1', revision: 0, loadRevision:0,
+  serialize(includeChunks=true) {
     const chunks = [];
-    for (const c of world.chunks.values()) if (c.modified) chunks.push(world.serializeChunk(c));
-    for (const c of world.stored.values()) chunks.push(c);
+    if(includeChunks)for (const c of world.chunks.values()) if (c.modified) chunks.push(world.serializeChunk(c));
+    if(includeChunks)for (const c of world.stored.values()) chunks.push(c);
     const p = player;
     const inventory = p.inventory.map(s => s ? { ...s } : null), pending = [];
     for (const s of [...Screens.craft2, ...Screens.craft9, Screens.cursor]) if (s) {
@@ -5461,29 +5969,35 @@ const Save = {
       player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory, pending, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying },
       chunks };
   },
-  // localStorage copy is deflated with JSZip (base64) so many chunks fit in the ~5 MB quota.
-  async save(silent) {
-    try {
-      const revision = ++this.revision;
-      const data = this.serialize(), json = JSON.stringify(data);
-      const zip = new JSZip(); zip.file('world.json', json);
-      const b64 = await zip.generateAsync({ type: 'base64', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-      if (revision !== this.revision) return false;
-      localStorage.setItem(this.KEY, b64);
-      if (!silent) HUD.message(`World saved (${(b64.length / 1024).toFixed(0)} KB compressed, ${data.chunks.length} modified chunks)`);
-      return true;
-    } catch (e) { HUD.message('Save failed: ' + (e.name === 'QuotaExceededError' ? 'localStorage full — use Export JSON' : e.message)); return false; }
+  // Atomic authoritative snapshot: only copying here; RLE/JSON/ZIP run off-thread.
+  snapshot() {
+    const meta=this.serialize(false);delete meta.chunks;const chunks=[];
+    for(const c of world.chunks.values())if(c.modified)chunks.push({cx:c.cx,cz:c.cz,blocks:c.blocks.slice(),meta:c.meta.slice(),biomes:c.biomes.slice(),tiles:JSON.parse(JSON.stringify([...c.tiles]))});
+    for(const c of world.stored.values())chunks.push(JSON.parse(JSON.stringify(c)));
+    return {meta,chunks};
   },
-  // Synchronous fallback used on page unload (deflate is async); loadData accepts both formats.
-  saveSync() { this.revision++; try { localStorage.setItem(this.KEY, JSON.stringify(this.serialize())); } catch (e) { /* quota: keep the previous compressed save */ } },
-  hasSave() { try { return !!localStorage.getItem(this.KEY); } catch (e) { return false; } },
-  async loadData() {
+  async save(silent) {
+    const revision=++this.revision,epoch=world.epoch;
     try {
-      const raw = localStorage.getItem(this.KEY); if (!raw) return null;
-      if (raw.charAt(0) === '{') return JSON.parse(raw);
-      const zip = await JSZip.loadAsync(raw, { base64: true });
-      return JSON.parse(await zip.file('world.json').async('string'));
-    } catch (e) { HUD.message('Load failed: ' + e.message); return null; }
+      const data=await WorkerIntegration.storage('storage.encode',this.snapshot(),{scope:'save:'+epoch,key:'save',replace:true,priority:'background',timeout:60000});
+      if(revision!==this.revision||epoch!==world.epoch)return false;
+      localStorage.setItem(this.KEY,data.b64);
+      if(!silent)HUD.message(`World saved (${(data.b64.length/1024).toFixed(0)} KB compressed, ${data.count} modified chunks)`);
+      return true;
+    }catch(e){if(e.code!=='CANCELLED')HUD.message('Save failed: '+(e.name==='QuotaExceededError'?'localStorage full — use Export JSON':e.message));return false;}
+  },
+  // Browser termination cannot await workers. Keep the existing best-effort
+  // synchronous emergency snapshot; normal autosave/manual save are async.
+  saveSync() { this.revision++; try { localStorage.setItem(this.KEY, JSON.stringify(this.serialize())); } catch (e) { /* preserve previous save */ } },
+  hasSave() { try { return !!localStorage.getItem(this.KEY); } catch (e) { return false; } },
+  async prepareLoad(raw) {
+    const epoch=world.epoch,request=++this.loadRevision;
+    const data=await WorkerIntegration.storage('storage.decode',{raw},{scope:WorkerIntegration.scope(),key:'load',replace:true,priority:'high',timeout:60000});
+    return epoch===world.epoch&&request===this.loadRevision?data:null;
+  },
+  async loadData() {
+    try{const raw=localStorage.getItem(this.KEY);return raw?await this.prepareLoad(raw):null;}
+    catch(e){if(e.code!=='CANCELLED')HUD.message('Load failed: '+e.message);return null;}
   },
   validate(data) {
     const need = (ok, message) => { if (!ok) throw new Error(message); };
@@ -5550,8 +6064,8 @@ const Save = {
   },
   importFile(file) {
     if (file.size > 64 * 1024 * 1024) { HUD.message('Import rejected: file exceeds 64 MB'); return; }
-    const r = new FileReader();
-    r.onload = () => { try { this.apply(JSON.parse(r.result)); } catch (e) { HUD.message('Import failed: ' + e.message); } };
+    const epoch=world.epoch,request=++this.loadRevision,r = new FileReader();
+    r.onload = async () => { try { if(epoch!==world.epoch||request!==this.loadRevision)return;const data=await this.prepareLoad(String(r.result));if(data)this.apply(data); } catch (e) { if(e.code!=='CANCELLED')HUD.message('Import failed: ' + e.message); } };
     r.readAsText(file);
   }
 };
@@ -5631,6 +6145,9 @@ const Game = {
     Mesher.init(); ChunkManager.init(this.scene); Entities.init(this.scene); Mobs.init(this.scene); Particles.init(this.scene);
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
     Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); AudioSystem.init();
+    WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
+    window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
+    window.addEventListener('pageshow',e=>{if(e.persisted&&EngineWorkers.closed)WorkerIntegration.init();});
     HUD.debug = false;
     Viewport.update();
     this.last = performance.now();
@@ -5712,7 +6229,7 @@ const Game = {
     if (this.running && this.ready && !this.paused && Settings.value.fpsLimit > 0 && now - this.last < 1000 / Settings.value.fpsLimit - 0.5) return;
     this.frameMs = now - this.last;
     TouchControls.sync();
-    RenderQuality.update(this.frameMs);
+    RenderQuality.update(this.frameMs);WorkerIntegration.tune(this.frameMs);
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
     if (this.running) {
       if (!this.ready) {

@@ -1,5 +1,6 @@
 # Environmental renderer and correctness upgrade
 
+> Worker follow-up: [WORKER-API.md](WORKER-API.md) and [FOUNDATIONS.md](FOUNDATIONS.md) supersede the earlier statements that all generation/meshing/save preparation remains synchronous. Urgent edits, decoration and lighting still have main-thread work.
 This is a second increment on the existing engine. It retains the single HTML distribution, Three.js r128, resource-pack atlas, local saves, game simulation, adaptive resolution/distance, Potato–Ultra/Custom settings and validated custom grading upload. No runtime dependencies were added. [Architecture and sequence](ENVIRONMENT-PLAN.md).
 
 ## Implemented rendering
@@ -26,7 +27,7 @@ The world arrays already were the authority for physics/raycasting; the problem 
 - Empty final buffers remove the old mesh too. All three buffers are disposed on remesh/unload/reset and hidden outside view distance. World reset clears urgent references.
 - Creative mining clears stale crack state while retaining a 150 ms mining cadence. The old cropped item geometry does not mask terrain edits.
 
-There is no asynchronous mesh worker today. The publication validation is tested against simulated stale results; it is not a claim of an implemented worker scheduler. Immediate edit correctness takes priority over the generation budget: a large edit/explosion burst can cause a synchronous frame spike. No universal “zero ghosts under all future modifications” guarantee is possible; the concrete starvation paths and buffer synchronization above are covered by regressions.
+The subsequent [worker foundation](WORKER-API.md) now prepares streaming meshes asynchronously and tests real worker snapshot invalidation in addition to these simulated stale results. Urgent edits retain the immediate synchronous publication barrier. Immediate edit correctness takes priority over the generation budget: a large edit/explosion burst can cause a synchronous frame spike. No universal “zero ghosts under all future modifications” guarantee is possible; the concrete starvation paths and buffer synchronization above are covered by regressions.
 
 ## Every item uses one model path
 

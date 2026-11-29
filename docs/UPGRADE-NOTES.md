@@ -1,5 +1,6 @@
 # Voxelcraft upgrade — implemented scope and verification
 
+> Worker follow-up: [WORKER-API.md](WORKER-API.md) and [FOUNDATIONS.md](FOUNDATIONS.md) supersede the earlier statements that all generation/meshing/save preparation remains synchronous. Urgent edits, decoration and lighting still have main-thread work.
 This upgrades the existing game, preserving its single HTML entry point, registries, seed generation, survival/creative gameplay, crafting, resource packs and save version. It is not a claim that a small browser game has become a completed AAA production.
 
 > Follow-up: [environmental renderer and correctness upgrade](ENVIRONMENT-NOTES.md) adds wind/wetness, layered clouds/fog, glass/refraction, actual held lighting, bloom and item/edit fixes. Its scope/limits supersede the earlier rendering descriptions below.
@@ -87,7 +88,7 @@ Not verified: actual Android/iPhone/iPad devices, Safari/Firefox hardware render
 
 - No multiplayer/server/chat, mod sandbox or custom skin/entity pipeline. The new event hooks are extension points, not a working networking layer.
 - No world-selection library or world-generation parameter editor; seed and game mode remain the creation controls. There is still one localStorage save slot plus JSON exports. Load validation limits modified chunks to 1024 and JSON import to 64 MB; localStorage quota will generally be reached sooner. Export regularly.
-- Generation/lighting/meshing remain synchronous per-chunk tasks. No workers, preemptive lighting, hierarchical occlusion culling or IndexedDB streaming cache yet. Individual work items can exceed their inter-chunk budget.
+- Base terrain, streaming mesh CPU preparation and normal save/load preparation now use the shared worker foundation. Lighting BFS, authoritative decoration and urgent edit barriers remain main-thread; there is no preemptive lighting, hierarchical occlusion culling or IndexedDB streaming cache yet. Individual synchronous work items can exceed their inter-chunk budget.
 - Entities and scheduled simulation queues are not persisted; only terrain/tile state/player inventory are. Liquids/fire may need a new neighboring update after a load. Full entity/world-simulation persistence is a future save-schema upgrade.
 - No new slab/stair/fence/trapdoor families, equipment/enchanting, dimensions, settlements or full pathfinding. Existing registry/model hooks remain intact; 8-bit block IDs still limit block count to 256.
 - No actor shadows, cascaded shadows, SSAO, scene reflections, true volumetrics or recorded music. No claim that the original terrain materials have become physically based.

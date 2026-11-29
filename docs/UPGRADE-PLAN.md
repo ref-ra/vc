@@ -1,5 +1,6 @@
 # Engine audit and upgrade plan
 
+> Worker follow-up: [WORKER-API.md](WORKER-API.md) and [FOUNDATIONS.md](FOUNDATIONS.md) supersede the earlier statements that all generation/meshing/save preparation remains synchronous. Urgent edits, decoration and lighting still have main-thread work.
 > The subsequent environmental audit/sequence is in [ENVIRONMENT-PLAN.md](ENVIRONMENT-PLAN.md); implemented follow-up scope is in [ENVIRONMENT-NOTES.md](ENVIRONMENT-NOTES.md). This file records the initial upgrade.
 
 ## Existing project
