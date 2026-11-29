@@ -13,7 +13,7 @@ function collect(directory,prefix=''){
   }
   return files;
 }
-for(const [source,name,marker] of [['starter-mod','ModStarter','MOD_STARTER'],['nexus-mod','ModNexus','MOD_NEXUS']]){
+for(const [source,name,marker] of [['starter-mod','ModStarter','MOD_STARTER'],['nexus-mod','ModNexus','MOD_NEXUS'],['odyssey-mod','ModOdyssey','MOD_ODYSSEY']]){
 const files=collect(path.join(root,'examples',source));
 files['FORMAT.md']=fs.readFileSync(path.join(root,'docs/MOD-FORMAT.md'),'utf8');
 files['mod.schema.json']=fs.readFileSync(path.join(root,'docs/mod.schema.json'),'utf8');

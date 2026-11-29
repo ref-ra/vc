@@ -1,0 +1,15 @@
+{
+  "format": "voxelcraft-mod",
+  "formatVersion": 1,
+  "id": "odyssey",
+  "name": "Odyssey — Earth to Moon",
+  "version": "1.0.0",
+  "engine": "^1.0.0",
+  "author": "Voxelcraft examples",
+  "license": "MIT",
+  "description": "Spawn a rocket, board, start a ten-second countdown and ride a cinematic launch from your real world to a stylized Earth reveal and Moon arrival. Accelerating ascent, changing atmosphere, booster separation, procedural planets, cockpit/director/Earth cameras and touch controls. Cinematic only; no walkable Moon. J spawn · K board · L launch · C camera · O return.",
+  "main": "main.js",
+  "permissions": ["classes", "systems", "events", "entities", "render", "ui", "patch"],
+  "dependencies": {},
+  "optionalDependencies": {}
+}
