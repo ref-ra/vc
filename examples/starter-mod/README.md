@@ -1,4 +1,6 @@
-# Pocket Realms — starter ZIP mod
+# Pocket Realms — Pocket Realm demo (NOT the Nether)
+
+**No obsidian frame or flint & steel is needed.** The mod spawns its own purple ring. Aim at it from nearby and **right-click (desktop) / tap Use (phone)**. Walking into it does not activate it. Read HOW-TO-PLAY.md for the step-by-step player guide; you can read it inside the game using **Mods → Pocket Realms → Read guide**.
 
 Zip the CONTENTS of this directory (mod.json at root), or download the identical starter from the in-game Mods menu. Import the ZIP, Review & enable, read the trust notice and approve. Start or resume a world. The rotating beacon and purple portal appear near the player. Aim at either and Use / right-click: the beacon changes color; the portal travels to a flat pocket realm. Its return portal brings you back.
 

@@ -11,6 +11,8 @@
 
 Use **Download starter ZIP** to obtain the complete Pocket Realms example. Import and approve it, then start a world. A rotating beacon and purple portal appear nearby. Aim and Use/right-click: the beacon changes color; the portal travels to a flat pocket realm with a return portal. The source is `examples/starter-mod/`. The download also contains this full guide as `FORMAT.md`, the manifest schema and the project license; the manager can download the guide/schema separately from its authoring section. The downloadable ZIP and checked-in source are compared by browser tests.
 
+**Playing the example:** it is not a Nether mod. No obsidian frame or flint & steel is used. Aim at the freestanding purple ring and right-click / tap Use; walking through it does nothing. The Mods screen includes an always-available starter play guide, and each installed package has a **Read guide** action that reads its documentation without enabling its code. The updated example also shows ring direction/distance/coordinates in the HUD.
+
 The manager supports ZIP export, dependency-aware disabling, removal, explicit replacement of **disabled** versions, world JSON backup, return to overworld and forgetting startup approvals. Removing a ZIP does not erase an exported world or the normal disk save. Match mod ZIP versions with world backups.
 
 ## Package layout
@@ -175,3 +177,11 @@ No new dependency or game build step is introduced: this reuses the existing JSZ
 `tests/mods.test.cjs` uses actual file inputs/buttons, JSZip archives, browser module execution, IndexedDB/reloads, native Blob-URL ESM and WASM, world/entity/dimension hooks, MessagePort-compatible existing runtime features and touch viewport layout. It tests inert imports, review/approval, dependencies/cycles/versions/rollback, assets/URL cleanup, malformed ZIP paths/duplicates/encryption/symlinks/sizes/CRC, wrapped packages, safe text rendering, replacement policy, exact starter/source parity, dimension unload guards, remembered startup, safe mode, export/removal and real storage-denial fallback. The previous engine/mobile/environment/runtime/worker suites remain in the combined run.
 
 Maintainers editing the shipped starter/docs can run `node tools/sync-mod-starter.cjs` to refresh the inline template, then `node tools/sync-mod-starter.cjs --check` to verify it. This optional development helper introduces no game build/runtime requirement.
+
+### Include a player guide
+
+Ship `HOW-TO-PLAY.md` (preferred), `README.md`, `README.txt`, `GUIDE.md` or `GUIDE.txt` at package root, case-insensitive. **Read guide** in the installed card safely displays that text even while the mod is disabled; it does not execute scripts or render arbitrary HTML. ZIP structural checks and the selected guide CRC/length are validated, but unrelated assets are not inflated just to read instructions. The guide reader accepts at most 1 MiB and previews up to 131,072 text characters; export larger documents. Keep player instructions separate from mod-author API docs and explicitly state how custom mechanics differ from vanilla Minecraft. Existing imported ZIPs are immutable snapshots; updating the game does not automatically update their code or documentation.
+
+### Separate live-portals and guns example
+
+**Mods → Download Nexus ZIP · Portals & Guns** packages `examples/nexus-mod/` independently from Pocket Realms. It includes a player guide, two same-overworld live camera apertures, automatic front-to-back walk travel with collision/load guards, and equip-mode rifle/scattergun controls for desktop/touch. Shots respect terrain and can traverse one portal. This uses existing render hooks, owned entities and scoped Interaction/Avatar/Input patches; no new restricted scripting API or item-registry mutations. Rendering is nonrecursive and limited to loaded scenery in the current world. `node tools/sync-mod-starter.cjs` / `--check` now synchronize both downloadable templates. See its HOW-TO-PLAY.md for exact controls, saves and limitations.

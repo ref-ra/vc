@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "engine": "^1.0.0",
   "author": "Voxelcraft starter kit",
-  "description": "An animated beacon and a portal to a worker-generated pocket realm. Use the purple ring to travel, and the beacon to change its color.",
+  "description": "Pocket Realm demo, NOT the Nether. No obsidian or flint & steel: aim at the automatically spawned purple ring and right-click / tap Use. Use the beacon to change its color.",
   "license": "MIT",
   "main": "main.js",
   "permissions": ["classes", "systems", "events", "entities", "physics", "render", "dimensions", "workers", "ui"],

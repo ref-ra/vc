@@ -25,10 +25,11 @@ test('ZIP mod packages: real UI, code loading, storage, dependency and archive s
 
   await t.test('visible title/pause buttons, inert ZIP import, accessible review and true multi-file execution',async()=>{
     await page.locator('#btn-title-mods').click();await page.waitForSelector('#mods:not(.hidden)');
-    const bytes=await pack('imported',"window.zipTopLevel=(window.zipTopLevel||0)+1;const value=require('./lib/value');const data=require('./data.json');exports.activate=ctx=>{window.zipContext=ctx;ctx.systems.register('imported:answer',{value:value(data.n),asset:ctx.package.text('hello.txt')});};",{}, {'lib/value.js':'module.exports=n=>n*2;','data.json':'{"n":21}','hello.txt':'Packaged assets work'});
+    const bytes=await pack('imported',"window.zipTopLevel=(window.zipTopLevel||0)+1;const value=require('./lib/value');const data=require('./data.json');exports.activate=ctx=>{window.zipContext=ctx;ctx.systems.register('imported:answer',{value:value(data.n),asset:ctx.package.text('hello.txt')});};",{}, {'lib/value.js':'module.exports=n=>n*2;','data.json':'{"n":21}','hello.txt':'Packaged assets work','README.md':'Player guide: aim and tap Use. <img src=x onerror=window.guideExecuted=true>'});
     await upload(page,bytes);await waitIdle(page);
     assert.equal(await page.evaluate(()=>window.zipTopLevel||0),0);
     const card=page.locator('[data-mod-id="imported"]');assert.equal(await card.locator('h3').innerText(),'Test imported');
+    await card.getByRole('button',{name:'Read guide',exact:true}).click();await waitIdle(page);assert.match(await page.locator('#mods-help-body').innerText(),/aim and tap Use/);assert.equal(await page.locator('#mods-help-body img').count(),0);assert.equal(await page.evaluate(()=>!!window.guideExecuted||(window.zipTopLevel||0)>0),false);await page.locator('#mods-help-close').click();
     await card.getByRole('button',{name:'Review & enable'}).click();await waitIdle(page);
     assert.equal(await page.locator('#mods-approve').isDisabled(),true);assert.equal(await page.evaluate(()=>window.zipTopLevel||0),0);
     await approve(page);
@@ -118,8 +119,13 @@ test('ZIP mod packages: real UI, code loading, storage, dependency and archive s
     function files(dir,base=''){return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(join(dir,e.name),base+e.name+'/'):[base+e.name]);}
     for(const name of files(join(__dirname,'../examples/starter-mod')))assert.equal(await zip.file(name).async('string'),readFileSync(join(__dirname,'../examples/starter-mod',name),'utf8'));
     assert.equal(await zip.file('FORMAT.md').async('string'),readFileSync(join(__dirname,'../docs/MOD-FORMAT.md'),'utf8'));assert.equal(await zip.file('mod.schema.json').async('string'),readFileSync(join(__dirname,'../docs/mod.schema.json'),'utf8'));
-    await upload(page,source,'starter.zip');await waitIdle(page);await page.locator('[data-mod-id="starter"]').getByRole('button',{name:'Review & enable'}).click();await waitIdle(page);await approve(page);
+    await upload(page,source,'starter.zip');await waitIdle(page);
+    assert.match(await page.locator('#mods-starter-guide').innerText(),/No obsidian frame or flint & steel/);
+    await page.locator('[data-mod-id="starter"]').getByRole('button',{name:'Read guide',exact:true}).click();await waitIdle(page);
+    assert.match(await page.locator('#mods-help-body').innerText(),/NOT a Minecraft Nether mod/);assert.match(await page.locator('#mods-help-body').innerText(),/RIGHT-CLICK/);await page.locator('#mods-help-close').click();
+    await page.locator('[data-mod-id="starter"]').getByRole('button',{name:'Review & enable'}).click();await waitIdle(page);await approve(page);
     assert.equal(await page.evaluate(()=>VoxelRuntime.mods.records.has('starter')),true,await page.locator('#mods-status').innerText());
+    assert.match(await page.locator('.realm-note').innerText(),/NOT THE NETHER/);assert.match(await page.locator('.realm-note').innerText(),/Ring .* X .* Y .* Z /);
     const r=await page.evaluate(async()=>{
       const rt=VoxelRuntime,ctx=rt.mods.records.get('starter').context;const initial=ctx.entities.list().map(o=>rt.classes.instances.get(o).id);const portal=ctx.entities.list().find(o=>rt.classes.isA(o,'starter:Portal'));rt.objects.interact({instance:portal},'use');await new Promise(r=>setTimeout(r,0));Game.paused=true;
       const dimension=rt.dimensions.active;const block=ctx.systems.get('engine:Blocks').byName.stone.id,grass=ctx.systems.get('engine:Blocks').byName.grass_block.id;

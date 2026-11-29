@@ -14,6 +14,7 @@ exports.activate = function(ctx) {
     if (!ctx.discover().dimensions.some(d => d.id === 'starter:pocket'))
       ctx.dimensions.create('starter:pocket','starter:Pocket',{seed:config.seed});
   }
+  let updateHelp = () => {};
   function populate() {
     prepareWorld();
     const existing = ctx.entities.list();
@@ -26,7 +27,8 @@ exports.activate = function(ctx) {
     if (!existing.some(o => o.constructor === ctx.classes.get('starter:Portal')))
       ctx.entities.spawn('starter:Portal',{x,y:ground(x,z+3),z:z+3,destination:ctx.dimensions.current()==='starter:pocket'?'engine:overworld':'starter:pocket'});
     const message = ctx.systems.get('engine:HUD');
-    message.message('Pocket Realms: beacon and purple portal nearby. Aim and Use / right-click.');
+    message.message('Pocket Realm demo: use the spawned PURPLE RING. No obsidian or flint & steel. Right-click / tap Use.');
+    updateHelp();
   }
   ctx.hook('start',prepareWorld);
   ctx.hook('ready',populate);
@@ -34,9 +36,24 @@ exports.activate = function(ctx) {
 
   // HTML/CSS assets use owned DOM, not a separate UI or asset runtime.
   const note = document.createElement('div');
-  note.className = 'realm-note'; note.textContent = 'POCKET REALMS · beacon + portal';
+  note.className = 'realm-note';
   const shadow = ctx.ui.mount(note,ctx.package.text('style.css'));
   shadow.host.hidden = !game.running;
-  ctx.hook('start',()=>{shadow.host.hidden=false;});
+  updateHelp = function() {
+    const portal=ctx.entities.list().find(o=>o.constructor===ctx.classes.get('starter:Portal'));
+    let location='Loading: the purple ring appears when the world is ready.';
+    if(portal) {
+      const dx=portal.x-player.x, dz=portal.z-player.z;
+      const direction=ctx.systems.get('engine:Player').lookDir();
+      const angle=Math.atan2(-direction[2]*dx+direction[0]*dz,direction[0]*dx+direction[2]*dz)*180/Math.PI;
+      const hint=Math.abs(angle)>120?'behind you':angle>20?'to your right':angle< -20?'to your left':'ahead';
+      location='Ring '+Math.round(Math.hypot(dx,dz))+' blocks '+hint+' · X '+Math.floor(portal.x)+' Y '+Math.floor(portal.y)+' Z '+Math.floor(portal.z);
+    }
+    note.textContent='POCKET REALM DEMO — NOT THE NETHER\nNo obsidian / flint & steel. Aim at the purple ring, then right-click / tap Use.\n'+location;
+  };
+  updateHelp();
+  let helpTicks=0;
+  ctx.hook('tick',()=>{if(++helpTicks%10===0)updateHelp();});
+  ctx.hook('start',()=>{shadow.host.hidden=false;updateHelp();});
   ctx.hook('stop',()=>{shadow.host.hidden=true;});
 };

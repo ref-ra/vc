@@ -24,3 +24,7 @@ Pocket Realms is a complete downloadable starter (not automatically installed). 
 Final combined verification: **69 passed, 0 failed** in software Chromium (approximately 136.5 seconds), including all 58 prior checks plus 10 importer cases and their suite. Strict TypeScript declarations, schema/inline/module syntax, template synchronization and whitespace checks passed. A 390px touch screenshot was inspected. Physical Safari/iOS/Android hardware and malicious-code security certification are not claimed. One focus-wrap regression discovered during full-suite testing was fixed by excluding collapsed-details content and retaining modal focus. Stale activation plans and startup/manual-operation races are guarded.
 
 Full format/contracts/browser/security/resource limits: docs/MOD-FORMAT.md and APIs.md. No additional runtime library/build step; imported same-realm JS is trusted, not sandboxed. All runtime capabilities remain available after approval, subject to existing browser and engine resource/lifecycle constraints.
+
+## Player-guide usability follow-up
+
+Audit found that the starter README was packaged but only accessible via developer/source previews; the short HUD label did not explain that an obsidian/flint Nether portal is unsupported. Add built-in starter instructions, a no-execution Read guide action for installed ZIPs, a dedicated HOW-TO-PLAY.md and persistent direction/distance/coordinate hints in the updated starter. Preserve the actual demo mechanics; do not misrepresent it as Nether gameplay or silently implement an unrelated portal system.
