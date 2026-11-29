@@ -2,6 +2,8 @@
 
 This upgrades the existing game, preserving its single HTML entry point, registries, seed generation, survival/creative gameplay, crafting, resource packs and save version. It is not a claim that a small browser game has become a completed AAA production.
 
+> Follow-up: [environmental renderer and correctness upgrade](ENVIRONMENT-NOTES.md) adds wind/wetness, layered clouds/fog, glass/refraction, actual held lighting, bloom and item/edit fixes. Its scope/limits supersede the earlier rendering descriptions below.
+
 ## Play
 
 Open `index.html` in a current WebGL-capable browser, or serve the folder:
@@ -69,7 +71,7 @@ DPR is capped by actual device DPR. Adaptive resolution multiplies that cap by 0
 
 ## Validation
 
-Run both suites with the optional dependencies documented in README:
+Run the regression suites with the optional dependencies documented in README:
 
 ```sh
 node --test --test-concurrency=1 tests/*.test.cjs

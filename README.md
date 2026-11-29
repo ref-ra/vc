@@ -8,9 +8,9 @@ Built with [Three.js](https://threejs.org/) (r128) and [JSZip](https://stuk.gith
 
 ## Latest upgrade
 
-The existing engine now includes graphics presets, optional terrain sun shadows, cloud/water enhancements, validated GLSL color-grading import, an animated player and third-person camera, procedural audio, persistent control settings, and gameplay/persistence fixes. No additional runtime libraries or build step.
+The existing engine now includes anchored vegetation wind, rain wetness, transparent reflective/refractive glass, layered clouds, atmospheric fog, actual held-item lighting, independent emission, enhanced water and optional bloom. The follow-up also fixes edit-remesh starvation/ghost-block paths and shared item UV/geometry/attachment errors across all 155 built-in items. Existing presets, grading uploads, gameplay and saves remain intact. No additional runtime libraries or build step.
 
-See **[implemented features, fixes, performance changes, tests and remaining limitations](docs/UPGRADE-NOTES.md)** and the [initial engine audit / plan](docs/UPGRADE-PLAN.md).
+See **[environmental features, correctness fixes, APIs, verification and limitations](docs/ENVIRONMENT-NOTES.md)**, the [environment implementation plan](docs/ENVIRONMENT-PLAN.md), and [earlier upgrade notes](docs/UPGRADE-NOTES.md) and the [initial engine audit / plan](docs/UPGRADE-PLAN.md).
 
 ## Run it
 
@@ -112,7 +112,7 @@ npm install --no-save --package-lock=false playwright-core@1.65.1 @sparticuz/chr
 node --test --test-concurrency=1 tests/*.test.cjs
 ```
 
-The suites use headless Chromium with software WebGL and serves the existing CDN library versions from local npm packages during tests. They cover seeded world startup, touch/desktop controls, layouts, adaptive quality, block edits, physics, crafting, furnaces, saves, resource disposal, graphics/shader passes (including WebGL 1 fallback), camera collision and the audio graph. See the upgrade notes for the full verification scope. Set `CHROME_PATH` to use an existing compatible Chromium installation. On minimal Linux environments missing NSS/NSPR libraries, extract the package's bundled libraries first:
+The suites use headless Chromium with software WebGL and serve the existing CDN library versions from local npm packages during tests. They cover seeded world startup, touch/desktop controls, layouts, adaptive quality, block edits, physics, crafting, furnaces, saves, resource disposal, graphics/shader passes (including WebGL 1 fallback), camera collision and the audio graph. The environmental suite additionally checks all item categories, boundary destruction, stale mesh rejection, attachment lighting, transparency/depth fallbacks and repeated GPU-target cleanup. See the upgrade notes for the full verification scope. Set `CHROME_PATH` to use an existing compatible Chromium installation. On minimal Linux environments missing NSS/NSPR libraries, extract the package's bundled libraries first:
 
 ```bash
 node -e "require('@sparticuz/chromium').inflate(require('path').resolve('node_modules/@sparticuz/chromium/bin/al2023.tar.br')).then(console.log)"

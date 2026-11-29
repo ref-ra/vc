@@ -1,5 +1,7 @@
 # Engine audit and upgrade plan
 
+> The subsequent environmental audit/sequence is in [ENVIRONMENT-PLAN.md](ENVIRONMENT-PLAN.md); implemented follow-up scope is in [ENVIRONMENT-NOTES.md](ENVIRONMENT-NOTES.md). This file records the initial upgrade.
+
 ## Existing project
 
 The runnable application is `index.html`: CSS, menu markup and 19 numbered JavaScript systems in one file. There are no separate game JS/CSS modules or build pipeline. `tests/mobile.test.cjs` exercises the browser; README describes runtime and limitations. Keep single-file distribution and existing Three.js r128 / JSZip dependencies.

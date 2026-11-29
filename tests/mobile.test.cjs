@@ -138,6 +138,9 @@ test('mobile layout, multi-touch input, inventory, adaptive quality and desktop 
   await page.evaluate(() => { Input.keys.Space = true; Input.buttons[2] = true; window.dispatchEvent(new Event('blur')); });
   assert.equal(await page.evaluate(() => Game.paused && !Input.keys.Space && !Input.buttons[2] && !TouchControls.moveZ), true);
   assert.deepEqual(errors, []);
+  // This context is finished. Release its world/WebGL resources before starting
+  // the independent desktop check (important with software-GPU test runners).
+  await context.close();
 
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await desktop.route('https://cdnjs.cloudflare.com/**', route => route.fulfill({ path: require.resolve(route.request().url().includes('three.js') ? 'three/build/three.min.js' : 'jszip/dist/jszip.min.js'), contentType: 'application/javascript' }));
