@@ -6,6 +6,12 @@ A Minecraft-style voxel survival game that runs in the browser from **one HTML f
 
 Built with [Three.js](https://threejs.org/) (r128) and [JSZip](https://stuk.github.io/jszip/), both loaded from cdnjs. Everything else, including the noise functions, meshing, lighting, physics, textures and UI, is written from scratch inside `index.html`.
 
+## Latest upgrade
+
+The existing engine now includes graphics presets, optional terrain sun shadows, cloud/water enhancements, validated GLSL color-grading import, an animated player and third-person camera, procedural audio, persistent control settings, and gameplay/persistence fixes. No additional runtime libraries or build step.
+
+See **[implemented features, fixes, performance changes, tests and remaining limitations](docs/UPGRADE-NOTES.md)** and the [initial engine audit / plan](docs/UPGRADE-PLAN.md).
+
 ## Run it
 
 - **Simplest:** double-click `index.html`. Chrome, Edge and Firefox all work.
@@ -61,6 +67,7 @@ Built with [Three.js](https://threejs.org/) (r128) and [JSZip](https://stuk.gith
 | Left / right click | Mine or attack / place, use, eat |
 | `1`-`9`, scroll | Select hotbar slot |
 | `E`, `Q`, `F` | Inventory, drop item, pick block (creative) |
+| `F5` / touch `View` | First-person / third-person camera |
 | `G`, `T`, `R`, `F3` | Toggle mode, skip to morning, toggle weather, debug overlay |
 | `Esc` | Pause menu, release the mouse |
 
@@ -94,7 +101,7 @@ Right-click crafting tables, furnaces, chests, doors and levers to use them. Fli
 18. HUD, persistence, menus
 19. Bootstrap and main loop
 
-Unfinished or simplified features are marked in the code with `// STUB:`; the full list is at the bottom of the script. Highlights of what is not there yet: the Nether and the End, villages and mineshafts, villager trading, enchanting and brewing, redstone repeaters and pistons, mob textures from resource packs, audio.
+Unfinished or simplified features are marked in the code with `// STUB:`; the full list is at the bottom of the script. Highlights of what is not there yet: the Nether and the End, villages and mineshafts, villager trading, enchanting and brewing, redstone repeaters and pistons, mob textures from resource packs, recorded creature voices and music assets.
 
 ## Optional regression tests
 
@@ -102,14 +109,14 @@ The game still needs no build step. To run the browser suite on a Linux machine 
 
 ```bash
 npm install --no-save --package-lock=false playwright-core@1.65.1 @sparticuz/chromium@158.0.0 three@0.128.0 jszip@3.10.1
-node --test tests/mobile.test.cjs
+node --test --test-concurrency=1 tests/*.test.cjs
 ```
 
-The suite uses headless Chromium with software WebGL and serves the existing CDN library versions from local npm packages during tests. It covers real world startup, narrow/landscape layouts, simultaneous touch move/look, cancellation and pause resets, hotbar/inventory actions, adaptive resolution bounds/recovery, and desktop inventory clicks. Set `CHROME_PATH` to use an existing compatible Chromium installation. On minimal Linux environments missing NSS/NSPR libraries, extract the package's bundled libraries first:
+The suites use headless Chromium with software WebGL and serves the existing CDN library versions from local npm packages during tests. They cover seeded world startup, touch/desktop controls, layouts, adaptive quality, block edits, physics, crafting, furnaces, saves, resource disposal, graphics/shader passes (including WebGL 1 fallback), camera collision and the audio graph. See the upgrade notes for the full verification scope. Set `CHROME_PATH` to use an existing compatible Chromium installation. On minimal Linux environments missing NSS/NSPR libraries, extract the package's bundled libraries first:
 
 ```bash
 node -e "require('@sparticuz/chromium').inflate(require('path').resolve('node_modules/@sparticuz/chromium/bin/al2023.tar.br')).then(console.log)"
-LD_LIBRARY_PATH=/tmp/al2023/lib node --test tests/mobile.test.cjs
+LD_LIBRARY_PATH=/tmp/al2023/lib node --test --test-concurrency=1 tests/*.test.cjs
 ```
 
 ## Third-party content

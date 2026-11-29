@@ -5,3 +5,6 @@ resourcepack.zip
 .DS_Store
 node_modules/
 *.log
+
+# Local browser-test artifacts
+.cache/

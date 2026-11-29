@@ -176,6 +176,35 @@
     #touch-actions .touch-btn { min-height: 44px; }
     .touch #msgs { bottom: 180px; max-width: 50%; }
   }
+
+  :root { --control-size: 1; --control-x: 0px; --control-y: 0px; }
+  #settings { z-index: 30; }
+  #settings-panel { width: 680px; max-width: 100%; min-width: 0; }
+  #settings-panel, #pause > .panel, #start > .panel { background: linear-gradient(145deg, #172b35f5, #111b25fa) !important; color: #dce8e9 !important; border: 1px solid #637c8299; border-radius: 14px; padding: 22px; box-shadow: 0 20px 80px #0009; }
+  #settings-panel h1, #pause h1, #pause h2 { color: #f2f5e9; }
+  #start { background: radial-gradient(ellipse at 20% 0%, #6fa68b44, transparent 65%), linear-gradient(0deg, #0b1b20aa, #0000); }
+  #title-logo { letter-spacing: -2px; color: #edf2dd; text-shadow: 0 4px 0 #172c24; }
+  #title-sub, .eyebrow { color: #bddd96; letter-spacing: 2px; font-size: 10px; }
+  .btn { border-radius: 5px; transition: background .15s; }
+  #start .btn, #pause .btn, #settings .btn { border: 1px solid #719092; background: #28434c; text-shadow: none; min-height: 40px; }
+  #btn-play, #btn-resume { background: #bdd493 !important; color: #152d2a !important; border-color: #d6e8b5 !important; font-weight: bold; }
+  #start .btn:hover, #pause .btn:hover, #settings .btn:hover { background: #426770; }
+  #pause .warn, #pause .controls, #settings .setting-note { color: #a9bdc3; }
+  .settings-heading { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  #settings details { border-top: 1px solid #ffffff20; margin-top: 14px; padding-top: 12px; }
+  #settings summary { cursor: pointer; font-size: 14px; color: #d9eabf; padding: 6px 0; }
+  .setting-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 14px 0 6px; }
+  .setting-grid label { line-height: 1.6; }
+  .setting-grid input[type=range], .setting-grid select { display: block; width: 100%; }
+  .setting-grid input[type=checkbox] { width: 18px; height: 18px; vertical-align: middle; accent-color: #bdd493; }
+  .setting-grid output { color: #c5e39a; float: right; }
+  #settings .setting-note { font-size: 11px; line-height: 1.6; }
+  #shader-status { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 100px; overflow: auto; }
+  :focus-visible { outline: 2px solid #d6edac; outline-offset: 3px; }
+  #touch-stick { margin-left: var(--control-x); margin-bottom: var(--control-y); transform: scale(var(--control-size)); transform-origin: bottom left; }
+  #touch-actions { margin-right: var(--control-x); margin-bottom: var(--control-y); transform: scale(var(--control-size)); transform-origin: bottom right; }
+  @media (max-width: 420px) { .setting-grid { grid-template-columns: 1fr; } #settings-panel, #pause > .panel, #start > .panel { padding: 16px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -201,6 +230,7 @@
   <div id="touch-controls" aria-label="Touch game controls">
     <div id="touch-top">
       <button class="touch-btn" id="touch-inventory" aria-label="Open inventory">Bag</button>
+      <button class="touch-btn" id="touch-view">View</button>
       <button class="touch-btn" id="touch-pause" aria-label="Pause game">Menu</button>
     </div>
     <div id="touch-stick" role="group" aria-label="Movement joystick"><div id="touch-knob"></div></div>
@@ -225,6 +255,7 @@
       <h1>Game Menu</h1>
       <div class="row">
         <button class="btn" id="btn-resume">Back to Game</button>
+        <button class="btn" id="btn-settings">Settings</button>
         <button class="btn" id="btn-save">Save World</button>
         <button class="btn" id="btn-load">Load World</button>
         <button class="btn" id="btn-export">Export JSON</button>
@@ -266,6 +297,51 @@
     </div>
   </div>
 
+  <div id="settings" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="panel" id="settings-panel">
+      <div class="settings-heading"><div><p class="eyebrow">MAKE IT YOUR WORLD</p><h1>Settings</h1></div><button class="btn small" id="settings-close">Done</button></div>
+      <details open><summary>Graphics &amp; performance</summary>
+        <div class="setting-grid">
+          <label>Quality preset <select id="graphics-preset"><option>Potato</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option><option>Custom</option></select></label>
+          <label>View distance <output></output><input data-setting="distance" type="range" min="2" max="12" step="1"></label>
+          <label>Pixel ratio cap <output></output><input data-setting="pixelCap" type="range" min="0.5" max="2" step="0.25"></label>
+          <label>Frame cap <select data-setting="fpsLimit"><option value="30">30 FPS · Battery saver</option><option value="60">60 FPS</option><option value="0">Display refresh rate</option></select></label>
+          <label>Terrain shadows <select data-setting="shadow"><option value="0">Off</option><option value="512">512 · Fast</option><option value="1024">1024 · Detailed</option></select></label>
+          <label><input data-setting="effects" type="checkbox"> Enhanced terrain shaders</label>
+          <label><input data-setting="water" type="checkbox"> Water sky reflection &amp; highlights</label>
+          <label><input data-setting="clouds" type="checkbox"> Procedural clouds</label>
+          <label><input data-setting="post" type="checkbox"> Screen color grading</label>
+          <label><input data-setting="autoScale" type="checkbox"> Adaptive render resolution</label>
+          <label><input data-setting="adaptiveDistance" type="checkbox"> Adaptive view distance</label>
+        </div>
+        <p class="setting-note">Shadows add a terrain-only sun-depth pass. Water reflects sky colors, not scene objects. High / Ultra are opt-in; mobile starts at Low. Adaptive distance never exceeds your chosen view distance.</p>
+        <details><summary>Custom grading shader (.glsl)</summary>
+          <p class="setting-note">Provide a GLSL function: vec4 shade(vec2 uv, vec4 color). Uniforms: uTime, uScene. Invalid shaders keep the last working effect. Imports last for this page session.</p>
+          <input type="file" id="shader-file" accept=".glsl,.frag,text/plain"><button class="btn small" id="shader-reset">Restore built-in shader</button>
+          <p id="shader-status" role="status">Built-in color grading</p>
+        </details>
+      </details>
+      <details><summary>Controls &amp; camera</summary>
+        <div class="setting-grid">
+          <label>Mouse sensitivity <output></output><input data-setting="sensitivity" type="range" min="0.2" max="3" step="0.1"></label>
+          <label>Touch sensitivity <output></output><input data-setting="touchSensitivity" type="range" min="0.2" max="3" step="0.1"></label>
+          <label>Field of view <output></output><input data-setting="fov" type="range" min="55" max="95" step="1"></label>
+          <label><input data-setting="thirdPerson" type="checkbox"> Third-person camera (F5 / View)</label>
+          <label>Touch button size <output></output><input data-setting="controlSize" type="range" min="0.75" max="1.35" step="0.05"></label>
+          <label>Side inset <output></output><input data-setting="controlX" type="range" min="0" max="60" step="2"></label>
+          <label>Vertical offset <output></output><input data-setting="controlY" type="range" min="-24" max="90" step="2"></label>
+        </div>
+        <button class="btn small" id="settings-reset-controls">Reset touch layout &amp; sensitivity</button>
+        <p class="setting-note">Size and offsets adjust both control clusters; oversized layouts are constrained on narrow screens. F5 switches camera; third-person aim still originates at the player's eye.</p>
+      </details>
+      <details><summary>Audio</summary><div class="setting-grid">
+        <label>Master <output></output><input data-setting="volume" type="range" min="0" max="1" step="0.05"></label>
+        <label>Actions &amp; footsteps <output></output><input data-setting="effectsVolume" type="range" min="0" max="1" step="0.05"></label>
+        <label>Weather &amp; water <output></output><input data-setting="ambientVolume" type="range" min="0" max="1" step="0.05"></label>
+      </div><p class="setting-note">Locally synthesized audio; no downloads. Sound starts after a tap or key press. Master 0 mutes all sound. Music and recorded creature voices are not included.</p></details>
+    </div>
+  </div>
+
   <!-- Death screen -->
   <div id="death" class="overlay hidden">
     <div class="panel">
@@ -279,7 +355,7 @@
   <div id="start" class="overlay">
     <div class="panel" style="min-width: 520px; background: rgba(40,40,40,0.9); color:#ddd;">
       <div id="title-logo">VOXELCRAFT</div>
-      <div id="title-sub">A single-file Minecraft clone · Three.js · JSZip</div>
+      <div id="title-sub">EXPLORE · BUILD · SURVIVE</div>
       <div class="row">
         <label>Seed: <input type="text" id="seed-input" placeholder="random" style="width:200px"></label>
         <label>Mode:
@@ -290,6 +366,7 @@
       <div class="row">
         <button class="btn" id="btn-play">Play New World</button>
         <button class="btn" id="btn-continue">Continue Saved World</button>
+        <button class="btn" id="btn-title-settings">Settings</button>
       </div>
       <div id="dropzone">
         Drop a Minecraft Java resource pack (.zip) here, or
@@ -543,6 +620,7 @@ const Blocks = {
   byId: [], byName: {}, textureNames: new Set(),
   define(name, o = {}) {
     const id = this.byId.length;
+    if (this.byName[name]) throw new Error('Duplicate block: ' + name);
     if (id > 255) throw new Error('Too many blocks for Uint8Array storage');
     const model = o.model || 'cube';
     const transparent = !!o.transparent;
@@ -1386,7 +1464,7 @@ class Chunk {
 class World {
   constructor() {
     this.chunks = new Map();          // key -> Chunk (loaded)
-    this.stored = new Map();          // key -> Chunk (unloaded but modified, kept for persistence)
+    this.stored = new Map();          // key -> RLE snapshot (unloaded edits; no resident lighting/geometry arrays)
     this.pendingFeatures = new Map(); // key -> [[lx,y,lz,id,meta]...] features spilling into ungenerated chunks
     this.lastChunk = null;
     this.seed = 0;
@@ -1441,10 +1519,12 @@ class World {
     const c = this.chunkAt(x, z);
     if (!c || c.state === CH_EMPTY) return false;
     const lx = x & 15, lz = z & 15, i = bidx(lx, y, lz);
+    if (!Number.isInteger(id) || !Blocks.byId[id]) return false;
     const oldId = c.blocks[i], oldMeta = c.meta[i];
     if (oldId === id && oldMeta === meta) return false;
     // Tile entity cleanup when the block type changes
-    if (oldId !== id && c.tiles.has(i)) {
+    const sameFurnace = (oldId === B.furnace || oldId === B.furnace_lit) && (id === B.furnace || id === B.furnace_lit);
+    if (oldId !== id && !sameFurnace && c.tiles.has(i)) {
       const tile = c.tiles.get(i);
       c.tiles.delete(i);
       if (!(flags & SET_SILENT)) Events.emit('tileRemoved', x, y, z, tile, oldId);
@@ -1465,6 +1545,7 @@ class World {
     return true;
   }
   setMeta(x, y, z, meta) {
+    if (!Number.isInteger(y) || y < 0 || y >= CHUNK_H) return;
     const c = this.chunkAt(x, z); if (!c || !c.state) return;
     const i = bidx(x & 15, y, z & 15);
     if (c.meta[i] === meta) return;
@@ -1984,16 +2065,37 @@ const pidx = (x, y, z) => ((x + 1) * PY + (y + 1)) * PZ + (z + 1);
 const OPEN_SIDE = [2, 3, 1, 0]; // door: which side the slab swings to when opened
 
 const CHUNK_VERT = `
+uniform mat4 uShadowMatrix;
+varying vec3 vWorld; varying vec3 vNormal; varying vec4 vShadow;
 attribute float tile; attribute vec2 light; attribute vec3 tint;
 varying vec2 vUv; varying float vTile; varying vec2 vLight; varying vec3 vTint;
 #include <fog_pars_vertex>
 void main() {
   vUv = uv; vTile = tile; vLight = light; vTint = tint;
+  vec4 worldPosition = modelMatrix * vec4(position, 1.0); vWorld = worldPosition.xyz; vNormal = mat3(modelMatrix) * normal; vShadow = uShadowMatrix * worldPosition;
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
 const CHUNK_FRAG = `
+#include <packing>
+uniform float uEffects; uniform float uWater; uniform float uTime;
+uniform sampler2D uShadowMap; uniform float uShadowStrength; uniform float uShadowTexel;
+uniform vec3 uHorizon; uniform vec3 uSunDir;
+varying vec3 vWorld; varying vec3 vNormal; varying vec4 vShadow;
+float terrainShadow() {
+  if (uShadowStrength < 0.001) return 1.0;
+  vec3 q = vShadow.xyz / vShadow.w;
+  if (q.x <= 0.01 || q.x >= 0.99 || q.y <= 0.01 || q.y >= 0.99 || q.z <= 0.0 || q.z >= 1.0) return 1.0;
+  float shade = 0.0;
+  for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) {
+    vec2 offset = (vec2(float(x), float(y)) - 0.5) * uShadowTexel;
+    float depth = unpackRGBAToDepth(texture2D(uShadowMap, q.xy + offset));
+    shade += step(q.z - 0.0018, depth) * 0.25;
+  }
+  float fade = smoothstep(0.0, 0.08, min(min(q.x, 1.0-q.x), min(q.y, 1.0-q.y)));
+  return mix(1.0, shade, uShadowStrength * fade);
+}
 uniform sampler2D uAtlas; uniform float uTiles; uniform float uSkyBright; uniform float uAlphaTest; uniform vec3 uNightTint;
 varying vec2 vUv; varying float vTile; varying vec2 vLight; varying vec3 vTint;
 #include <fog_pars_fragment>
@@ -2008,7 +2110,24 @@ void main() {
   float br = 0.035 + 0.965 * (l * l * 0.55 + l * 0.45);
   vec3 col = tex.rgb * vTint * br;
   col = mix(col, col * uNightTint, (1.0 - uSkyBright) * (1.0 - smoothstep(sky, sky + 0.05, vLight.y)));
-  gl_FragColor = vec4(col, tex.a);
+  float alpha = tex.a;
+  if (uEffects > 0.5) {
+    float shadow = terrainShadow();
+    col *= mix(1.0, 0.57 + 0.43 * shadow, smoothstep(0.05, 0.6, sky) * (1.0 - smoothstep(sky, sky + 0.1, vLight.y)));
+    col *= mix(vec3(0.82, 0.89, 1.06), vec3(1.05, 1.015, 0.94), uSkyBright);
+    if (uWater > 0.5) {
+      vec3 n = length(vNormal) < 0.1 ? vec3(0.0, 1.0, 0.0) : normalize(vNormal);
+      n = normalize(n + vec3(sin(vWorld.z * 1.7 + uTime * 1.1) * 0.06, 0.0, cos(vWorld.x * 1.4 + uTime) * 0.06));
+      vec3 view = normalize(cameraPosition - vWorld);
+      float fresnel = 0.08 + 0.62 * pow(1.0 - abs(dot(view, n)), 4.0);
+      vec3 reflection = mix(uHorizon, vec3(0.26, 0.45, 0.72) * uSkyBright, 0.45);
+      col = mix(col, reflection, fresnel * vLight.x);
+      float sparkle = pow(max(dot(reflect(-uSunDir, n), view), 0.0), 90.0) * uSkyBright;
+      col += vec3(1.0, 0.87, 0.6) * sparkle * 0.5 * vLight.x;
+      alpha = clamp(alpha + fresnel * 0.22, 0.2, 0.9);
+    }
+  }
+  gl_FragColor = vec4(col, alpha);
   #include <fog_fragment>
 }`;
 
@@ -2047,6 +2166,7 @@ class MeshBuilder {
     g.setAttribute('light', new THREE.BufferAttribute(this.light.slice(), 2));
     g.setAttribute('tint', new THREE.BufferAttribute(this.tint.slice(), 3));
     g.setIndex(new THREE.BufferAttribute(this.index.slice(), 1));
+    g.computeVertexNormals();
     g.computeBoundingSphere();
     return g;
   }
@@ -2065,6 +2185,8 @@ const Mesher = {
     for (const b of Blocks.byId) this.opaqueById[b.id] = b.opaque ? 1 : 0;
     const mk = (transparent, alphaTest) => new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+        uEffects: { value: 0 }, uWater: { value: 0 }, uTime: { value: 0 }, uShadowStrength: { value: 0 }, uShadowTexel: { value: 1 },
+        uShadowMatrix: { value: new THREE.Matrix4() }, uShadowMap: { value: null }, uHorizon: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
         uAtlas: { value: null }, uTiles: { value: 1 }, uSkyBright: { value: 1 }, uAlphaTest: { value: alphaTest }, uNightTint: { value: new THREE.Vector3(0.62, 0.7, 1.0) }
       }]),
       vertexShader: CHUNK_VERT, fragmentShader: CHUNK_FRAG, fog: true, transparent, depthWrite: true, side: THREE.FrontSide
@@ -2352,9 +2474,9 @@ const Mesher = {
     }
     ChunkManager.disposeMesh(c);
     const g = this.ob.toGeometry(), wg = this.wb.toGeometry();
-    if (g) { c.mesh = new THREE.Mesh(g, this.material); c.mesh.position.set(c.cx * 16, 0, c.cz * 16); c.mesh.matrixAutoUpdate = false; c.mesh.updateMatrix(); ChunkManager.scene.add(c.mesh); }
+    if (g) { c.mesh = new THREE.Mesh(g, this.material); c.mesh.layers.enable(1); c.mesh.position.set(c.cx * 16, 0, c.cz * 16); c.mesh.matrixAutoUpdate = false; c.mesh.updateMatrix(); ChunkManager.scene.add(c.mesh); }
     if (wg) { c.waterMesh = new THREE.Mesh(wg, this.waterMaterial); c.waterMesh.position.set(c.cx * 16, 0, c.cz * 16); c.waterMesh.matrixAutoUpdate = false; c.waterMesh.updateMatrix(); c.waterMesh.renderOrder = 1; ChunkManager.scene.add(c.waterMesh); }
-    c.meshed = true; c.dirty = false;
+    c.meshed = true; c.dirty = false; Events.emit('chunkMeshed', c);
     return true;
   }
 };
@@ -2367,7 +2489,7 @@ const Mesher = {
    ========================================================================== */
 const ChunkManager = {
   renderDistance: 6, scene: null, pcx: 1e9, pcz: 1e9, needsScan: true,
-  genQueue: [], stats: { generated: 0, meshed: 0, loaded: 0 }, firstLoad: true,
+  genQueue: [], genHead: 0, stats: { generated: 0, meshed: 0, loaded: 0 }, firstLoad: true,
   init(scene) { this.scene = scene; },
   setRenderDistance(n) { this.renderDistance = clamp(n | 0, 2, 16); this.needsScan = true; },
   disposeMesh(c) {
@@ -2401,17 +2523,17 @@ const ChunkManager = {
         this.disposeMesh(c);
         world.chunks.delete(c.key);
         if (world.lastChunk === c) world.lastChunk = null;
-        if (c.modified) world.stored.set(c.key, c);
+        if (c.modified) world.stored.set(c.key, world.serializeChunk(c));
       }
     }
-    this.genQueue.length = 0;
+    this.genQueue.length = 0; this.genHead = 0;
     const R = rd + 2;
     for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
       const cx = pcx + dx, cz = pcz + dz, k = chunkKey(cx, cz);
       let c = world.chunks.get(k);
       if (!c) {
         c = world.stored.get(k);
-        if (c) { world.stored.delete(k); c.meshed = false; c.dirty = true; if (c.state > CH_GENERATED) c.state = CH_GENERATED; world.chunks.set(k, c); world.applyPending(c); }
+        if (c) { world.stored.delete(k); c = world.deserializeChunk(c); c.meshed = false; c.dirty = true; if (c.state > CH_GENERATED) c.state = CH_GENERATED; world.chunks.set(k, c); world.applyPending(c); }
         else c = new Chunk(cx, cz);
         world.chunks.set(k, c);
       }
@@ -2431,8 +2553,8 @@ const ChunkManager = {
     const t0 = performance.now();
     const rd = this.renderDistance;
     // 1. generation (nearest first)
-    while (this.genQueue.length && performance.now() - t0 < budgetMs) {
-      const c = this.genQueue.shift();
+    while (this.genHead < this.genQueue.length && performance.now() - t0 < budgetMs) {
+      const c = this.genQueue[this.genHead++];
       if (c.state !== CH_EMPTY || !world.chunks.has(c.key)) continue;
       Terrain.generateChunk(c);
       this.stats.generated++;
@@ -2560,6 +2682,150 @@ const Physics = {
   blockIntersects(e, x, y, z) { return x < e.x + e.w && x + 1 > e.x - e.w && y < e.y + e.h && y + 1 > e.y && z < e.z + e.w && z + 1 > e.z - e.w; }
 };
 
+/* ---- Local player presentation: authoritative movement remains in Player ---- */
+const Avatar = {
+  phase: 0, distance: 4.2, heldName: null,
+  init() {
+    this.root = new THREE.Group(); this.root.visible = false; Game.scene.add(this.root); this.root.scale.setScalar(0.9);
+    const box = (...args) => Mobs.box(...args);
+    this.body = box(this.root, 8, 12, 4, 0, 18, 0, '#376e80');
+    this.head = box(this.root, 8, 8, 8, 0, 28, 0, '#bf8c68', { face: Mobs.faceTexture('player', '#bf8c68') });
+    this.legs = [-2, 2].map(x => box(this.root, 4, 12, 4, x, 12, 0, '#30405c', { pivotTop: true }));
+    this.arms = [-6, 6].map(x => box(this.root, 4, 12, 4, x, 24, 0, '#bf8c68', { pivotTop: true }));
+    this.hand = new THREE.Group(); this.hand.visible = false; Game.camera.add(this.hand); Game.scene.add(Game.camera);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.5, 0.18), new THREE.MeshLambertMaterial({ color: '#bf8c68', depthTest: true }));
+    arm.rotation.z = -0.2; this.hand.add(arm);
+    this.firstItem = new THREE.Mesh(new THREE.BufferGeometry(), Mesher.material); this.hand.add(this.firstItem);
+    this.thirdItem = new THREE.Mesh(new THREE.BufferGeometry(), Mesher.material); this.arms[1].add(this.thirdItem);
+    this.thirdItem.position.set(0, -0.7, -0.25); this.firstItem.position.set(-0.03, 0.22, -0.13);
+    $('touch-view').onclick = () => this.toggle();
+    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  },
+  toggle() { Settings.value.thirdPerson = !Settings.value.thirdPerson; Settings.persist(); Settings.sync(); Input.reset(); },
+  cameraLimit(eye, dir, max = 4.2) {
+    const ex = eye[0] + dir[0] * max, ey = eye[1] + dir[1] * max, ez = eye[2] + dir[2] * max;
+    const boxes = Physics.collectBoxes(Math.min(eye[0], ex) - 0.2, Math.min(eye[1], ey) - 0.2, Math.min(eye[2], ez) - 0.2, Math.max(eye[0], ex) + 0.2, Math.max(eye[1], ey) + 0.2, Math.max(eye[2], ez) + 0.2);
+    for (let i = 0; i < boxes.length; i += 6) {
+      const hit = rayBox(...eye, ...dir, boxes[i] - 0.15, boxes[i+1] - 0.15, boxes[i+2] - 0.15, boxes[i+3] + 0.15, boxes[i+4] + 0.15, boxes[i+5] + 0.15);
+      if (hit) max = Math.min(max, Math.max(0, hit[0] - 0.15));
+    }
+    return max;
+  },
+  update(dt) {
+    const p = player, third = Settings.value.thirdPerson, active = Game.running && Game.ready && !p.dead;
+    const speed = Math.hypot(p.vx, p.vz);
+    if (!Game.paused) this.phase += speed * dt * 4;
+    const swing = Math.sin(this.phase) * Math.min(speed / 4, 1) * 0.65;
+    const crouch = p.sneaking ? 0.25 : 0;
+    this.root.position.set(p.x, p.y - crouch * 0.4, p.z); this.root.rotation.y = p.yaw;
+    this.head.rotation.x = p.pitch; this.head.position.y = 28 / 16 - crouch;
+    this.body.rotation.x = crouch; this.body.position.y = 18 / 16 - crouch * 0.5;
+    for (let i = 0; i < 2; i++) {
+      const sign = i ? 1 : -1;
+      this.legs[i].rotation.x = p.inWater ? Math.sin(this.phase + i * Math.PI) * 0.35 : p.onGround ? swing * sign : 0.2 * sign;
+      this.arms[i].position.y = 1.5 - crouch;
+      this.arms[i].rotation.x = p.inWater ? -1.4 + swing * sign : swing * -sign;
+    }
+    if (Input.buttons[0] && Input.active()) this.arms[1].rotation.x = -1.0 - Math.sin(this.phase + performance.now() * 0.018) * 0.4;
+    const held = Player.held(), name = held ? held.name : null;
+    if (name !== this.heldName) {
+      this.heldName = name;
+      this.firstItem.geometry.dispose(); this.thirdItem.geometry.dispose();
+      this.firstItem.geometry = name ? Entities.itemGeometry(name, p.x, p.y + 1, p.z) : new THREE.BufferGeometry();
+      this.thirdItem.geometry = this.firstItem.geometry.clone();
+    }
+    this.firstItem.visible = this.thirdItem.visible = !!name;
+    this.hand.visible = active && !third && !Screens.isOpen() && !Game.paused;
+    const bob = this.reducedMotion ? 0 : Math.sin(this.phase) * Math.min(speed, 5) * 0.006;
+    const action = Input.active() && (Input.buttons[0] || Input.buttons[2]) ? Math.sin(performance.now() * 0.018) * 0.08 : 0;
+    this.hand.position.set(0.34 + action, -0.36 + bob - Math.abs(action), -0.62); this.hand.rotation.x = action;
+    const eye = Player.eye();
+    if (third && active) {
+      const look = Player.lookDir(), back = [-look[0], -look[1], -look[2]];
+      const limit = this.cameraLimit(eye, back);
+      this.distance = limit < this.distance ? limit : lerp(this.distance, limit, 1 - Math.exp(-8 * dt));
+      Game.camera.position.set(eye[0] + back[0] * this.distance, eye[1] + back[1] * this.distance, eye[2] + back[2] * this.distance);
+    } else { this.distance = 4.2; Game.camera.position.set(...eye); }
+    Game.camera.rotation.set(p.pitch, p.yaw, 0);
+    this.root.visible = active && third && this.distance > 0.75;
+  }
+};
+
+/* ---- Gesture-unlocked, bounded procedural Web Audio (no external assets) ---- */
+const AudioSystem = {
+  ctx: null, voices: new Set(), step: 0, timer: 0,
+  init() {
+    const unlock = () => this.unlock();
+    window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+    window.addEventListener('keydown', unlock, { capture: true, passive: true });
+    document.addEventListener('click', e => { if (e.target.closest('button, .btn')) this.play('ui'); });
+    Events.on('blockBroken', (x,y,z,def) => this.play('break', [x,y,z], def));
+    Events.on('blockPlaced', (x,y,z,def) => this.play('place', [x,y,z], def));
+    Events.on('playerHurt', () => this.play('hurt'));
+    Events.on('mobHurt', m => this.play('mob', [m.x,m.y,m.z]));
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.ctx) this.ctx.suspend().catch(() => {}); });
+  },
+  unlock() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        this.ctx = new AC(); const c = this.ctx;
+        this.master = c.createGain(); this.fx = c.createGain(); this.ambient = c.createGain();
+        this.fx.connect(this.master); this.ambient.connect(this.master); this.master.connect(c.destination);
+        this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+        const a = this.noise.getChannelData(0); let last = 0;
+        for (let i = 0; i < a.length; i++) { last = (last + (Math.random() * 2 - 1) * 0.12) / 1.12; a[i] = last * 2; }
+        const source = c.createBufferSource(), filter = c.createBiquadFilter(); source.buffer = this.noise; source.loop = true;
+        filter.type = 'lowpass'; filter.frequency.value = 800; this.environment = c.createGain(); this.environment.gain.value = 0;
+        source.connect(filter); filter.connect(this.environment); this.environment.connect(this.ambient); source.start();
+        this.gains();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    } catch (_) { /* sound is optional; WebGL gameplay remains available */ }
+  },
+  gains() {
+    if (!this.ctx) return;
+    const s = Settings.value, t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(s.volume, t, 0.03); this.fx.gain.setTargetAtTime(s.effectsVolume, t, 0.03); this.ambient.gain.setTargetAtTime(s.ambientVolume, t, 0.03);
+  },
+  play(kind, pos, def) {
+    const c = this.ctx;
+    if (!c || c.state !== 'running' || this.voices.size >= 20 || Settings.value.volume === 0 || Settings.value.effectsVolume === 0) return;
+    const t = c.currentTime, duration = kind === 'break' ? 0.18 : kind === 'hurt' ? 0.22 : kind === 'ui' ? 0.045 : 0.1;
+    let gain = kind === 'ui' ? 0.045 : kind === 'step' ? 0.15 : 0.23, pan = 0;
+    if (pos) {
+      const dx = pos[0] - player.x, dz = pos[2] - player.z, d = Math.hypot(dx, pos[1] - player.y, dz);
+      gain *= Math.max(0, 1 - d / 18); pan = clamp((dx * Math.cos(player.yaw) - dz * Math.sin(player.yaw)) / 8, -1, 1);
+    }
+    if (gain < 0.001) return;
+    const source = kind === 'ui' || kind === 'hurt' || kind === 'mob' ? c.createOscillator() : c.createBufferSource();
+    const filter = c.createBiquadFilter(), envelope = c.createGain();
+    filter.type = 'lowpass'; filter.frequency.value = def && /log|plank/.test(def.name) ? 700 : kind === 'step' ? 950 : 1800;
+    if ('buffer' in source) { source.buffer = this.noise; source.playbackRate.value = 0.8 + Math.random() * 0.4; }
+    else { source.type = kind === 'ui' ? 'sine' : 'triangle'; source.frequency.setValueAtTime(kind === 'ui' ? 660 : kind === 'mob' ? 170 : 120, t); source.frequency.exponentialRampToValueAtTime(kind === 'ui' ? 440 : 55, t + duration); }
+    envelope.gain.setValueAtTime(0.001, t); envelope.gain.linearRampToValueAtTime(gain, t + 0.006); envelope.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    source.connect(filter); filter.connect(envelope);
+    const panner = c.createStereoPanner ? c.createStereoPanner() : null;
+    if (panner) { panner.pan.value = pan; envelope.connect(panner); panner.connect(this.fx); } else envelope.connect(this.fx);
+    this.voices.add(source);
+    source.onended = () => { this.voices.delete(source); source.disconnect(); filter.disconnect(); envelope.disconnect(); if (panner) panner.disconnect(); };
+    source.start(); source.stop(t + duration + 0.02);
+  },
+  update(dt) {
+    if (!this.ctx) return;
+    this.timer += dt;
+    if (this.timer >= 0.1) {
+      this.timer = 0; this.gains();
+      const ambient = Game.running && Game.ready && !Game.paused && !document.hidden ? Weather.amount * 0.09 + (player.inWater ? 0.07 : 0) : 0;
+      this.environment.gain.setTargetAtTime(ambient, this.ctx.currentTime, 0.2);
+    }
+    if (Game.running && Game.ready && !Game.paused && player.onGround && !player.flying && !player.dead && Math.hypot(player.vx, player.vz) > 0.5) {
+      this.step += dt;
+      if (this.step > (player.sprinting ? 0.27 : 0.42)) { this.step = 0; this.play('step', null, world.getDef(floor(player.x), floor(player.y - 0.1), floor(player.z))); }
+    } else this.step = 0;
+  }
+};
+
 /* ---- Responsive viewport and adaptive GPU load --------------------------- */
 const Viewport = {
   pending: false,
@@ -2586,13 +2852,13 @@ const Viewport = {
     const app = $('app');
     app.style.width = w + 'px'; app.style.height = h + 'px';
     app.style.left = (v ? v.offsetLeft : 0) + 'px'; app.style.top = (v ? v.offsetTop : 0) + 'px';
+    document.documentElement.style.setProperty('--control-size', Math.min(Settings.value.controlSize, Math.max(0.5, (w - 64 - 2 * Settings.value.controlX) / 270)));
     document.documentElement.style.setProperty('--hud-scale', Math.min(1, (w - 24) / 462).toFixed(3));
     if (Game.renderer) {
       const ratio = RenderQuality.ratio();
       // Avoid reallocating the drawing buffer when only the UI changed.
       if (this.w !== w || this.h !== h || this.ratio !== ratio) {
-        Game.renderer.setPixelRatio(ratio);
-        Game.renderer.setSize(w, h, false);
+        Game.renderer.setDrawingBufferSize(w, h, ratio);
         Game.camera.aspect = w / h; Game.camera.updateProjectionMatrix();
         this.w = w; this.h = h; this.ratio = ratio;
       }
@@ -2614,21 +2880,31 @@ const Viewport = {
 };
 const RenderQuality = {
   auto: true, scale: 1, elapsed: 0, samples: 0, total: 0, warmup: 2000, fastWindows: 0, chunkBudget: 4,
-  ratio() { return Math.min(window.devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1 : 1.5) * this.scale; },
-  reset() { this.elapsed = this.samples = this.total = this.fastWindows = 0; this.warmup = 2000; },
+  ratio() { return Math.min(window.devicePixelRatio || 1, Settings.value.pixelCap) * this.scale; },
+  reset() { this.elapsed = this.samples = this.total = this.fastWindows = this.distanceSlow = this.distanceFast = 0; this.warmup = 2000; },
   update(ms) {
     if (!Game.running || !Game.ready || Game.paused || Screens.isOpen() || document.hidden) return;
     if (this.warmup > 0) { this.warmup -= ms; return; }
-    if (!this.auto || ms <= 0) return;
+    if ((!this.auto && !Settings.value.adaptiveDistance) || ms <= 0) return;
     this.elapsed += ms; this.total += ms; this.samples++;
     if (this.elapsed < 1500) return;
     const avg = this.total / this.samples, before = this.scale;
+    const target = Settings.value.fpsLimit || 60;
     // Hysteresis: respond to sustained slow frames, recover more cautiously.
-    if (avg > 1000 / 50) { this.scale = Math.max(0.5, Math.round((this.scale - 0.1) * 10) / 10); this.fastWindows = 0; }
-    else if (avg < 1000 / 57) {
+    if (this.auto && avg > 1000 / (target * 0.8333)) { this.scale = Math.max(0.5, Math.round((this.scale - 0.1) * 10) / 10); this.fastWindows = 0; }
+    else if (this.auto && avg < 1000 / (target * 0.95)) {
       if (++this.fastWindows >= 3) { this.scale = Math.min(1, Math.round((this.scale + 0.05) * 100) / 100); this.fastWindows = 0; }
     } else this.fastWindows = 0;
-    this.chunkBudget = avg > 25 ? 2 : avg > 18 ? 3 : 5;
+    if (Settings.value.adaptiveDistance) {
+      this.distanceSlow = avg > 1000 / (target * 0.667) && (!this.auto || this.scale <= 0.5) ? (this.distanceSlow || 0) + 1 : 0;
+      this.distanceFast = avg < 1000 / (target * 0.95) && this.scale >= 0.9 ? (this.distanceFast || 0) + 1 : 0;
+      if (this.distanceSlow >= 3 && ChunkManager.renderDistance > 2) {
+        ChunkManager.setRenderDistance(ChunkManager.renderDistance - 1); this.distanceSlow = 0;
+      } else if (this.distanceFast >= 6 && ChunkManager.renderDistance < Settings.value.distance) {
+        ChunkManager.setRenderDistance(ChunkManager.renderDistance + 1); this.distanceFast = 0;
+      }
+    }
+    this.chunkBudget = avg > 1500 / target ? 2 : avg > 1080 / target ? 3 : 5;
     this.elapsed = this.samples = this.total = 0;
     if (before !== this.scale) Viewport.update();
   }
@@ -2636,6 +2912,180 @@ const RenderQuality = {
 
 /* Touch controls feed the same player/interaction paths as keyboard + mouse.
    Pointer capture keeps simultaneous move/look/action fingers independent. */
+/* ---- Presentation settings: validated, local preferences; never save-world data ---- */
+const Settings = {
+  key: 'voxelcraft_settings_v1',
+  presets: {
+    Potato: { distance: 2, pixelCap: 0.75, effects: false, water: false, clouds: false, shadow: 0, post: false },
+    Low: { distance: 3, pixelCap: 1, effects: true, water: false, clouds: false, shadow: 0, post: false },
+    Medium: { distance: 6, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false },
+    High: { distance: 7, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 512, post: true },
+    Ultra: { distance: 9, pixelCap: 1.75, effects: true, water: true, clouds: true, shadow: 1024, post: true }
+  },
+  ranges: { distance: [2, 12], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
+  value: { preset: 'Medium', distance: 6, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
+  init() {
+    if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low' });
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.key));
+      if (saved && typeof saved === 'object') for (const [key, value] of Object.entries(saved)) {
+        if (!(key in this.value)) continue;
+        if (key in this.ranges) { if (Number.isFinite(value)) this.value[key] = clamp(value, ...this.ranges[key]); }
+        else if (typeof this.value[key] === 'boolean' && typeof value === 'boolean') this.value[key] = value;
+        else if (key === 'fpsLimit' && [0, 30, 60].includes(value)) this.value[key] = value;
+        else if (key === 'shadow' && [0, 512, 1024].includes(value)) this.value[key] = value;
+        else if (key === 'preset' && [...Object.keys(this.presets), 'Custom'].includes(value)) this.value[key] = value;
+      }
+    } catch (_) { /* blocked storage or invalid preferences: use device defaults */ }
+    this.value.distance = Math.round(this.value.distance);
+    const panel = $('settings-panel');
+    panel.querySelectorAll('[data-setting]').forEach(el => el.addEventListener('input', () => {
+      const key = el.dataset.setting;
+      this.value[key] = el.type === 'checkbox' ? el.checked : +el.value;
+      if (['distance', 'pixelCap', 'effects', 'water', 'clouds', 'shadow', 'post'].includes(key)) this.value.preset = 'Custom';
+      this.apply(); this.persist();
+    }));
+    $('graphics-preset').onchange = e => this.preset(e.target.value);
+    $('settings-close').onclick = () => { $('settings').classList.add('hidden'); Viewport.fitPanels(); };
+    $('btn-settings').onclick = $('btn-title-settings').onclick = () => this.open();
+    $('settings-reset-controls').onclick = () => {
+      Object.assign(this.value, { sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0 }); this.apply(); this.persist();
+    };
+    $('shader-file').onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        if (file.size > 65536) throw new Error('Shader exceeds 64 KB');
+        Graphics.loadGrade(await file.text()); this.value.post = true; this.value.preset = 'Custom'; this.apply(); this.persist();
+        $('shader-status').textContent = 'Loaded ' + file.name;
+      } catch (err) { $('shader-status').textContent = 'Shader rejected: ' + err.message; }
+      e.target.value = '';
+    };
+    $('shader-reset').onclick = () => { Graphics.loadGrade(Graphics.defaultGrade); $('shader-status').textContent = 'Built-in grading restored'; };
+    this.apply();
+  },
+  persist() { try { localStorage.setItem(this.key, JSON.stringify(this.value)); } catch (_) {} },
+  preset(name) {
+    RenderQuality.scale = 1;
+    if (Object.prototype.hasOwnProperty.call(this.presets, name)) Object.assign(this.value, this.presets[name], { preset: name });
+    else this.value.preset = 'Custom';
+    this.apply(); this.persist();
+  },
+  setDistance(n) { n = clamp(n | 0, 2, 12); if (n !== this.value.distance) this.value.preset = 'Custom'; this.value.distance = n; this.apply(); this.persist(); },
+  open() { if (Game.running) Game.pause(); $('settings').classList.remove('hidden'); this.sync(); Viewport.fitPanels(); },
+  sync() {
+    $('graphics-preset').value = this.value.preset;
+    document.querySelectorAll('[data-setting]').forEach(el => {
+      const v = this.value[el.dataset.setting];
+      if (['water', 'clouds', 'shadow'].includes(el.dataset.setting)) el.disabled = !this.value.effects;
+      if (el.type === 'checkbox') el.checked = v; else el.value = v;
+      const output = el.parentElement.querySelector('output'); if (output) output.textContent = typeof v === 'number' ? String(Math.round(v * 100) / 100) : v;
+    });
+    $('auto-scale').checked = this.value.autoScale;
+    $('rd-input').value = $('rd-slider').value = this.value.distance; $('rd-val').textContent = this.value.distance;
+  },
+  apply() {
+    const s = this.value;
+    RenderQuality.auto = s.autoScale; RenderQuality.reset();
+    if (!s.autoScale) RenderQuality.scale = 1;
+    ChunkManager.setRenderDistance(s.distance);
+    const root = document.documentElement.style;
+    root.setProperty('--control-size', s.controlSize); root.setProperty('--control-x', s.controlX + 'px'); root.setProperty('--control-y', s.controlY + 'px');
+    Graphics.configure(); this.sync(); Viewport.update();
+  }
+};
+
+/* Optional graphics passes own their GPU allocations and release them on disable.
+   Terrain shadows deliberately cast only voxel geometry (layer 1), not the sky,
+   water or UI. Main gameplay uses layer 0 and retains automatic frustum culling. */
+const Graphics = {
+  shadowTarget: null, postTarget: null, elapsed: 0, time: 0,
+  defaultGrade: 'vec4 shade(vec2 uv, vec4 color) { vec3 c = color.rgb; float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.08); c = (c - 0.5) * 1.04 + 0.5; c *= 1.0 - 0.16 * smoothstep(0.25, 0.78, distance(uv, vec2(0.5))); return vec4(clamp(c, 0.0, 1.0), color.a); }',
+  init() {
+    this.shadowCamera = new THREE.OrthographicCamera(-40, 40, 40, -40, 0.5, 220); this.shadowCamera.layers.set(1);
+    this.shadowMatrix = new THREE.Matrix4(); this.bias = new THREE.Matrix4().set(0.5,0,0,0.5, 0,0.5,0,0.5, 0,0,0.5,0.5, 0,0,0,1);
+    this.center = new THREE.Vector3(); this.sunDir = new THREE.Vector3();
+    this.depthMaterial = new THREE.ShaderMaterial({
+      uniforms: { uAtlas: { value: Atlas.texture }, uTiles: { value: Atlas.tilesPerRow } },
+      vertexShader: 'attribute float tile; varying vec2 vUv; varying float vTile; void main(){ vUv=uv; vTile=tile; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: '#include <packing>\nuniform sampler2D uAtlas; uniform float uTiles; varying vec2 vUv; varying float vTile; void main(){ float t=floor(vTile+0.5); vec2 at=(vec2(mod(t,uTiles),floor(t/uTiles))+clamp(fract(vUv),0.002,0.998))/uTiles; if(texture2D(uAtlas,at).a<0.5) discard; gl_FragColor=packDepthToRGBA(gl_FragCoord.z); }',
+      side: THREE.DoubleSide
+    });
+    Events.on('chunkMeshed', () => { this.shadowDirty = true; });
+    Events.on('atlasRebuilt', () => { this.shadowDirty = true; this.depthMaterial.uniforms.uAtlas.value = Atlas.texture; this.depthMaterial.uniforms.uTiles.value = Atlas.tilesPerRow; });
+    this.postScene = new THREE.Scene(); this.postCamera = new THREE.Camera();
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null); this.quad.frustumCulled = false; this.postScene.add(this.quad);
+    this.loadGrade(this.defaultGrade);
+  },
+  configure() {
+    if (!this.depthMaterial) return;
+    const s = Settings.value, size = s.effects ? s.shadow : 0;
+    if (this.shadowTarget && this.shadowTarget.width !== size) { this.shadowTarget.dispose(); this.shadowTarget = null; }
+    if (size && !this.shadowTarget) {
+      this.shadowDirty = true; this.shadowTarget = new THREE.WebGLRenderTarget(size, size, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true }); this.elapsed = 100;
+    }
+    if (!s.post && this.postTarget) { this.postTarget.dispose(); this.postTarget = null; }
+    for (const m of [Mesher.material, Mesher.waterMaterial]) {
+      m.uniforms.uEffects.value = s.effects ? 1 : 0;
+      m.uniforms.uWater.value = s.water && s.effects && m === Mesher.waterMaterial ? 1 : 0;
+      m.uniforms.uShadowMap.value = this.shadowTarget ? this.shadowTarget.texture : Atlas.texture;
+      m.uniforms.uShadowMatrix.value = this.shadowMatrix;
+      m.uniforms.uShadowTexel.value = size ? 1 / size : 1;
+      m.uniforms.uShadowStrength.value = 0;
+    }
+    Sky.dome.material.uniforms.uClouds.value = s.effects && s.clouds ? 1 : 0;
+  },
+  loadGrade(source) {
+    // A small, explicit GLSL-only contract: no JavaScript eval, no external URLs.
+    const vertex = 'precision highp float; attribute vec3 position; attribute vec2 uv; varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
+    const fragment = 'precision mediump float; uniform sampler2D uScene; uniform float uTime; varying vec2 vUv;\n' + source + '\nvoid main(){ gl_FragColor=shade(vUv,texture2D(uScene,vUv)); }';
+    const gl = Game.renderer.getContext(), shaders = [], program = gl.createProgram();
+    try {
+      for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+        const shader = gl.createShader(type); shaders.push(shader); gl.shaderSource(shader, code); gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(program, shader);
+      }
+      gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    } finally { for (const shader of shaders) gl.deleteShader(shader); gl.deleteProgram(program); }
+    const material = new THREE.RawShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { uScene: { value: null }, uTime: { value: 0 } }, depthTest: false, depthWrite: false });
+    if (this.quad.material) this.quad.material.dispose(); this.quad.material = material;
+  },
+  render(dt) {
+    const renderer = Game.renderer, scene = Game.scene, camera = Game.camera, s = Settings.value;
+    renderer.info.autoReset = false; renderer.info.reset();
+    this.time += dt; this.elapsed += dt;
+    const theta = Sky.time / DAY_LENGTH * Math.PI * 2 - Math.PI / 2;
+    const strength = this.shadowTarget && Game.running && Game.ready ? smoothstep(0.04, 0.3, Math.cos(theta)) * (1 - Weather.amount * 0.8) : 0;
+    if (strength > 0 && this.elapsed > 0.15 && (this.shadowDirty || !Game.paused)) {
+      this.elapsed = 0; this.shadowDirty = false;
+      this.center.set(player.x, player.y + 8, player.z);
+      this.sunDir.set(-Math.sin(theta), Math.cos(theta), 0.15).normalize();
+      this.shadowCamera.position.copy(this.center).addScaledVector(this.sunDir, 100); this.shadowCamera.lookAt(this.center); this.shadowCamera.updateMatrixWorld();
+      this.shadowMatrix.copy(this.bias).multiply(this.shadowCamera.projectionMatrix).multiply(this.shadowCamera.matrixWorldInverse);
+      const oldFog = scene.fog, oldOverride = scene.overrideMaterial;
+      const oldColor = renderer.getClearColor(new THREE.Color()).clone(), oldAlpha = renderer.getClearAlpha();
+      try {
+        scene.fog = null; scene.overrideMaterial = this.depthMaterial;
+        renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(this.shadowTarget); renderer.clear(); renderer.render(scene, this.shadowCamera);
+      } finally { scene.fog = oldFog; scene.overrideMaterial = oldOverride; renderer.setRenderTarget(null); renderer.setClearColor(oldColor, oldAlpha); }
+    }
+    for (const m of [Mesher.material, Mesher.waterMaterial]) {
+      m.uniforms.uTime.value = this.time; m.uniforms.uShadowStrength.value = strength;
+      m.uniforms.uHorizon.value.copy(Sky.fogColor);
+      m.uniforms.uSunDir.value.set(-Math.sin(theta), Math.cos(theta), 0.15).normalize();
+    }
+    Sky.dome.material.uniforms.uTime.value = this.time;
+    if (!s.post) { renderer.render(scene, camera); return; }
+    const w = renderer.domElement.width, h = renderer.domElement.height;
+    if (!this.postTarget) this.postTarget = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    else if (this.postTarget.width !== w || this.postTarget.height !== h) this.postTarget.setSize(w, h);
+    try { renderer.setRenderTarget(this.postTarget); renderer.render(scene, camera); }
+    finally { renderer.setRenderTarget(null); }
+    this.quad.material.uniforms.uScene.value = this.postTarget.texture; this.quad.material.uniforms.uTime.value = this.time;
+    renderer.render(this.postScene, this.postCamera);
+  }
+};
+
 const TouchControls = {
   enabled: false, visible: false, split: false, moveX: 0, moveZ: 0, stick: null, look: null, held: new Map(),
   init() {
@@ -2644,6 +3094,8 @@ const TouchControls = {
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch' && !this.enabled) {
         this.enabled = true; document.body.classList.add('touch'); Viewport.update();
+      } else if (e.pointerType === 'mouse' && e.target === $('gl') && this.enabled) {
+        this.enabled = false; document.body.classList.remove('touch'); this.sync();
       }
     }, { capture: true, passive: true });
     const stick = $('touch-stick');
@@ -2661,7 +3113,7 @@ const TouchControls = {
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!this.look || this.look.id !== e.pointerId || !Input.active()) return;
-      Input.dx += (e.clientX - this.look.x) * 1.5; Input.dy += (e.clientY - this.look.y) * 1.5;
+      Input.dx += (e.clientX - this.look.x) * 1.5 * Settings.value.touchSensitivity / Settings.value.sensitivity; Input.dy += (e.clientY - this.look.y) * 1.5 * Settings.value.touchSensitivity / Settings.value.sensitivity;
       this.look.x = e.clientX; this.look.y = e.clientY;
     });
     const endLook = (e) => { if (this.look && this.look.id === e.pointerId) this.look = null; };
@@ -2703,7 +3155,8 @@ const TouchControls = {
     if (length < 0.12) x = z = 0;
     else if (length > 1) { x /= length; z /= length; }
     this.moveX = x; this.moveZ = -z;
-    $('touch-knob').style.transform = `translate(${x * radius}px, ${z * radius}px)`;
+    const size = r.width / $('touch-stick').offsetWidth;
+    $('touch-knob').style.transform = `translate(${x * radius / size}px, ${z * radius / size}px)`;
   },
   reset() {
     this.stick = this.look = null; this.moveX = this.moveZ = 0; this.held.clear();
@@ -2725,10 +3178,10 @@ const Input = {
   init(canvas) {
     this.canvas = canvas;
     window.addEventListener('keydown', (e) => {
-      if (e.target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable)) return;
+      if (e.code !== 'Escape' && e.target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable)) return;
       if (!this.keys[e.code]) Events.emit('keypress', e.code, e);
       this.keys[e.code] = true;
-      if (['Space', 'Tab', 'F3', 'F1'].includes(e.code)) e.preventDefault();
+      if (Input.active() && ['Space', 'Tab', 'F3', 'F1', 'F5'].includes(e.code)) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
     window.addEventListener('blur', () => { this.reset(); if (Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead) Game.pause(); });
@@ -2780,7 +3233,7 @@ const Player = {
     // Mouse look
     if (controls) {
       const [mx, my] = Input.consumeMouse();
-      p.yaw -= mx * this.SENS; p.pitch = clamp(p.pitch - my * this.SENS, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
+      p.yaw -= mx * this.SENS * Settings.value.sensitivity; p.pitch = clamp(p.pitch - my * this.SENS * Settings.value.sensitivity, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
     } else Input.consumeMouse();
     // Mouse wheel scrolls the hotbar
     if (Input.wheel && controls) { p.hotbar = ((p.hotbar + Input.wheel) % 9 + 9) % 9; Input.wheel = 0; HUD.refreshHotbar(); } else Input.wheel = 0;
@@ -2842,7 +3295,7 @@ const Player = {
     } else if (p.y > p.fallStart) p.fallStart = p.y;
     if (p.sprinting && !p.flying) p.exhaustion += speed * dt * 0.1; // 0.1 per metre sprinted
     // Sprint FOV
-    this.fovTarget = p.sprinting ? (p.flying ? 90 : 80) : 70;
+    this.fovTarget = Settings.value.fov + (p.sprinting ? (p.flying ? 20 : 10) : 0);
     if (p.hurtTimer > 0) p.hurtTimer -= dt;
   },
   gravity(dt) { return Physics.GRAVITY * dt; },
@@ -2883,7 +3336,7 @@ const Player = {
     p.damageTimer = 0.5;
     p.health -= amount; p.hurtTimer = 0.3; p.exhaustion += 0.1; p.lastHurtBy = cause;
     if (knock) { p.vx += knock[0]; p.vy += knock[1]; p.vz += knock[2]; }
-    HUD.flashDamage();
+    Events.emit('playerHurt'); HUD.flashDamage();
     if (p.health <= 0) this.die(cause);
   },
   die(cause) {
@@ -2911,7 +3364,7 @@ const Player = {
   toggleFly() { if (!this.isCreative()) return; player.flying = !player.flying; player.vy = 0; HUD.message(player.flying ? 'Flying enabled' : 'Flying disabled'); },
   handleKey(code) {
     const p = player;
-    if (Screens.isOpen() || Game.paused || p.dead) return;
+    if (!Game.running || !Game.ready || Screens.isOpen() || Game.paused || p.dead) return;
     if (code.startsWith('Digit')) { const n = parseInt(code.slice(5)); if (n >= 1 && n <= 9) { p.hotbar = n - 1; HUD.refreshHotbar(); } }
     else if (code === 'Space') { const now = performance.now(); if (now - p.lastSpaceTap < 300) { this.toggleFly(); p.lastSpaceTap = 0; } else p.lastSpaceTap = now; }
     else if (code === 'KeyW') { const now = performance.now(); if (now - p.lastWTap < 300 && p.hunger > 6) p.sprinting = true; p.lastWTap = now; }
@@ -2920,6 +3373,7 @@ const Player = {
     else if (code === 'KeyG') Game.toggleMode();
     else if (code === 'KeyT') { Sky.time = 1000; HUD.message('Time set to morning'); }
     else if (code === 'KeyR') Weather.toggle();
+    else if (code === 'F5') Avatar.toggle();
     else if (code === 'F3') HUD.debug = !HUD.debug;
   }
 };
@@ -3048,6 +3502,7 @@ const Interaction = {
   breakBlock(x, y, z, drop = true, held = Player.held()) {
     const id = world.getBlock(x, y, z); if (id === AIR) return;
     const def = Blocks.byId[id], meta = world.getMeta(x, y, z);
+    Events.emit('blockBroken', x, y, z, def);
     Particles.blockBreak(x, y, z, def, 14);
     if (drop) for (const d of blockDrops(def, meta, held)) Entities.spawnItem(x + 0.5, y + 0.5, z + 0.5, { name: d.item, count: d.count });
     if (def.id === B.ice && world.getBlock(x, y - 1, z) !== AIR) { world.setBlock(x, y, z, B.water, 0); return; }
@@ -3129,7 +3584,8 @@ const Interaction = {
       else if (def.model === 'cross') { if (!(below.id === B.grass_block || below.id === B.dirt || below.id === B.farmland || (def.id === B.dead_bush && below.id === B.sand) || (def.id === B.cactus && (below.id === B.sand || below.id === B.cactus)))) return; }
       else if (!below.solid) return;
     } else if (def.model === 'door') {
-      if (!world.isSolid(x, y - 1, z) || !world.getDef(x, y + 1, z).replaceable) return;
+      if (y + 1 >= CHUNK_H || !world.isSolid(x, y - 1, z) || !world.getDef(x, y + 1, z).replaceable) return;
+      if (Physics.blockIntersects(player, x, y + 1, z) || Mobs.list.some(m => !m.dead && Physics.blockIntersects(m, x, y + 1, z))) return;
       meta = this.facingFromPlayer() << 2;
     }
     // Do not place solid blocks inside the player or mobs
@@ -3139,7 +3595,8 @@ const Interaction = {
       if (test(player)) return;
       for (const m of Mobs.list) if (test(m)) return;
     }
-    world.setBlock(x, y, z, def.id, meta);
+    if (!world.setBlock(x, y, z, def.id, meta)) return;
+    Events.emit('blockPlaced', x, y, z, def);
     if (def.model === 'door') world.setBlock(x, y + 1, z, def.id, meta | 1);
     if (def.tileEntity && def.interactive === 'chest') world.setTile(x, y, z, { type: 'chest', slots: new Array(27).fill(null) });
     if (def.onPlace) def.onPlace(x, y, z, meta);
@@ -3255,6 +3712,10 @@ function rayBox(ox, oy, oz, dx, dy, dz, x0, y0, z0, x1, y1, z1) {
    creative catalogue. Click/right-click/shift-click semantics follow vanilla.
    ========================================================================== */
 const Inventory = {
+  capacity(slots, name) {
+    const max = this.maxStack(name);
+    return slots.reduce((n, s) => n + (!s ? max : s.name === name && !s.dur ? Math.max(0, max - s.count) : 0), 0);
+  },
   maxStack(name) { const it = Items.get(name); return it ? it.stack : 64; },
   canMerge(a, b) { return a && b && a.name === b.name && !a.dur && !b.dur && this.maxStack(a.name) > 1; },
   // Add a stack to a slot array; returns the number of items that did not fit.
@@ -3299,6 +3760,7 @@ const Furnace = {
     return t.output.name === out && t.output.count < Inventory.maxStack(out);
   },
   tick(t, x, y, z) {
+    if (t.burn > 0 || this.canSmelt(t)) { const c = world.chunkAt(x, z); if (c) c.modified = true; }
     const wasLit = t.burn > 0;
     if (t.burn > 0) t.burn--;
     if (this.canSmelt(t)) {
@@ -3459,6 +3921,7 @@ const Screens = {
     for (let i = 0; i < grid.length; i++) if (grid[i]) { grid[i].count--; if (grid[i].count <= 0) grid[i] = null; }
   },
   onSlot(c, i, button, shift) {
+    if (this.data) { const chunk = world.chunkAt(this.data.x, this.data.z); if (chunk) chunk.modified = true; }
     const cont = this.containers[c]; if (!cont) return;
     const s = cont[i];
     const isCatalog = c === 'catalog', isResult = c === 'result' || c === 'fout';
@@ -3472,7 +3935,8 @@ const Screens = {
         let guard = 0;
         while (guard++ < 64) {
           const out = cont[0]; if (!out) break;
-          if (Inventory.add(player.inventory, { name: out.name, count: out.count }) > 0) break;
+          if (Inventory.capacity(player.inventory, out.name) < out.count) break;
+          Inventory.add(player.inventory, { name: out.name, count: out.count });
           if (c === 'result') { this.consumeCraft(); this.updateResult(); } else { cont[0] = null; }
         }
       } else {
@@ -3510,7 +3974,11 @@ const Screens = {
     $('screen').addEventListener('pointerdown', (e) => { if (e.target === $('screen')) this.close(); });
     Events.on('keypress', (code) => {
       if (code === 'KeyE') { if (this.isOpen()) this.close(); else if (Game.running && !Game.paused && !player.dead) this.open('inventory'); }
-      else if (code === 'Escape' && this.isOpen()) this.close();
+      else if (code === 'Escape') {
+        if (!$('settings').classList.contains('hidden')) $('settings').classList.add('hidden');
+        else if (this.isOpen()) this.close();
+        else if (Game.running && Game.ready && !player.dead) { if (Game.paused) Game.resume(); else Game.pause(); }
+      }
     });
     Events.on('atlasRebuilt', () => { if (this.isOpen()) this.refresh(); HUD.refreshHotbar(); });
   }
@@ -3519,6 +3987,7 @@ const Screens = {
    14. ENTITIES — item drops, arrows, primed TNT, particles, explosions
    ========================================================================== */
 const Particles = {
+  clear() { this.n = 0; if (this.points) this.points.geometry.setDrawRange(0, 0); },
   MAX: 4000, n: 0, pos: null, vel: null, life: null, col: null, points: null,
   init(scene) {
     this.pos = new Float32Array(this.MAX * 3); this.vel = new Float32Array(this.MAX * 3); this.life = new Float32Array(this.MAX); this.col = new Float32Array(this.MAX * 3);
@@ -3530,7 +3999,7 @@ const Particles = {
   },
   spawn(x, y, z, vx, vy, vz, life, r, g, b) {
     if (this.n >= this.MAX) return;
-    const i = this.n++;
+    const i = this.n++; this.colorDirty = true;
     this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z; this.vel[i * 3] = vx; this.vel[i * 3 + 1] = vy; this.vel[i * 3 + 2] = vz; this.life[i] = life;
     this.col[i * 3] = r; this.col[i * 3 + 1] = g; this.col[i * 3 + 2] = b;
   },
@@ -3542,11 +4011,12 @@ const Particles = {
   burst(x, y, z, count, rgb, speed = 2) { for (let i = 0; i < count; i++) { const k = 0.8 + rng.next() * 0.4; this.spawn(x + (rng.next() - 0.5) * 0.5, y + (rng.next() - 0.5) * 0.5, z + (rng.next() - 0.5) * 0.5, (rng.next() - 0.5) * speed * 2, rng.next() * speed, (rng.next() - 0.5) * speed * 2, 0.4 + rng.next() * 0.6, rgb[0] * k, rgb[1] * k, rgb[2] * k); } },
   splash(x, y, z, count) { for (let i = 0; i < count; i++) this.spawn(x + (rng.next() - 0.5), y, z + (rng.next() - 0.5), (rng.next() - 0.5) * 2, rng.next() * 4 + 1, (rng.next() - 0.5) * 2, 0.6, 0.4, 0.6, 1.0); },
   update(dt) {
+    if (!this.n) { this.points.geometry.setDrawRange(0, 0); return; }
     const p = this.pos, v = this.vel;
     for (let i = 0; i < this.n;) {
       this.life[i] -= dt;
       if (this.life[i] <= 0) { // swap-remove
-        const l = --this.n;
+        const l = --this.n; this.colorDirty = true;
         for (let k = 0; k < 3; k++) { p[i * 3 + k] = p[l * 3 + k]; v[i * 3 + k] = v[l * 3 + k]; this.col[i * 3 + k] = this.col[l * 3 + k]; }
         this.life[i] = this.life[l]; continue;
       }
@@ -3556,16 +4026,39 @@ const Particles = {
       else { p[i * 3] = nx; p[i * 3 + 1] = ny; p[i * 3 + 2] = nz; }
       i++;
     }
-    this.points.geometry.attributes.position.needsUpdate = true; this.points.geometry.attributes.color.needsUpdate = true;
+    const position = this.points.geometry.attributes.position, color = this.points.geometry.attributes.color;
+    if (this.n) {
+      position.updateRange.offset = 0; position.updateRange.count = this.n * 3; position.needsUpdate = true;
+      if (this.colorDirty) { color.updateRange.offset = 0; color.updateRange.count = this.n * 3; color.needsUpdate = true; }
+    }
+    this.colorDirty = false;
     this.points.geometry.setDrawRange(0, this.n);
   }
 };
 
+const Resources = {
+  disposeTree(root) {
+    if (!root) return;
+    const geometries = new Set(), materials = new Set(), textures = new Set();
+    root.traverse(o => {
+      if (o.geometry) geometries.add(o.geometry);
+      for (const m of (o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [])) {
+        if (m === Mesher.material || m === Mesher.waterMaterial) continue;
+        materials.add(m);
+        if (o.isSprite && m.map) textures.add(m.map); // per-entity health bars only
+      }
+    });
+    for (const g of geometries) g.dispose();
+    for (const m of materials) m.dispose();
+    for (const tex of textures) tex.dispose();
+    if (root.parent) root.parent.remove(root);
+  }
+};
 const Entities = {
   list: [], scene: null, builder: new MeshBuilder(),
   init(scene) { this.scene = scene; },
-  clear() { for (const e of this.list) if (e.mesh) this.scene.remove(e.mesh); this.list.length = 0; },
-  remove(e) { if (e.mesh) { this.scene.remove(e.mesh); if (e.mesh.geometry) e.mesh.geometry.dispose(); } e.dead = true; },
+  clear() { for (const e of this.list) Resources.disposeTree(e.mesh); this.list.length = 0; this.lastMergeTick = -1; },
+  remove(e) { if (e.dead) return; Resources.disposeTree(e.mesh); e.dead = true; },
 
   // Geometry for a dropped item: block -> small cube, otherwise a flat sprite. Light is baked at build time.
   itemGeometry(name, x, y, z) {
@@ -3587,7 +4080,7 @@ const Entities = {
   },
   spawnItem(x, y, z, stack, vx = (rng.next() - 0.5) * 2, vy = 2.5, vz = (rng.next() - 0.5) * 2, pickupDelay = 10) {
     if (!stack || !stack.count || !Items.get(stack.name)) return null;
-    const e = { kind: 'item', x, y, z, vx, vy, vz, w: 0.125, h: 0.25, stack: { name: stack.name, count: stack.count, dur: stack.dur }, age: 0, pickupDelay, onGround: false, stepHeight: 0, mesh: null, lightKey: -1 };
+    const e = { kind: 'item', x, y, z, vx, vy, vz, w: 0.125, h: 0.25, stack: { name: stack.name, count: stack.count, dur: stack.dur }, age: 0, pickupDelay, onGround: false, stepHeight: 0, mesh: null, lightKey: -1, lightTimer: 0, biome: world.getBiome(floor(x), floor(z)) };
     e.mesh = new THREE.Mesh(this.itemGeometry(stack.name, x, y, z), Mesher.material);
     this.scene.add(e.mesh); this.list.push(e);
     return e;
@@ -3624,9 +4117,19 @@ const Entities = {
         if (world.getBlock(floor(e.x), floor(e.y), floor(e.z)) === B.lava || world.getBlock(floor(e.x), floor(e.y), floor(e.z)) === B.fire) { this.remove(e); continue; }
         e.pickupDelay -= dt * 20;
         if (e.age > 300) { this.remove(e); continue; }
-        // Relight when moving to a new block
-        const lk = posKey(floor(e.x), floor(e.y), floor(e.z));
-        if (lk !== e.lightKey && e.age > 0.3) { e.lightKey = lk; e.mesh.geometry.dispose(); e.mesh.geometry = this.itemGeometry(e.stack.name, e.x, e.y, e.z); }
+        // Refresh lighting in place, including stationary drops near changed
+        // torches. Only a biome tint change needs new geometry.
+        e.lightTimer -= dt;
+        if (e.lightTimer <= 0) {
+          e.lightTimer = 0.25;
+          const x = floor(e.x), y = floor(e.y), z = floor(e.z), biome = world.getBiome(x, z);
+          if (biome !== e.biome) { e.biome = biome; e.mesh.geometry.dispose(); e.mesh.geometry = this.itemGeometry(e.stack.name, e.x, e.y, e.z); e.lightKey = -1; }
+          const sky = world.getSky(x, y, z), block = world.getBlockLight(x, y, z), key = sky * 16 + block;
+          if (key !== e.lightKey) {
+            e.lightKey = key; const attribute = e.mesh.geometry.getAttribute('light');
+            if (attribute) { for (let i = 0; i < attribute.array.length; i += 2) { attribute.array[i] = sky / 15; attribute.array[i+1] = block / 15; } attribute.needsUpdate = true; }
+          }
+        }
         e.mesh.position.set(e.x, e.y + 0.1 + Math.sin(e.age * 2.5) * 0.06, e.z);
         e.mesh.rotation.y = e.age * 1.5;
         // pickup
@@ -3667,12 +4170,26 @@ const Entities = {
       }
     }
     // Merge nearby item stacks & purge dead entities
-    if (this.list.length && Scheduler.tick % 10 === 0) {
-      for (let i = 0; i < this.list.length; i++) { const a = this.list[i]; if (a.dead || a.kind !== 'item') continue;
-        for (let j = i + 1; j < this.list.length; j++) { const b = this.list[j]; if (b.dead || b.kind !== 'item' || !Inventory.canMerge(a.stack, b.stack)) continue;
-          if (dist2(a.x, a.y, a.z, b.x, b.y, b.z) < 0.6 && a.stack.count + b.stack.count <= Inventory.maxStack(a.stack.name)) { a.stack.count += b.stack.count; this.remove(b); } } }
+    if (this.list.length && Scheduler.tick % 10 === 0 && this.lastMergeTick !== Scheduler.tick) {
+      this.lastMergeTick = Scheduler.tick;
+      // Spatial bins avoid comparing every drop with every other drop.
+      const bins = new Map();
+      for (const a of this.list) {
+        if (a.dead || a.kind !== 'item') continue;
+        const x = floor(a.x), y = floor(a.y), z = floor(a.z), max = Inventory.maxStack(a.stack.name);
+        if (a.stack.count < max && !a.stack.dur) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+          const candidates = bins.get(`${x+dx},${y+dy},${z+dz}`); if (!candidates) continue;
+          for (const b of candidates) {
+            if (b.dead || !Inventory.canMerge(a.stack, b.stack) || dist2(a.x,a.y,a.z,b.x,b.y,b.z) >= 0.6) continue;
+            const n = Math.min(max - a.stack.count, b.stack.count); a.stack.count += n; b.stack.count -= n;
+            if (!b.stack.count) this.remove(b);
+            if (a.stack.count === max) break;
+          }
+        }
+        const key = `${x},${y},${z}`; if (!bins.has(key)) bins.set(key, []); bins.get(key).push(a);
+      }
     }
-    this.list = this.list.filter(e => !e.dead);
+    let write = 0; for (const e of this.list) if (!e.dead) this.list[write++] = e; this.list.length = write;
   },
 
   // Explosion: destroys blocks in a jittered sphere, damages entities, chains TNT.
@@ -3724,7 +4241,7 @@ const SHEEP_COLOR_WEIGHTS = [['white', 81], ['black', 5], ['gray', 5], ['light_g
 const Mobs = {
   list: [], scene: null, faceTex: new Map(),
   init(scene) { this.scene = scene; },
-  clear() { for (const m of this.list) this.scene.remove(m.mesh); this.list.length = 0; },
+  clear() { for (const m of this.list) Resources.disposeTree(m.mesh); this.list.length = 0; },
 
   // ---- Model construction ----
   faceTexture(type, base) {
@@ -3732,7 +4249,8 @@ const Mobs = {
     if (this.faceTex.has(key)) return this.faceTex.get(key);
     const p = new Pix('face' + key, 8).fill(C(base));
     const eyes = (c1, c2) => { p.set(1, 3, C(c1)); p.set(2, 3, C(c2)); p.set(5, 3, C(c2)); p.set(6, 3, C(c1)); };
-    if (type === 'zombie') { eyes('#000000', '#000000'); p.rect(2, 6, 4, 1, C('#1a1a1a')); }
+    if (type === 'player') { eyes('#ffffff', '#344954'); p.rect(0, 0, 8, 2, C('#45362c')); p.rect(2, 6, 4, 1, C('#744c36')); }
+    else if (type === 'zombie') { eyes('#000000', '#000000'); p.rect(2, 6, 4, 1, C('#1a1a1a')); }
     else if (type === 'skeleton') { eyes('#000000', '#1a1a1a'); p.rect(1, 6, 6, 1, C('#5a5a5a')); }
     else if (type === 'creeper') { p.rect(1, 2, 2, 2, C('#000')); p.rect(5, 2, 2, 2, C('#000')); p.rect(3, 4, 2, 3, C('#000')); p.rect(2, 5, 1, 2, C('#000')); p.rect(5, 5, 1, 2, C('#000')); }
     else if (type === 'pig') { eyes('#ffffff', '#000000'); p.rect(2, 5, 4, 3, C('#e08a8a')); p.set(3, 6, C('#a05050')); p.set(4, 6, C('#a05050')); }
@@ -3783,7 +4301,7 @@ const Mobs = {
       const lw = t === 'skeleton' ? 2 : 4;
       parts.body = this.box(g, 8, 12, lw, 0, 18, 0, shirt);
       parts.head = this.box(g, 8, 8, 8, 0, 28, 0, skin, { face: face(skin) });
-      for (const lx of [-2, 2]) parts.legs.push(this.box(g, lw, 12, lw, lx, 24, 0, pants, { pivotTop: true }));
+      for (const lx of [-2, 2]) parts.legs.push(this.box(g, lw, 12, lw, lx, 12, 0, pants, { pivotTop: true }));
       for (const lx of [-6, 6]) parts.arms.push(this.box(g, lw, 12, lw, lx, 22, 0, skin, { pivotTop: true }));
       if (t === 'zombie') for (const a of parts.arms) a.rotation.x = -Math.PI / 2;
       if (t === 'skeleton') { const bow = this.box(parts.arms[1], 1, 10, 2, 0, -8, -4, '#8a6a3a'); bow.rotation.x = 0.4; parts.arms[1].rotation.x = -Math.PI / 2 + 0.3; }
@@ -3927,15 +4445,16 @@ const Mobs = {
     }
   },
   lineOfSight(m) { const ox = m.x, oy = m.y + m.h - 0.3, oz = m.z, dx = player.x - ox, dy = player.y + 1 - oy, dz = player.z - oz, l = Math.hypot(dx, dy, dz); return !Interaction.raycast(ox, oy, oz, dx / l, dy / l, dz / l, l); },
-  rebuild(m) { this.scene.remove(m.mesh); this.buildModel(m); this.scene.add(m.mesh); },
+  rebuild(m) { Resources.disposeTree(m.mesh); this.buildModel(m); this.scene.add(m.mesh); },
 
   // ---- Per-frame movement + animation ----
   update(dt) {
     for (const m of this.list) {
+      if (m.removed) continue;
       if (m.dead) {
         m.deathTimer += dt;
         m.mesh.rotation.z = Math.min(Math.PI / 2, m.deathTimer * 4);
-        if (m.deathTimer > 0.7) { this.scene.remove(m.mesh); m.removed = true; }
+        if (m.deathTimer > 0.7) { Resources.disposeTree(m.mesh); m.removed = true; }
         continue;
       }
       const d = m.def, speed = d.speed * (m.state === 'flee' ? 1.5 : 1) * (m.fuse >= 0 ? 0 : 1);
@@ -3974,6 +4493,7 @@ const Mobs = {
 
   hurt(m, amount, source, kb) {
     if (m.dead) return;
+    Events.emit('mobHurt', m);
     m.health -= amount; m.hurtTimer = 0.35;
     if (kb) { m.vx += kb[0]; m.vy += kb[1]; m.vz += kb[2]; }
     this.updateHealthBar(m);
@@ -3986,7 +4506,7 @@ const Mobs = {
     for (const [item, a, b] of m.def.drops) { const n = rng.irange(a, b); if (n > 0) Entities.spawnItem(m.x, m.y + 0.5, m.z, { name: item, count: n }); }
     if (m.type === 'sheep' && !m.sheared) Entities.spawnItem(m.x, m.y + 0.5, m.z, { name: m.color + '_wool', count: 1 });
   },
-  remove(m) { this.scene.remove(m.mesh); m.removed = true; m.dead = true; },
+  remove(m) { Resources.disposeTree(m.mesh); m.removed = true; m.dead = true; },
   shear(m) {
     if (m.sheared) return false;
     m.sheared = true; m.regrow = 1200 + rng.int(1200);
@@ -4295,9 +4815,16 @@ const Sky = {
   init(scene) {
     this.group = new THREE.Group(); scene.add(this.group);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() } }, side: THREE.BackSide, depthWrite: false, depthTest: false,
+      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, uClouds: { value: 0 }, uTime: { value: 0 } }, side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vP; void main(){ float h = normalize(vP).y; float t = smoothstep(-0.05, 0.45, h); gl_FragColor = vec4(mix(hor, top, t), 1.0); }'
+      fragmentShader: `
+      uniform vec3 top; uniform vec3 hor; uniform float uTime; uniform float uClouds; varying vec3 vP;
+      float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+      void main(){ vec3 d=normalize(vP); float t=smoothstep(-0.05,0.45,d.y); vec3 col=mix(hor,top,t);
+        if(uClouds>0.5 && d.y>0.03){ vec2 p=d.xz/(d.y+0.18)*2.4+vec2(uTime*0.009,0.0); float n=noise(p)*0.65+noise(p*2.1)*0.35; float cloud=smoothstep(0.52,0.76,n)*smoothstep(0.03,0.2,d.y); col=mix(col,mix(hor,vec3(1.0),0.45),cloud*0.78); }
+        gl_FragColor=vec4(col,1.0);
+      }`
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(150, 24, 12), mat); this.dome.renderOrder = -10; this.dome.frustumCulled = false; this.group.add(this.dome);
     this.pivot = new THREE.Group(); this.group.add(this.pivot);
@@ -4308,8 +4835,8 @@ const Sky = {
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, depthTest: true, fog: false }));
     this.stars.renderOrder = -9; this.stars.frustumCulled = false; this.pivot.add(this.stars);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 0.95));
-    const dl = new THREE.DirectionalLight(0xffffff, 0.45); dl.position.set(0.4, 1, 0.6); scene.add(dl);
+    this.hemisphere = new THREE.HemisphereLight(0xffffff, 0x666666, 0.95); scene.add(this.hemisphere);
+    const dl = this.directional = new THREE.DirectionalLight(0xffffff, 0.45); dl.position.set(0.4, 1, 0.6); scene.add(dl);
     scene.fog = new THREE.Fog(0x000000, 10, 100);
   },
   update(dt, camera, scene) {
@@ -4329,6 +4856,8 @@ const Sky = {
     this.dome.material.uniforms.top.value.setRGB(top[0], top[1], top[2]);
     this.dome.material.uniforms.hor.value.setRGB(hor[0], hor[1], hor[2]);
     this.pivot.rotation.z = theta;
+    this.directional.position.set(-Math.sin(theta), Math.cos(theta), 0.15);
+    this.directional.intensity = 0.12 + this.dayFactor * 0.4; this.hemisphere.intensity = 0.3 + this.dayFactor * 0.65;
     this.stars.material.opacity = (1 - this.dayFactor) * (1 - rain);
     this.sun.material.opacity = 1 - rain * 0.8; this.sun.material.transparent = true;
     this.group.position.copy(camera.position);
@@ -4378,7 +4907,8 @@ const Weather = {
         this.reset(i, false);
       }
     }
-    this.points.geometry.attributes.position.needsUpdate = true;
+    const attribute = this.points.geometry.attributes.position;
+    attribute.updateRange.offset = 0; attribute.updateRange.count = n * 3; attribute.needsUpdate = true;
   }
 };
 /* ============================================================================
@@ -4445,36 +4975,42 @@ const HUD = {
     $('mode').textContent = `${Game.mode === 'creative' ? 'Creative' : 'Survival'}${p.flying ? ' · Flying' : ''}${p.sprinting ? ' · Sprinting' : ''}\n${bio.name} · ${Sky.clockString()}${Weather.amount > 0.5 ? (Weather.snowMode ? ' · Snow' : ' · Rain') : ''}`;
     if (this.debug) {
       const sky = world.getSky(bx, by, bz), blk = world.getBlockLight(bx, by, bz);
-      $('debug').textContent = `FPS ${this.fps}\nXYZ ${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(1)}\nChunk ${bx >> 4}, ${bz >> 4}  Light sky ${sky} block ${blk}\nBiome ${bio.name}  Seed ${Game.seed}\nChunks ${ChunkManager.stats.loaded} loaded · gen ${ChunkManager.stats.generated} · meshed ${ChunkManager.stats.meshed}\nEntities ${Entities.list.length} · Mobs ${Mobs.list.length} · Particles ${Particles.n}\n${Interaction.target ? 'Target: ' + Blocks.byId[world.getBlock(Interaction.target.x, Interaction.target.y, Interaction.target.z)].displayName + ' meta ' + world.getMeta(Interaction.target.x, Interaction.target.y, Interaction.target.z) : ''}`;
+      $('debug').textContent = `FPS ${this.fps}\nXYZ ${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(1)}\nChunk ${bx >> 4}, ${bz >> 4}  Light sky ${sky} block ${blk}\nBiome ${bio.name}  Seed ${Game.seed}\nChunks ${ChunkManager.stats.loaded} loaded · gen ${ChunkManager.stats.generated} · meshed ${ChunkManager.stats.meshed}\nDraws ${Game.renderer.info.render.calls} · triangles ${Game.renderer.info.render.triangles} · GPU geometries ${Game.renderer.info.memory.geometries}\nRender ${Math.round(RenderQuality.scale*100)}% · view ${ChunkManager.renderDistance}/${Settings.value.distance}\nEntities ${Entities.list.length} · Mobs ${Mobs.list.length} · Particles ${Particles.n}\n${Interaction.target ? 'Target: ' + Blocks.byId[world.getBlock(Interaction.target.x, Interaction.target.y, Interaction.target.z)].displayName + ' meta ' + world.getMeta(Interaction.target.x, Interaction.target.y, Interaction.target.z) : ''}`;
     } else $('debug').textContent = `FPS ${this.fps}`;
   }
 };
 
 /* ---- Persistence ------------------------------------------------------------ */
 const Save = {
-  KEY: 'voxelcraft_save_v1',
+  KEY: 'voxelcraft_save_v1', revision: 0,
   serialize() {
     const chunks = [];
     for (const c of world.chunks.values()) if (c.modified) chunks.push(world.serializeChunk(c));
-    for (const c of world.stored.values()) chunks.push(world.serializeChunk(c));
+    for (const c of world.stored.values()) chunks.push(c);
     const p = player;
+    const inventory = p.inventory.map(s => s ? { ...s } : null), pending = [];
+    for (const s of [...Screens.craft2, ...Screens.craft9, Screens.cursor]) if (s) {
+      const left = Inventory.add(inventory, s); if (left) pending.push({ ...s, count: left });
+    }
     return { version: 1, seed: Game.seed, time: Sky.time, day: Sky.day, mode: Game.mode, raining: Weather.raining,
-      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory: p.inventory, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying },
+      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory, pending, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying },
       chunks };
   },
   // localStorage copy is deflated with JSZip (base64) so many chunks fit in the ~5 MB quota.
   async save(silent) {
     try {
+      const revision = ++this.revision;
       const data = this.serialize(), json = JSON.stringify(data);
       const zip = new JSZip(); zip.file('world.json', json);
       const b64 = await zip.generateAsync({ type: 'base64', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+      if (revision !== this.revision) return false;
       localStorage.setItem(this.KEY, b64);
       if (!silent) HUD.message(`World saved (${(b64.length / 1024).toFixed(0)} KB compressed, ${data.chunks.length} modified chunks)`);
       return true;
     } catch (e) { HUD.message('Save failed: ' + (e.name === 'QuotaExceededError' ? 'localStorage full — use Export JSON' : e.message)); return false; }
   },
   // Synchronous fallback used on page unload (deflate is async); loadData accepts both formats.
-  saveSync() { try { localStorage.setItem(this.KEY, JSON.stringify(this.serialize())); } catch (e) { /* quota: keep the previous compressed save */ } },
+  saveSync() { this.revision++; try { localStorage.setItem(this.KEY, JSON.stringify(this.serialize())); } catch (e) { /* quota: keep the previous compressed save */ } },
   hasSave() { try { return !!localStorage.getItem(this.KEY); } catch (e) { return false; } },
   async loadData() {
     try {
@@ -4484,8 +5020,59 @@ const Save = {
       return JSON.parse(await zip.file('world.json').async('string'));
     } catch (e) { HUD.message('Load failed: ' + e.message); return null; }
   },
+  validate(data) {
+    const need = (ok, message) => { if (!ok) throw new Error(message); };
+    const finite = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+    need(data && data.version === 1 && (typeof data.seed === 'string' || typeof data.seed === 'number') && String(data.seed).length <= 512, 'Unsupported world format');
+    const p = data.player;
+    need(p && finite(p.x, -524000, 524000) && finite(p.y, -1000000, 1000000) && finite(p.z, -524000, 524000), 'Invalid player position');
+    need(finite(p.health, 0, 20) && finite(p.hunger, 0, 20), 'Invalid survival stats');
+    for (const key of ['yaw', 'pitch', 'saturation']) if (p[key] !== undefined) need(finite(p[key], -1000000, 1000000), 'Invalid player ' + key);
+    if (p.spawn) need(Array.isArray(p.spawn) && p.spawn.length === 3 && p.spawn.every(v => finite(v, -524000, 524000)), 'Invalid spawn');
+    if (p.hotbar !== undefined) need(Number.isInteger(p.hotbar) && p.hotbar >= 0 && p.hotbar < 9, 'Invalid hotbar');
+    if (data.mode !== undefined) need(['creative', 'survival'].includes(data.mode), 'Invalid game mode');
+    if (data.time !== undefined) need(finite(data.time, 0, DAY_LENGTH), 'Invalid world time');
+    if (data.day !== undefined) need(Number.isInteger(data.day) && data.day >= 0, 'Invalid day');
+    const stack = s => {
+      if (s === null) return;
+      need(s && Items.get(s.name) && Number.isInteger(s.count) && s.count > 0 && s.count <= Inventory.maxStack(s.name), 'Invalid item stack');
+      if (s.dur !== undefined) need(finite(s.dur, 0, 100000), 'Invalid durability');
+    };
+    need(Array.isArray(p.inventory) && p.inventory.length === 36, 'Invalid inventory'); p.inventory.forEach(stack);
+    need(!p.pending || (Array.isArray(p.pending) && p.pending.length <= 14), 'Invalid pending stacks'); (p.pending || []).forEach(stack);
+    need(Array.isArray(data.chunks) && data.chunks.length <= 1024, 'World exceeds the 1024 modified-chunk import limit');
+    const keys = new Set();
+    const rle = (a, max) => {
+      need(Array.isArray(a) && a.length > 0 && a.length <= CHUNK_VOL * 2 && a.length % 2 === 0, 'Invalid chunk encoding');
+      let length = 0;
+      for (let i = 0; i < a.length; i += 2) {
+        need(Number.isInteger(a[i]) && a[i] >= 0 && a[i] < max && Number.isInteger(a[i + 1]) && a[i + 1] > 0, 'Invalid voxel run');
+        length += a[i + 1]; need(length <= CHUNK_VOL, 'Chunk run overflow');
+      }
+      need(length === CHUNK_VOL, 'Truncated chunk');
+    };
+    for (const c of data.chunks) {
+      need(c && Number.isInteger(c.cx) && Number.isInteger(c.cz) && Math.abs(c.cx) <= 32767 && Math.abs(c.cz) <= 32767, 'Invalid chunk position');
+      const key = chunkKey(c.cx, c.cz); need(!keys.has(key), 'Duplicate chunk'); keys.add(key);
+      rle(c.b, Blocks.byId.length); rle(c.m, 256);
+      if (c.bio) need(Array.isArray(c.bio) && c.bio.length === 256 && c.bio.every(v => Number.isInteger(v) && v >= 0 && v < BIOMES.length), 'Invalid biomes');
+      need(!c.t || (Array.isArray(c.t) && c.t.length <= CHUNK_VOL), 'Invalid tiles');
+      const tileKeys = new Set();
+      for (const entry of c.t || []) {
+        need(Array.isArray(entry) && entry.length === 2 && Number.isInteger(entry[0]) && entry[0] >= 0 && entry[0] < CHUNK_VOL && !tileKeys.has(entry[0]), 'Invalid tile index'); tileKeys.add(entry[0]);
+        const t = entry[1]; need(t && ['chest', 'furnace', 'spawner'].includes(t.type), 'Invalid tile type');
+        if (t.type === 'chest') { need(Array.isArray(t.slots) && t.slots.length === 27, 'Invalid chest'); t.slots.forEach(stack); }
+        if (t.type === 'furnace') {
+          [t.input, t.fuel, t.output].forEach(stack);
+          for (const k of ['burn', 'burnTotal', 'cook']) need(finite(t[k], 0, 1000000), 'Invalid furnace');
+        }
+        if (t.type === 'spawner') need(MOB_TYPES[t.mob] && finite(t.cooldown, -100000, 100000), 'Invalid spawner');
+      }
+    }
+    return data;
+  },
   apply(data) {
-    if (!data || data.version !== 1) { HUD.message('Save data invalid'); return false; }
+    try { this.validate(data); } catch (e) { HUD.message('Save rejected: ' + e.message); return false; }
     Game.start(String(data.seed), data);
     return true;
   },
@@ -4497,6 +5084,7 @@ const Save = {
     HUD.message('Exported ' + a.download);
   },
   importFile(file) {
+    if (file.size > 64 * 1024 * 1024) { HUD.message('Import rejected: file exceeds 64 MB'); return; }
     const r = new FileReader();
     r.onload = () => { try { this.apply(JSON.parse(r.result)); } catch (e) { HUD.message('Import failed: ' + e.message); } };
     r.readAsText(file);
@@ -4535,7 +5123,7 @@ const Menus = {
     }
     $('btn-play').addEventListener('click', () => {
       const seed = $('seed-input').value.trim() || String(Math.floor(Math.random() * 1e9));
-      Game.mode = $('mode-select').value; ChunkManager.setRenderDistance(parseInt($('rd-input').value) || 6); $('rd-slider').value = ChunkManager.renderDistance; $('rd-val').textContent = ChunkManager.renderDistance;
+      Game.mode = $('mode-select').value; Settings.setDistance(parseInt($('rd-input').value) || Settings.value.distance); $('rd-slider').value = ChunkManager.renderDistance; $('rd-val').textContent = ChunkManager.renderDistance;
       Game.start(seed, null);
     });
     $('btn-continue').addEventListener('click', async () => { const d = await Save.loadData(); if (d) Save.apply(d); else HUD.message('No saved world found'); });
@@ -4547,8 +5135,8 @@ const Menus = {
     $('import-file').addEventListener('change', (e) => { if (e.target.files[0]) Save.importFile(e.target.files[0]); e.target.value = ''; });
     $('btn-mode').addEventListener('click', () => Game.toggleMode());
     $('btn-newworld').addEventListener('click', () => { Save.save(true); Game.stop(); });
-    $('rd-slider').addEventListener('input', (e) => { ChunkManager.setRenderDistance(parseInt(e.target.value)); $('rd-val').textContent = e.target.value; });
-    $('auto-scale').addEventListener('change', (e) => { RenderQuality.auto = e.target.checked; RenderQuality.scale = 1; RenderQuality.reset(); Viewport.update(); });
+    $('rd-slider').addEventListener('input', (e) => Settings.setDistance(+e.target.value));
+    $('auto-scale').addEventListener('change', (e) => { Settings.value.autoScale = e.target.checked; Settings.apply(); Settings.persist(); });
     $('btn-respawn').addEventListener('click', () => Player.respawn());
     Events.on('unlock', () => {
       if (Screens.suppressUnlock) { Screens.suppressUnlock = false; return; }
@@ -4577,8 +5165,8 @@ const Game = {
     Events.on('atlasRebuilt', () => Blocks.resolveTiles(Atlas));
     Mesher.init(); ChunkManager.init(this.scene); Entities.init(this.scene); Mobs.init(this.scene); Particles.init(this.scene);
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
-    HUD.debug = !TouchControls.enabled;
-    if (TouchControls.enabled) { ChunkManager.setRenderDistance(3); $('rd-input').value = $('rd-slider').value = 3; $('rd-val').textContent = '3'; }
+    Graphics.init(); Settings.init(); Avatar.init(); AudioSystem.init();
+    HUD.debug = false;
     Viewport.update();
     this.last = performance.now();
     requestAnimationFrame((t) => this.loop(t));
@@ -4588,13 +5176,14 @@ const Game = {
 
   // Start a new (or loaded) world with the given seed
   start(seed, data) {
+    if (Screens.isOpen()) Screens.close();
     this.seed = String(seed);
-    world.reset(this.seed); Terrain.init(this.seed); Scheduler.clear(); Entities.clear(); Mobs.clear(); Particles.n = 0;
+    world.reset(this.seed); Terrain.init(this.seed); Scheduler.clear(); Entities.clear(); Mobs.clear(); Particles.clear();
     ChunkManager.needsScan = true; ChunkManager.pcx = 1e9; ChunkManager.stats = { generated: 0, meshed: 0, loaded: 0 };
     Sky.time = 1000; Sky.day = 0; Weather.raining = false; Weather.amount = 0;
     if (data) {
-      for (const cd of data.chunks || []) { const c = world.deserializeChunk(cd); world.stored.set(c.key, c); }
-      Sky.time = data.time || 1000; Sky.day = data.day || 0; Weather.raining = !!data.raining; this.mode = data.mode || 'survival';
+      for (const cd of data.chunks || []) world.stored.set(chunkKey(cd.cx, cd.cz), cd);
+      Sky.time = data.time ?? 1000; Sky.day = data.day || 0; Weather.raining = !!data.raining; this.mode = data.mode || 'survival';
       const pl = data.player;
       Player.reset(pl.spawn || [pl.x, pl.y, pl.z]);
       Object.assign(player, { x: pl.x, y: pl.y, z: pl.z, yaw: pl.yaw || 0, pitch: pl.pitch || 0, health: pl.health, hunger: pl.hunger, saturation: pl.saturation || 0, hotbar: pl.hotbar || 0, flying: !!pl.flying && this.mode === 'creative' });
@@ -4606,6 +5195,10 @@ const Game = {
       player.inventory.fill(null);
       if (this.mode === 'creative') { player.inventory[0] = { name: 'stone', count: 64 }; player.inventory[1] = { name: 'oak_planks', count: 64 }; player.inventory[2] = { name: 'torch', count: 64 }; player.inventory[3] = { name: 'glass', count: 64 }; player.inventory[4] = { name: 'diamond_pickaxe', count: 1 }; }
     }
+    if (data) for (const s of data.player.pending || []) {
+      const left = Inventory.add(player.inventory, s);
+      if (left) Entities.spawnItem(player.x, player.y + 0.5, player.z, { ...s, count: left });
+    }
     HUD.refreshHotbar();
     $('start').classList.add('hidden'); $('death').classList.add('hidden'); $('pause').classList.add('hidden');
     $('loading').classList.remove('hidden'); $('loadtext').textContent = 'Generating world…';
@@ -4613,9 +5206,9 @@ const Game = {
     HUD.message('Seed: ' + this.seed + (TouchControls.enabled ? ' · Drag to look, use the stick to move. Bag opens inventory.' : ' · Press E for inventory, Esc for menu'));
   },
   stop() {
-    this.running = false; this.ready = false; Input.unlock(); Screens.close();
+    this.running = false; this.ready = false; Avatar.root.visible = Avatar.hand.visible = false; Input.unlock(); Screens.close();
     $('pause').classList.add('hidden'); $('start').classList.remove('hidden'); $('btn-continue').disabled = !Save.hasSave();
-    world.reset(this.seed); Entities.clear(); Mobs.clear(); Viewport.fitPanels();
+    world.reset(this.seed); Entities.clear(); Mobs.clear(); Particles.clear(); Weather.points.visible = false; Viewport.fitPanels();
   },
   // New worlds: the noise height ignores caves/ravines, so pick a nearby column whose real
   // surface matches the sampled height and stand the player on it.
@@ -4651,6 +5244,7 @@ const Game = {
   loop(now) {
     requestAnimationFrame((t) => this.loop(t));
     if (document.hidden) { this.last = now; return; }
+    if (this.running && this.ready && !this.paused && Settings.value.fpsLimit > 0 && now - this.last < 1000 / Settings.value.fpsLimit - 0.5) return;
     this.frameMs = now - this.last;
     TouchControls.sync();
     RenderQuality.update(this.frameMs);
@@ -4679,8 +5273,7 @@ const Game = {
       }
       // Camera
       const p = player;
-      this.camera.position.set(p.x, p.y + p.eyeHeight, p.z);
-      this.camera.rotation.set(p.pitch, p.yaw, 0);
+      Avatar.update(dt);
       this.fov += (Player.fovTarget - this.fov) * Math.min(1, dt * 8);
       if (Math.abs(this.camera.fov - this.fov) > 0.05) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
       Sky.update(dt, this.camera, this.scene);
@@ -4693,7 +5286,8 @@ const Game = {
     // Menus need only a low-rate backdrop; gameplay still uses the display refresh rate.
     if ((!this.running || this.paused) && now - (this.lastRender || 0) < 1000 / 20) return;
     this.lastRender = now;
-    this.renderer.render(this.scene, this.camera);
+    AudioSystem.update(dt);
+    Graphics.render(dt);
   }
 };
 window.addEventListener('load', () => {
@@ -4717,7 +5311,7 @@ window.addEventListener('beforeunload', () => { if (Game.running && Game.ready) 
    // STUB: Throwable snowballs and eggs; chickens laying eggs.
    // STUB: Carrots/potatoes/melons/pumpkin stems as crops (items exist as food only).
    // STUB: Armour and XP.
-   // STUB: Audio — no sound hooks are wired; call sites for break/place/hurt would go in Interaction/Player.
+   // STUB: Recorded creature voices and music assets (procedural action/ambient audio is implemented).
    ========================================================================== */
 </script>
 </body>

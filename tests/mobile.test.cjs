@@ -85,6 +85,7 @@ test('mobile layout, multi-touch input, inventory, adaptive quality and desktop 
   await page.waitForFunction(y => player.yaw !== y, yaw);
   assert.ok(await page.evaluate(() => TouchControls.moveZ > 0.5));
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  await page.waitForFunction(() => TouchControls.moveZ === 0); // CDP dispatch is asynchronous.
   assert.equal(await page.evaluate(() => TouchControls.moveZ), 0);
 
   const mine = await page.locator('[data-mouse="0"]').boundingBox();
