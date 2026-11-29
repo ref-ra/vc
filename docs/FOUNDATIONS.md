@@ -1,5 +1,7 @@
 # Engine foundations after the worker increment
 
+> Historical worker-increment audit. The subsequent runtime/class/mod integration is implemented; see [the current runtime APIs](../APIs.md) and [runtime audit/plan](RUNTIME-PLAN.md). Networking, native-language ABI and asset-loader limits called out below should be read with those updates.
+
 ## Current ownership map
 
 ```

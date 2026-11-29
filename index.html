@@ -604,8 +604,8 @@ const Scheduler = {
 // Tiny event bus so systems can react to world changes without hard coupling.
 const Events = {
   map: new Map(),
-  on(name, fn) { if (!this.map.has(name)) this.map.set(name, []); this.map.get(name).push(fn); },
-  emit(name, ...args) { const l = this.map.get(name); if (l) for (const fn of l) fn(...args); }
+  on(name, fn) { if (!this.map.has(name)) this.map.set(name, []); const list=this.map.get(name);list.push(fn);return ()=>{const i=list.indexOf(fn);if(i>=0)list.splice(i,1);if(!list.length&&this.map.get(name)===list)this.map.delete(name);}; },
+  emit(name, ...args) { const l = this.map.get(name); if (l) for (const fn of [...l]) fn(...args); }
 };
 
 // Query helper
@@ -2764,6 +2764,11 @@ class WorkerManager {
     for(const slot of [...this.slots])if(slot.status==='idle')this.retire(slot);
     this.schedule();return this;
   }
+  unregister(type) {
+    if(!this.registry.has(type))return false;
+    for(const task of [...this.tasks.values()])if(task.type===type)this.cancel(task.id,'Task type unregistered');
+    this.registry.delete(type);this.version++;for(const slot of [...this.slots])if(slot.status==='idle')this.retire(slot);this.schedule();return true;
+  }
   submit(type, options={}) {
     if(this.closed)throw new Error('Worker manager is shut down');
     const spec=this.registry.get(type);if(!spec)throw new Error('Unknown task type: '+type);
@@ -3067,6 +3072,7 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
 `;
   },
   init() {
+    const custom=EngineWorkers?[...EngineWorkers.registry].filter(([id])=>VoxelRuntime.workerOwners.has(id)):[];
     EngineWorkers=new WorkerManager({bootstrap:this.bootstrap()});window.EngineWorkers=EngineWorkers;
     EngineWorkers.register('world.generate',{category:'world',handler:terrainJob,
       validate:p=>p&&typeof p.seed==='string'&&p.seed.length<=512&&Number.isInteger(p.cx)&&Number.isInteger(p.cz)&&Math.abs(p.cx)<32768&&Math.abs(p.cz)<32768,
@@ -3078,6 +3084,7 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
       validate:p=>p&&p.meta?.version===1&&Array.isArray(p.chunks)&&p.chunks.length<=1024,validateResult:r=>r&&typeof r.b64==='string'&&Number.isInteger(r.count)});
     EngineWorkers.register('storage.decode',{category:'storage',handler:async function decode(p,ctx){ensureWorkerZip();return storageDecodeJob(p,ctx);},fallback:storageDecodeJob,
       validate:p=>p&&typeof p.raw==='string'&&p.raw.length<=90*1024*1024,validateResult:r=>r&&typeof r==='object'&&Array.isArray(r.chunks)});
+    for(const [id,spec]of custom)EngineWorkers.register(id,spec);
   },
   validMesh(d) {
     if(d===null)return true;if(!d||!(d.position instanceof Float32Array)||d.position.length%3)return false;
@@ -3103,12 +3110,15 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
   generation(c,distance) {
     if(c.generationTask||c.baseReady||performance.now()<(c.generationRetry||0))return;
     const epoch=world.epoch,revision=c.revision,seed=String(world.seed),scope=this.scope();
-    const handle=this.enqueue('world.generate',{scope,key:String(c.key),forceFallback:c.generationFailures>=2,priority:distance<=2?'high':'low',distance,
-      payloadFactory:()=>({payload:{seed,cx:c.cx,cz:c.cz}})});
+    const dimension=VoxelRuntime.dimensions.terrain(),type=dimension?.terrainTask||'world.generate';
+    const handle=this.enqueue(type,{scope,key:String(c.key),forceFallback:c.generationFailures>=2,priority:distance<=2?'high':'low',distance,
+      payloadFactory:()=>({payload:{...dimension?.terrainPayload,seed,cx:c.cx,cz:c.cz}})});
     if(!handle){c.generationRetry=performance.now()+100;return;}
     c.generationTask=handle;
     handle.promise.then(data=>{
       if(world.epoch!==epoch||world.chunks.get(c.key)!==c||c.revision!==revision||c.state!==CH_EMPTY){this.staleResults++;return;}
+      const valid=EngineWorkers.registry.get('world.generate').validateResult;
+      if(!valid(data)||data.blocks.some(id=>!Blocks.byId[id])||data.biomes.some(id=>!BIOMES[id]))throw new Error('Invalid dimension terrain result');
       c.baseReady=data;c.generationFailures=0;
     }).catch(e=>{this.report(e);if(e.code!=='CANCELLED'){c.generationFailures=(c.generationFailures||0)+1;c.generationRetry=performance.now()+Math.min(2000,100*c.generationFailures);}}).finally(()=>{if(c.generationTask===handle)c.generationTask=null;});
   },
@@ -3260,7 +3270,9 @@ const ChunkManager = {
       if(!c.baseReady)break;
       const data=c.baseReady;c.baseReady=null;
       c.blocks=data.blocks;c.meta=data.meta;c.biomes=data.biomes;c.height=data.height;
-      Terrain.finishGeneration(c,data.cols);this.genHead++;this.stats.generated++;
+      if(!VoxelRuntime.dimensions.terrain()||VoxelRuntime.dimensions.terrain().decorate)Terrain.finishGeneration(c,data.cols);
+      else {c.state=CH_GENERATED;world.applyPending(c);}
+      this.genHead++;this.stats.generated++;
     }
     // 2. lighting + 3. meshing: collect candidates sorted by distance
     if (performance.now() - t0 < budgetMs) {
@@ -3311,7 +3323,7 @@ const Physics = {
   GRAVITY: 32, TERMINAL: 78, JUMP_VEL: 8.4,
   _boxes: [],
   // Collect solid block boxes overlapping the query AABB (world coordinates)
-  collectBoxes(minx, miny, minz, maxx, maxy, maxz) {
+  collectBoxes(minx, miny, minz, maxx, maxy, maxz, exclude=null) {
     const out = this._boxes; out.length = 0;
     const x0 = floor(minx), x1 = floor(maxx), y0 = Math.max(0, floor(miny)), y1 = Math.min(CHUNK_H - 1, floor(maxy)), z0 = floor(minz), z1 = floor(maxz);
     for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
@@ -3329,6 +3341,7 @@ const Physics = {
       }
     }
     if (miny < 0) out.push(x0 - 1, -2, z0 - 1, x1 + 2, 0, z1 + 2); // void floor
+    VoxelRuntime.objects.collisions([minx,miny,minz,maxx,maxy,maxz],exclude,out);
     return out;
   },
   // Sweep the entity box along one axis against the collected boxes. Returns the allowed delta.
@@ -3351,7 +3364,7 @@ const Physics = {
   // Move an entity by (dx,dy,dz) resolving collisions. Sets e.onGround, e.hitX, e.hitZ.
   move(e, dx, dy, dz) {
     const pad = 1.0;
-    const boxes = this.collectBoxes(e.x - e.w - Math.abs(dx) - pad, e.y - Math.abs(dy) - pad, e.z - e.w - Math.abs(dz) - pad, e.x + e.w + Math.abs(dx) + pad, e.y + e.h + Math.abs(dy) + pad, e.z + e.w + Math.abs(dz) + pad);
+    const boxes = this.collectBoxes(e.x - e.w - Math.abs(dx) - pad, e.y - Math.abs(dy) - pad, e.z - e.w - Math.abs(dz) - pad, e.x + e.w + Math.abs(dx) + pad, e.y + e.h + Math.abs(dy) + pad, e.z + e.w + Math.abs(dz) + pad, e);
     const wasOnGround = e.onGround;
     const sx = e.x, sy = e.y, sz = e.z;
     const ady = this.sweep(e, 1, dy, boxes); e.y += ady;
@@ -3374,14 +3387,14 @@ const Physics = {
     }
     // Sneaking: do not walk off edges
     if (e.sneaking && wasOnGround && !e.onGround) {
-      const test = this.collectBoxes(e.x - e.w, e.y - 0.6, e.z - e.w, e.x + e.w, e.y, e.z + e.w);
+      const test = this.collectBoxes(e.x - e.w, e.y - 0.6, e.z - e.w, e.x + e.w, e.y, e.z + e.w, e);
       let ground = false;
       for (let i = 0; i < test.length; i += 6) if (test[i + 4] >= e.y - 0.6 && test[i] < e.x + e.w && test[i + 3] > e.x - e.w && test[i + 2] < e.z + e.w && test[i + 5] > e.z - e.w) { ground = true; break; }
       if (!ground) { e.x = sx; e.z = sz; e.onGround = true; }
     }
   },
   // Is the entity AABB intersecting any solid block?
-  intersects(e) { const b = this.collectBoxes(e.x - e.w, e.y, e.z - e.w, e.x + e.w, e.y + e.h, e.z + e.w); for (let i = 0; i < b.length; i += 6) if (b[i] < e.x + e.w && b[i + 3] > e.x - e.w && b[i + 1] < e.y + e.h && b[i + 4] > e.y && b[i + 2] < e.z + e.w && b[i + 5] > e.z - e.w) return true; return false; },
+  intersects(e) { const b = this.collectBoxes(e.x - e.w, e.y, e.z - e.w, e.x + e.w, e.y + e.h, e.z + e.w, e); for (let i = 0; i < b.length; i += 6) if (b[i] < e.x + e.w && b[i + 3] > e.x - e.w && b[i + 1] < e.y + e.h && b[i + 4] > e.y && b[i + 2] < e.z + e.w && b[i + 5] > e.z - e.w) return true; return false; },
   // Does a block-sized box at (x,y,z) intersect the entity?
   blockIntersects(e, x, y, z) { return x < e.x + e.w && x + 1 > e.x - e.w && y < e.y + e.h && y + 1 > e.y && z < e.z + e.w && z + 1 > e.z - e.w; }
 };
@@ -4014,6 +4027,7 @@ const Graphics = {
   render(dt) {
     const renderer = Game.renderer, scene = Game.scene, camera = Game.camera, s = Settings.value;
     ChunkManager.flushEdits();
+    VoxelRuntime.render('beforeRender',dt);
     renderer.info.autoReset = false; renderer.info.reset();
     this.time += (Game.paused?0:dt); this.elapsed += dt;
     Environment.update(dt);
@@ -4040,7 +4054,7 @@ const Graphics = {
     Sky.dome.material.uniforms.uTime.value = this.time;
     Environment.capture();
     const composite=s.post || s.bloom>0 || (Environment.submerged && s.water && s.waterQuality>1);
-    if (!composite) { renderer.render(scene, camera); return; }
+    if (!composite) { renderer.render(scene, camera); VoxelRuntime.render('afterRender',dt);return; }
     const w = renderer.domElement.width, h = renderer.domElement.height;
     if (!this.postTarget) this.postTarget = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     else if (this.postTarget.width !== w || this.postTarget.height !== h) this.postTarget.setSize(w, h);
@@ -4052,6 +4066,7 @@ const Graphics = {
     this.quad.material.uniforms.uGrade.value=s.post?1:0;
     this.quad.material.uniforms.uUnderwater.value=Environment.submerged&&s.water&&s.waterQuality>1?1:0;
     renderer.render(this.postScene, this.postCamera);
+    VoxelRuntime.render('afterRender',dt);
   }
 };
 
@@ -4425,6 +4440,8 @@ const Interaction = {
     this.target = active ? this.raycast(eye[0], eye[1], eye[2], dir[0], dir[1], dir[2], this.reach(), wantsLiquid) : null;
     this.targetMob = active ? Mobs.raycast(eye, dir, Math.min(this.reach(), this.target ? this.target.dist : this.reach())) : null;
     if (this.targetMob) this.target = null;
+    this.targetRuntime=active?VoxelRuntime.objects.raycast(eye,dir,Math.min(this.reach(),this.target?.dist??this.reach(),this.targetMob?.dist??this.reach())):null;
+    if(this.targetRuntime){this.target=null;this.targetMob=null;}
     // Highlight
     if (this.target) {
       const t = this.target, def = world.getDef(t.x, t.y, t.z), boxes = blockBoxes(def, world.getMeta(t.x, t.y, t.z));
@@ -4435,7 +4452,8 @@ const Interaction = {
     } else this.highlight.visible = false;
     // Left button: attack or mine
     if (active && Input.buttons[0]) {
-      if (this.targetMob) { this.breaking = null; this.attack(this.targetMob); }
+      if(this.targetRuntime){this.breaking=null;if(this.attackCooldown<=0){VoxelRuntime.objects.interact(this.targetRuntime,'attack');this.attackCooldown=.25;}}
+      else if (this.targetMob) { this.breaking = null; this.attack(this.targetMob); }
       else if (this.target) this.mine(dt);
       else this.breaking = null;
     } else this.breaking = null;
@@ -4499,6 +4517,7 @@ const Interaction = {
 
   // Right click
   use() {
+    if(this.targetRuntime){VoxelRuntime.objects.interact(this.targetRuntime,'use');return;}
     const t = this.target, held = Player.held(), item = held ? Items.get(held.name) : null;
     if (this.targetMob) { if (item && item.name === 'shears' && this.targetMob.type === 'sheep') { if (Mobs.shear(this.targetMob)) Inventory.damageHeldTool(); } return; }
     if (t) {
@@ -5965,9 +5984,10 @@ const Save = {
     for (const s of [...Screens.craft2, ...Screens.craft9, Screens.cursor]) if (s) {
       const left = Inventory.add(inventory, s); if (left) pending.push({ ...s, count: left });
     }
+    const extension=VoxelRuntime.snapshot();
     return { version: 1, seed: Game.seed, time: Sky.time, day: Sky.day, mode: Game.mode, raining: Weather.raining,
       player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory, pending, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying },
-      chunks };
+      chunks, ...(extension?{runtime:extension}:{}) };
   },
   // Atomic authoritative snapshot: only copying here; RLE/JSON/ZIP run off-thread.
   snapshot() {
@@ -6048,12 +6068,20 @@ const Save = {
         if (t.type === 'spawner') need(MOB_TYPES[t.mob] && finite(t.cooldown, -100000, 100000), 'Invalid spawner');
       }
     }
+    if(data.runtime)VoxelRuntime.validate(data.runtime);
     return data;
   },
   apply(data) {
     try { this.validate(data); } catch (e) { HUD.message('Save rejected: ' + e.message); return false; }
-    Game.start(String(data.seed), data);
-    return true;
+    let backup;
+    try{if(Game.running)backup=this.serialize();}catch(e){HUD.message('Cannot safely replace current world: '+e.message);return false;}
+    try{Game.start(String(data.seed), data);return true;}
+    catch(e){
+      VoxelRuntime.report('engine','load',e);
+      try{if(backup)Game.start(String(backup.seed),backup);else Game.stop();}
+      catch(rollbackError){VoxelRuntime.report('engine','load:rollback',rollbackError);Game.stop();}
+      HUD.message('Extension load failed; previous disk save was not changed: '+e.message);return false;
+    }
   },
   exportFile() {
     const json = JSON.stringify(this.serialize());
@@ -6158,6 +6186,9 @@ const Game = {
 
   // Start a new (or loaded) world with the given seed
   start(seed, data) {
+    if(data)Save.validate(data);
+    VoxelRuntime.beforeStart();
+    Interaction.targetRuntime=null;
     if (Screens.isOpen()) Screens.close();
     this.seed = String(seed);
     world.reset(this.seed); Terrain.init(this.seed); Scheduler.clear(); Entities.clear(); Mobs.clear(); Particles.clear();
@@ -6185,9 +6216,11 @@ const Game = {
     $('start').classList.add('hidden'); $('death').classList.add('hidden'); $('pause').classList.add('hidden');
     $('loading').classList.remove('hidden'); $('loadtext').textContent = 'Generating world…';
     this.running = true; this.paused = false; this.ready = false; this.autosave = 0; this.tickAccum = 0; Input.reset(); RenderQuality.reset();
+    VoxelRuntime.afterStart(data);
     HUD.message('Seed: ' + this.seed + (TouchControls.enabled ? ' · Drag to look, use the stick to move. Bag opens inventory.' : ' · Press E for inventory, Esc for menu'));
   },
   stop() {
+    VoxelRuntime.stop();Interaction.targetRuntime=null;
     this.running = false; this.ready = false; Avatar.root.visible = Avatar.hand.visible = false; Input.unlock(); Screens.close();
     $('pause').classList.add('hidden'); $('start').classList.remove('hidden'); $('btn-continue').disabled = !Save.hasSave();
     world.reset(this.seed); Entities.clear(); Mobs.clear(); Particles.clear(); Weather.points.visible = false; Viewport.fitPanels();
@@ -6222,6 +6255,7 @@ const Game = {
     RandomTicks.tick();
     Weather.tick();
     Events.emit('tick');
+    VoxelRuntime.tick();
   },
   loop(now) {
     requestAnimationFrame((t) => this.loop(t));
@@ -6238,6 +6272,7 @@ const Game = {
         if (ChunkManager.isReady(player.x, player.z)) {
           this.ready = true; $('loading').classList.add('hidden');
           if (this.freshSpawn) this.settleSpawn(); else if (Physics.intersects(player)) player.y = world.getHeight(floor(player.x), floor(player.z)) + 1;
+          VoxelRuntime.run('ready',{dimension:VoxelRuntime.dimensions.active});
           Input.lock(); if (!TouchControls.enabled) HUD.message('Click to capture the mouse if it is not captured.');
         }
       } else if (!this.paused) {
@@ -6247,6 +6282,7 @@ const Game = {
         let n = 0; while (this.tickAccum >= TICK_DT && n++ < 4) { this.tickAccum -= TICK_DT; this.tick(); }
         Interaction.update(dt);
         Entities.update(dt);
+        VoxelRuntime.update(dt);
         Mobs.update(dt);
         Particles.update(dt);
         Weather.update(dt);
@@ -6272,6 +6308,369 @@ const Game = {
     Graphics.render(dt);
   }
 };
+/* Runtime extensions are trusted main-realm code, not a security sandbox. */
+const RuntimeUtil = {
+  id(value) { if(typeof value!=='string'||!/^[a-zA-Z][a-zA-Z0-9_.-]*:[a-zA-Z][a-zA-Z0-9_.-]*$/.test(value)||value.length>160)throw new Error('Expected namespaced runtime id');return value; },
+  version(v) {if(typeof v!=='string'||!/^\d+\.\d+\.\d+$/.test(v))throw new Error('Expected version x.y.z');const parts=v.split('.').map(Number);if(!parts.every(n=>Number.isSafeInteger(n)&&n<=2147483647))throw new Error('Version component out of range');return parts;},
+  satisfies(v,range='*') {
+    const a=this.version(v);if(range==='*')return true;
+    return String(range).split(/\s+/).every(part=>{const m=part.match(/^(\^|~|>=|<=|>|<|=)?(\d+\.\d+\.\d+)$/);if(!m)return false;
+      const b=this.version(m[2]),cmp=(a[0]-b[0])|| (a[1]-b[1])|| (a[2]-b[2]);
+      switch(m[1]){case '^':return cmp>=0&&(b[0]>0?a[0]===b[0]:b[1]>0?a[0]===0&&a[1]===b[1]:a[0]===0&&a[1]===0&&a[2]===b[2]);case '~':return cmp>=0&&a[0]===b[0]&&a[1]===b[1];case '>=':return cmp>=0;case '<=':return cmp<=0;case '>':return cmp>0;case '<':return cmp<0;default:return cmp===0;}
+    });
+  },
+  json(value,limit=4*1024*1024) {
+    const seen=new WeakSet();const text=JSON.stringify(value,(key,v)=>{
+      if(['__proto__','prototype','constructor'].includes(key))throw new Error('Reserved data key');
+      if(typeof v==='function'||typeof v==='symbol'||typeof v==='bigint'||typeof v==='number'&&!Number.isFinite(v))throw new Error('Expected finite JSON data');
+      if(v&&typeof v==='object'){if(seen.has(v))throw new Error('Cyclic or aliased JSON data');seen.add(v);if(!Array.isArray(v)&&Object.getPrototypeOf(v)!==Object.prototype&&Object.getPrototypeOf(v)!==null)throw new Error('Expected plain JSON object');}
+      return v;
+    });if(text===undefined||text.length>limit)throw new Error('Runtime data size limit exceeded');return JSON.parse(text);
+  },
+  inspect(value) {
+    const out=[],seen=new Set();let p=value;
+    for(let level=0;p&&level<12;level++,p=Object.getPrototypeOf(p))for(const key of Object.getOwnPropertyNames(p))if(!seen.has(key)){
+      seen.add(key);const d=Object.getOwnPropertyDescriptor(p,key);out.push({name:key,kind:d.get||d.set?'accessor':typeof d.value,writable:!!d.writable,level});
+    }return out;
+  },
+  overlap(a,b) {return a[0]<b[3]&&a[3]>b[0]&&a[1]<b[4]&&a[4]>b[1]&&a[2]<b[5]&&a[5]>b[2];},
+  bounds(b) {return Array.isArray(b)&&b.length===6&&b.every(Number.isFinite)&&b[3]>=b[0]&&b[4]>=b[1]&&b[5]>=b[2];}
+};
+class RuntimeEventBus {
+  constructor(runtime){this.runtime=runtime;this.listeners=new Map();}
+  on(name,fn,owner='engine') {
+    if(typeof name!=='string'||name.length>160||typeof fn!=='function')throw new Error('Invalid runtime listener');
+    const entry={fn,owner,active:true};if(!this.listeners.has(name))this.listeners.set(name,new Set());this.listeners.get(name).add(entry);
+    return ()=>{entry.active=false;const set=this.listeners.get(name);if(set){set.delete(entry);if(!set.size)this.listeners.delete(name);}};
+  }
+  emit(name,...args){for(const e of [...(this.listeners.get(name)||[])])if(e.active&&this.runtime.available(e.owner,true)){const result=this.runtime.call(e.owner,'event:'+name,()=>e.fn(...args));if(!result.ok)e.active=false;}}
+  removeOwner(owner){for(const [name,set]of this.listeners){for(const e of set)if(e.owner===owner)set.delete(e);if(!set.size)this.listeners.delete(name);}}
+}
+class RuntimeClassRegistry {
+  constructor(runtime){this.runtime=runtime;this.records=new Map();this.constructors=new WeakMap();this.instances=new Map();}
+  get(id){return this.records.get(id)?.ctor;}
+  record(id){const r=this.records.get(id);if(!r)throw new Error('Missing runtime class: '+id);return r;}
+  require(id,range='*'){const r=this.record(id);if(!RuntimeUtil.satisfies(r.version,range))throw new Error('Incompatible class '+id);return r.ctor;}
+  register(id,ctor,options={}) {
+    RuntimeUtil.id(id);const owner=options.owner||'engine';this.runtime.checkOwner(owner,id);
+    if(this.records.has(id)||typeof ctor!=='function'||this.constructors.has(ctor))throw new Error('Duplicate or invalid runtime class: '+id);
+    try{Reflect.construct(Object,[],ctor);}catch(_){throw new Error('Class must be constructible');}
+    let parent=Object.getPrototypeOf(ctor.prototype),base=null;
+    while(parent&&!base){base=this.constructors.get(parent.constructor)?.id||null;parent=Object.getPrototypeOf(parent);}
+    if(options.base){const b=this.record(options.base);if(!b.ctor.prototype.isPrototypeOf(ctor.prototype))throw new Error('Declared base is not inherited');base=options.base;}
+    const interfaces=[...(options.interfaces||[])],components=[...(options.components||[])];
+    if(this.records.size>=2048)throw new Error('Runtime class budget exceeded');
+    for(const dependency of [base,...interfaces,...components].filter(Boolean)){const d=this.record(dependency);this.runtime.useOwner(owner,d.owner);}
+    for(const contract of interfaces){const i=this.record(contract);if(i.kind!=='interface')throw new Error('Not an interface: '+contract);for(const method of i.methods)if(typeof ctor.prototype[method]!=='function')throw new Error('Missing interface method '+method);}
+    const version=options.version||this.runtime.mods.records.get(owner)?.version||this.runtime.version;RuntimeUtil.version(version);
+    const r={id,ctor,owner,base,interfaces,components,version,abstract:!!options.abstract||['interface','component'].includes(options.kind),kind:options.kind||'class',methods:options.methods||[],metadata:RuntimeUtil.json(options.metadata||{}),bindings:RuntimeUtil.json(options.bindings||{}),instances:new Set()};
+    this.records.set(id,r);this.constructors.set(ctor,r);this.runtime.events.emit('class:registered',this.describe(id));return ctor;
+  }
+  define(id,{extends:base='engine:RuntimeValue',initialize,methods={},properties={},statics={},components=[],...options}={}) {
+    const Parent=this.require(base);const Derived=class extends Parent{constructor(...args){super(...args);for(const [key,value]of Object.entries(properties))Object.defineProperty(this,key,{value:RuntimeUtil.json(value),writable:true,enumerable:true,configurable:true});if(initialize)initialize.apply(this,args);}};
+    for(const key of [...Object.getOwnPropertyNames(methods),...Object.keys(properties),...Object.getOwnPropertyNames(statics)])if(['constructor','prototype','__proto__'].includes(key))throw new Error('Reserved class member');
+    const descriptors=Object.create(null);
+    for(const id of components){
+      const component=this.record(id);if(component.kind!=='component')throw new Error('Not a behavior component: '+id);
+      for(const [key,d]of Object.entries(Object.getOwnPropertyDescriptors(component.ctor.prototype))){
+        if(key==='constructor')continue;
+        if(descriptors[key]&&!Object.prototype.hasOwnProperty.call(methods,key))throw new Error('Ambiguous component member '+key+'; supply an explicit method override');
+        descriptors[key]=d;
+      }
+    }
+    Object.assign(descriptors,Object.getOwnPropertyDescriptors(methods));
+    Object.defineProperties(Derived.prototype,descriptors);Object.defineProperties(Derived,Object.getOwnPropertyDescriptors(statics));return this.register(id,Derived,{...options,base,components});
+  }
+  interface(id,methods,options={}) {if(!Array.isArray(methods)||!methods.every(m=>typeof m==='string'&&!['constructor','__proto__','prototype'].includes(m)))throw new Error('Invalid interface methods');return this.register(id,class {},{...options,kind:'interface',methods,abstract:true});}
+  component(id,methods,options={}) {return this.define(id,{...options,methods,kind:'component',abstract:true});}
+  create(id,...args) {
+    const r=this.record(id);if(r.abstract)throw new Error('Cannot instantiate abstract class '+id);if(this.instances.size>=4096)throw new Error('Runtime instance limit reached');
+    let instance;try{instance=Reflect.construct(r.ctor,args);}catch(e){this.runtime.report(r.owner,'construct:'+id,e);throw e;}
+    r.instances.add(instance);this.instances.set(instance,r);this.runtime.events.emit('object:created',{classId:id,instance});return instance;
+  }
+  release(instance,dispose=false){const r=this.instances.get(instance);if(!r)return false;if(this.runtime.objects.records.has(instance))return this.runtime.objects.destroy(instance);this.instances.delete(instance);r.instances.delete(instance);if(dispose&&typeof instance.dispose==='function')this.runtime.call(r.owner,'dispose',()=>instance.dispose());return true;}
+  unregister(id,owner='engine') {
+    const r=this.record(id);if(r.owner!==owner||owner==='engine')throw new Error('Class ownership violation');
+    if(r.instances.size||[...this.records.values()].some(c=>c.base===id||c.interfaces.includes(id)||c.components.includes(id)))throw new Error('Class has live instances or dependents: '+id);
+    this.records.delete(id);this.constructors.delete(r.ctor);this.runtime.events.emit('class:unregistered',{id,owner});
+  }
+  isA(value,id) {
+    const base=this.record(id);const r=typeof value==='string'?this.record(value):this.instances.get(value)||this.constructors.get(value?.constructor);
+    if(!['interface','component'].includes(base.kind))return typeof value==='string'?(r.ctor===base.ctor||base.ctor.prototype.isPrototypeOf(r.ctor.prototype)):value instanceof base.ctor;
+    const pending=r?[r]:[],seen=new Set();while(pending.length){const p=pending.pop();if(seen.has(p.id))continue;seen.add(p.id);if(p.id===id)return true;for(const dependency of [p.base,...p.interfaces,...p.components])if(dependency)pending.push(this.record(dependency));}return false;
+  }
+  describe(id){const r=this.record(id);return {id,owner:r.owner,base:r.base,interfaces:r.interfaces.slice(),components:r.components.slice(),version:r.version,kind:r.kind,abstract:r.abstract,metadata:RuntimeUtil.json(r.metadata),members:RuntimeUtil.inspect(r.ctor.prototype),instances:r.instances.size};}
+  list(filter={}){return [...this.records.values()].filter(r=>(!filter.owner||r.owner===filter.owner)&&(!filter.kind||r.kind===filter.kind)&&(!filter.extends||this.isA(r.id,filter.extends))).map(r=>this.describe(r.id));}
+}
+class RuntimeValue {
+  on(name,fn){if(typeof name!=='string'||typeof fn!=='function')throw new Error('Invalid object event');if(!this._runtimeListeners)this._runtimeListeners=new Map();let set=this._runtimeListeners.get(name);if(!set)this._runtimeListeners.set(name,set=new Set());set.add(fn);return ()=>set.delete(fn);}
+  emit(name,...args){const owner=VoxelRuntime.classes.instances.get(this)?.owner||'engine';for(const fn of [...(this._runtimeListeners?.get(name)||[])])if(!VoxelRuntime.call(owner,'object-event:'+name,()=>fn(...args)).ok)this._runtimeListeners.get(name).delete(fn);}
+  dispose(){this._runtimeListeners?.clear();}
+}
+class RuntimeEntity extends RuntimeValue {
+  constructor(data={}){
+    super();Object.assign(this,{x:0,y:80,z:0,w:.3,h:1,vx:0,vy:0,vz:0,onGround:false,stepHeight:0,solid:false,persistent:true,mesh:null,ownMesh:true});
+    for(const key of ['x','y','z','w','h','vx','vy','vz','solid','persistent'])if(data[key]!==undefined)this[key]=data[key];
+  }
+  bounds(){return [this.x-this.w,this.y,this.z-this.w,this.x+this.w,this.y+this.h,this.z+this.w];}
+  onSpawn(){} update(){} tick(){} animate(){} interact(){} onDestroy(){}
+  serialize(){return {x:this.x,y:this.y,z:this.z};}
+  restore(data){for(const key of ['x','y','z'])if(data?.[key]!==undefined)this[key]=data[key];}
+}
+class RuntimeDimension extends RuntimeValue {
+  constructor(options={}){super();this.options=options;this.seed=String(options.seed||'runtime-dimension');this.spawn=options.spawn||[.5,80,.5];this.terrainTask=options.terrainTask||'world.generate';this.terrainPayload=options.terrainPayload||{};this.decorate=false;}
+  onEnter(){} onLeave(){} update(){} tick(){} serialize(){return {};}restore(){}
+}
+class RuntimeObjects {
+  constructor(runtime){this.runtime=runtime;this.records=new Map();this.serial=0;}
+  spawn(id,data={},savedId=null){const r=this.runtime.classes.record(id);this.runtime.need(r.owner,'entities');const instance=this.runtime.classes.create(id,data);try{return this.attach(instance,savedId);}catch(e){this.runtime.classes.release(instance,true);throw e;}}
+  attach(instance,savedId=null){
+    const type=this.runtime.classes.instances.get(instance);if(!type||!this.runtime.classes.isA(instance,'engine:RuntimeEntity'))throw new Error('Expected a registered RuntimeEntity subclass');
+    if(this.records.size>=256)throw new Error('Custom entity budget reached');if(this.records.has(instance))return instance;
+    if(instance.solid)this.runtime.need(type.owner,'physics');
+    this.validateGeometry(instance);
+    let id=savedId;while(!id){const candidate=type.owner+':object.'+(++this.serial);if(![...this.records.values()].some(e=>e.id===candidate))id=candidate;}
+    const entry={id,instance,type,owner:type.owner};
+    if([...this.records.values()].some(e=>e.id===entry.id))throw new Error('Duplicate object id');
+    this.records.set(instance,entry);Object.defineProperty(instance,'runtimeId',{value:entry.id,configurable:true});
+    if(instance.mesh){this.runtime.need(entry.owner,'render');Game.scene.add(instance.mesh);}
+    try{instance.onSpawn(this.runtime);this.sync(instance);}catch(e){this.destroy(instance);throw e;}
+    this.runtime.events.emit('entity:spawned',entry);return instance;
+  }
+  validateGeometry(o){if(!o||![o.x,o.y,o.z,o.w,o.h].every(Number.isFinite)||Math.abs(o.x)>524000||Math.abs(o.z)>524000||Math.abs(o.y)>1000000||o.w<0||o.w>16||o.h<0||o.h>128)throw new Error('Entity geometry exceeds supported bounds');}
+  sync(o){
+    this.validateGeometry(o);
+    if(o.mesh){if(!o.mesh.isObject3D)throw new Error('Entity mesh must be a Three Object3D');o.mesh.position.set(o.x,o.y,o.z);}
+  }
+  invoke(entry,method,...args){
+    if(!this.records.has(entry.instance)||!this.runtime.available(entry.owner))return {ok:true};
+    const result=this.runtime.call(entry.owner,'entity:'+method,()=>{const fn=entry.instance[method];if(typeof fn==='function')return fn.apply(entry.instance,args);});
+    if(!result.ok)this.destroy(entry.instance);return result;
+  }
+  update(dt){
+    for(const e of [...this.records.values()]){
+      if(!this.records.has(e.instance)||!this.runtime.available(e.owner))continue;
+      if(!this.invoke(e,'update',dt).ok||!this.invoke(e,'animate',dt).ok||!this.records.has(e.instance))continue;
+      if(!this.runtime.call(e.owner,'entity:sync',()=>this.sync(e.instance)).ok)this.destroy(e.instance);
+    }
+  }
+  tick(){for(const e of [...this.records.values()])if(this.records.has(e.instance))this.invoke(e,'tick',TICK_DT);}
+  destroy(o){
+    const e=this.records.get(o);if(!e)return false;this.records.delete(o);
+    this.runtime.call(e.owner,'entity:destroy',()=>o.onDestroy());
+    if(o.mesh)this.runtime.call(e.owner,'entity:mesh-dispose',()=>{if(o.ownMesh){const skeletons=new Set();o.mesh.traverse(node=>{if(node.skeleton)skeletons.add(node.skeleton);});Resources.disposeTree(o.mesh);for(const skeleton of skeletons)skeleton.dispose();}else o.mesh.parent?.remove(o.mesh);});
+    this.runtime.call(e.owner,'entity:dispose',()=>o.dispose());
+    this.runtime.classes.instances.delete(o);e.type.instances.delete(o);
+    this.runtime.events.emit('entity:destroyed',{id:e.id,classId:e.type.id});return true;
+  }
+  clear(owner=null){for(const e of [...this.records.values()])if(!owner||e.owner===owner)this.destroy(e.instance);}
+  collisions(query,exclude,out){for(const e of [...this.records.values()])if(e.instance!==exclude&&e.instance.solid){const result=this.invoke(e,'bounds');const b=result.value;if(result.ok&&RuntimeUtil.bounds(b)&&RuntimeUtil.overlap(query,b))out.push(...b);}}
+  raycast(eye,direction,reach){let result=null;for(const e of [...this.records.values()]){const r=this.invoke(e,'bounds');if(!r.ok||!RuntimeUtil.bounds(r.value))continue;const hit=rayBox(...eye,...direction,...r.value);if(hit&&hit[0]>=0&&hit[0]<reach){reach=hit[0];result={instance:e.instance,dist:hit[0],face:hit[1]};}}return result;}
+  interact(hit,action){const e=hit&&this.records.get(hit.instance);if(e)this.invoke(e,'interact',{action,player,runtime:this.runtime,hit});}
+  snapshot(){return [...this.records.values()].filter(e=>e.instance.persistent).map(e=>{const r=this.runtime.call(e.owner,'entity:serialize',()=>e.instance.serialize());if(!r.ok)throw new Error('Custom entity serialization failed');return {id:e.id,classId:e.type.id,data:RuntimeUtil.json(r.value)};});}
+  restore(records){for(const r of records||[]){const o=this.spawn(r.classId,r.data,r.id),e=this.records.get(o);if(!this.invoke(e,'restore',r.data).ok)throw new Error('Custom entity restore failed');this.sync(o);}}
+}
+class RuntimeModManager {
+  constructor(runtime){this.runtime=runtime;this.records=new Map();}
+  async load(manifest,activate,{trusted=false,grants=[]}={}) {
+    const m=RuntimeUtil.json(manifest,65536),id=m.id;
+    if(!trusted)throw new Error('Same-realm mods require explicit host trust; use data bindings for isolated guests');
+    if(typeof id!=='string'||!/^[a-z][a-z0-9_.-]{0,63}$/.test(id)||id==='engine'||this.records.has(id)||typeof activate!=='function')throw new Error('Invalid or duplicate mod id');
+    if(this.records.size>=64)throw new Error('Mod budget exceeded');
+    RuntimeUtil.version(m.version);if(!RuntimeUtil.satisfies(this.runtime.version,m.engine||'^1.0.0'))throw new Error('Incompatible runtime version');
+    if(!Array.isArray(m.permissions||[])||(m.permissions||[]).some(p=>!this.runtime.capabilities.includes(p)||!grants.includes(p)))throw new Error('Unapproved mod capabilities');
+    for(const [dep,range]of Object.entries({...m.optionalDependencies,...m.dependencies})){const d=this.records.get(dep);if(!d&&!m.dependencies?.[dep])continue;if(!d||d.status!=='active'||!RuntimeUtil.satisfies(d.version,range))throw new Error('Missing/incompatible dependency '+dep);}
+    const entry={...m,id,permissions:new Set(m.permissions||[]),status:'loading',cleanup:[],faults:0};this.records.set(id,entry);
+    const ctx=this.runtime.context(entry);entry.context=ctx;
+    let timer;
+    try{const cleanup=await Promise.race([Promise.resolve().then(()=>activate(ctx)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Mod activation timed out')),10000);})]);
+      if(typeof cleanup==='function')entry.cleanup.push(cleanup);entry.status='active';this.runtime.events.emit('mod:loaded',{id,version:m.version});return ctx;
+    }catch(e){this.runtime.report(id,'activation',e);await this.unload(id,{cascade:true,discardState:true,rollback:true});throw e;}
+    finally{clearTimeout(timer);}
+  }
+  dependents(id){return [...this.records.values()].filter(m=>m.id!==id&&(m.dependencies?.[id]||m.optionalDependencies?.[id])).map(m=>m.id);}
+  preflightUnload(id,{cascade,discardState},seen=new Set()){
+    if(seen.has(id))return;seen.add(id);const m=this.records.get(id);if(!m)return;
+    if(m.status==='unloading')throw new Error('Mod unload already in progress');
+    const dependents=this.dependents(id);if(dependents.length&&!cascade)throw new Error('Mod has dependents: '+dependents.join(','));
+    this.runtime.dimensions.canRemove(id,discardState);
+    // Engine-owned subclasses are host pins, not unloadable dependencies.
+    for(const c of this.runtime.classes.records.values())if(c.owner==='engine'&&[c.base,...c.interfaces,...c.components].some(ref=>ref&&this.runtime.classes.record(ref).owner===id))throw new Error('Engine-owned class depends on mod '+id);
+    for(const dep of dependents)this.preflightUnload(dep,{cascade:true,discardState},seen);
+  }
+  async unload(id,{cascade=false,discardState=false,rollback=false}={}) {
+    const m=this.records.get(id);if(!m)return false;
+    this.preflightUnload(id,{cascade,discardState});const dependents=this.dependents(id);
+    m.status='unloading';
+    for(const dep of dependents)await this.unload(dep,{cascade:true,discardState,rollback});
+    this.runtime.bindings.closeOwner(id);this.runtime.objects.clear(id);this.runtime.dimensions.removeOwner(id);
+    for(const instance of [...this.runtime.classes.instances.keys()])if(this.runtime.classes.instances.get(instance)?.owner===id)this.runtime.classes.release(instance,true);
+    for(const dispose of m.cleanup.splice(0).reverse())await this.runtime.cleanup(id,dispose);
+    this.runtime.events.removeOwner(id);this.runtime.removeHooks(id);this.runtime.systemsRemoveOwner(id);
+    for(const r of [...this.runtime.classes.records.values()].reverse())if(r.owner===id)this.runtime.classes.unregister(r.id,id);
+    m.status='unloaded';this.records.delete(id);this.runtime.events.emit('mod:unloaded',{id,rollback});return true;
+  }
+}
+
+class RuntimeDimensions {
+  constructor(runtime){this.runtime=runtime;this.records=new Map();this.active='engine:overworld';this.switching=false;this.reset();}
+  reset(){for(const e of this.records.values())if(e.instance)this.runtime.classes.release(e.instance,true);this.records.clear();this.records.set('engine:overworld',{id:'engine:overworld',owner:'engine',classId:null,instance:null,options:{},save:null,objects:[],state:{}});this.active='engine:overworld';}
+  create(id,classId,options={},owner='engine'){
+    RuntimeUtil.id(id);this.runtime.checkOwner(owner,id);if(this.records.has(id)||this.records.size>=8)throw new Error('Duplicate dimension or eight-dimension budget exceeded');
+    const type=this.runtime.classes.record(classId);this.runtime.useOwner(owner,type.owner);if(!this.runtime.classes.isA(classId,'engine:RuntimeDimension'))throw new Error('Not a dimension class');
+    const instance=this.runtime.classes.create(classId,RuntimeUtil.json(options));
+    try{if(!Array.isArray(instance.spawn)||instance.spawn.length!==3||!instance.spawn.every(Number.isFinite)||!EngineWorkers.registry.has(instance.terrainTask))throw new Error('Invalid dimension spawn or terrain task');
+      const taskOwner=this.runtime.workerOwners.get(instance.terrainTask)||'engine';this.runtime.useOwner(owner,taskOwner);
+      const entry={id,classId,owner,instance,options:RuntimeUtil.json(options),save:null,objects:[],state:{}};this.records.set(id,entry);this.runtime.events.emit('dimension:created',{id,classId});return instance;
+    }catch(e){this.runtime.classes.release(instance,true);throw e;}
+  }
+  current(){return this.records.get(this.active);}
+  invoke(method,...args){const e=this.current();if((e?.failed||!this.runtime.available(e?.owner))&&['update','tick'].includes(method))return {ok:true};if(e?.instance&&typeof e.instance[method]==='function'){const r=this.runtime.call(e.owner,'dimension:'+method,()=>e.instance[method](...args));if(!r.ok&&['update','tick'].includes(method))e.failed=true;return r;}return {ok:true};}
+  terrain(){return this.current()?.instance;}
+  capture(){const e=this.current();if(!e)return;const save=Save.serialize();delete save.runtime;e.save=save;e.objects=this.runtime.objects.snapshot();const r=this.invoke('serialize');if(!r.ok)throw new Error('Dimension serialization failed');e.state=RuntimeUtil.json(r.value||{});}
+  transition(id,position=null){
+    if(this.switching||!Game.running)throw new Error('Dimension transition requires a running world');const target=this.records.get(id);if(!target)throw new Error('Unknown dimension '+id);
+    if(id===this.active&&!position)return;
+    const spawn=position||(target.save?[target.save.player.x,target.save.player.y,target.save.player.z]:target.instance?.spawn)||player.spawn;if(!Array.isArray(spawn)||spawn.length!==3||!spawn.every(v=>Number.isFinite(v)&&Math.abs(v)<524000))throw new Error('Invalid destination');
+    if(id===this.active){[player.x,player.y,player.z]=spawn;return;}
+    // Capture before mutation; generation/mesh/save jobs are invalidated by world.reset.
+    this.capturing=true;try{this.capture();}finally{this.capturing=false;}
+    const previous=this.active,source=this.current(),sourceSave=source.save;
+    let data=target.save?RuntimeUtil.json(target.save,32*1024*1024):RuntimeUtil.json(sourceSave,32*1024*1024);
+    if(!target.save){data.seed=target.instance?.seed||sourceSave.seed;data.chunks=[];data.time=1000;data.day=0;data.raining=false;}
+    data.player={...sourceSave.player};data.mode=sourceSave.mode;
+    [data.player.x,data.player.y,data.player.z]=spawn;data.player.spawn=spawn.slice();Save.validate(data);
+    this.invoke('onLeave',id);this.switching=true;this.active=id;
+    try{Game.start(String(data.seed),data);this.runtime.objects.restore(target.objects);if(!this.invoke('restore',target.state).ok||!this.invoke('onEnter',previous).ok)throw new Error('Dimension activation failed');}
+    catch(e){this.runtime.report(target.owner,'transition',e);this.active=previous;Game.start(String(sourceSave.seed),sourceSave);this.runtime.objects.restore(source.objects);throw e;}
+    finally{this.switching=false;}
+    this.runtime.events.emit('dimension:entered',{id,previous});
+  }
+  canRemove(owner,discard){const owned=[...this.records.values()].filter(e=>e.owner===owner);if(owned.some(e=>e.id===this.active))throw new Error('Leave active mod dimension before unloading');if(!discard&&owned.some(e=>e.save))throw new Error('Inactive dimension has saved edits; export and explicitly discardState before unloading');}
+  removeOwner(owner){for(const [id,e]of this.records)if(e.owner===owner){this.runtime.classes.release(e.instance,true);this.records.delete(id);}}
+  snapshot(){return [...this.records.values()].map(e=>{const active=e.id===this.active;const result=active?this.invoke('serialize'):{ok:true,value:e.state};if(!result.ok)throw new Error('Dimension state failed');return {id:e.id,owner:e.owner,classId:e.classId,options:e.options,state:RuntimeUtil.json(result.value||{}),save:active?null:e.save,objects:active?[]:e.objects};});}
+}
+class RuntimeBindings {
+  constructor(runtime){this.runtime=runtime;this.sessions=new Set();}
+  open(owner){this.runtime.need(owner,'bindings');const runtime=this.runtime,handles=new Map();let serial=0,closed=false;
+    const valid=()=>{if(closed)throw new Error('Binding session closed');runtime.need(owner,'bindings');};
+    const object=h=>{const o=handles.get(h);if(!o||!runtime.classes.instances.has(o))throw new Error('Invalid or expired object handle');return o;};
+    const api={request(message){valid();const m=RuntimeUtil.json(message,65536);switch(m.op){
+      case 'discover':return runtime.classes.list().map(({members,...r})=>r);
+      case 'create':{runtime.need(owner,'classes');const type=runtime.classes.record(m.classId);runtime.useOwner(owner,type.owner);if(type.owner!==owner||!type.bindings.create)throw new Error('Class does not expose owned binding construction; create a local adapter subclass');if(handles.size>=256)throw new Error('Binding handle budget exceeded');const o=runtime.classes.create(m.classId,...(m.args||[]));const h=++serial;handles.set(h,o);return h;}
+      case 'call':{const o=object(m.handle),type=runtime.classes.instances.get(o);if(!(type.bindings.methods||[]).includes(m.method)||typeof o[m.method]!=='function')throw new Error('Method not exported');return RuntimeUtil.json(o[m.method](...(m.args||[])));}
+      case 'release':{const o=object(m.handle);runtime.classes.release(o,true);handles.delete(m.handle);return true;}
+      case 'emit':{runtime.need(owner,'events');runtime.events.emit(RuntimeUtil.id(owner+':'+m.event),RuntimeUtil.json(m.data));return true;}
+      default:throw new Error('Unknown binding operation');}},
+      close(){if(closed)return;closed=true;for(const o of handles.values())runtime.classes.release(o,true);handles.clear();runtime.bindings.sessions.delete(session);}
+    };const session={owner,api};this.sessions.add(session);return Object.freeze(api);
+  }
+  closeOwner(owner){for(const s of [...this.sessions])if(s.owner===owner)s.api.close();}
+  connect(owner,port){if(!port||typeof port.postMessage!=='function'||typeof port.addEventListener!=='function')throw new Error('Expected MessagePort');const api=this.open(owner);
+    const listener=e=>{const request=e.data;let reply;try{reply={id:request?.id,ok:true,value:api.request(request?.message)};}catch(error){reply={id:request?.id,ok:false,error:String(error.message).slice(0,256)};}port.postMessage(reply);};port.addEventListener('message',listener);port.start?.();return ()=>{port.removeEventListener('message',listener);api.close();port.close?.();};
+  }
+}
+class RuntimeHost {
+  constructor(){
+    this.version='1.0.0';this.capabilities=Object.freeze(['classes','systems','events','entities','physics','render','dimensions','workers','resources','audio','input','ui','network','bindings','patch']);
+    this.diagnostics=[];this.systemRecords=new Map();this.workerOwners=new Map();this.hooks=new Map();this.patches=new Map();this.resources=new Map();this.events=new RuntimeEventBus(this);this.classes=new RuntimeClassRegistry(this);this.mods=new RuntimeModManager(this);this.objects=new RuntimeObjects(this);this.bindings=new RuntimeBindings(this);this.dimensions=new RuntimeDimensions(this);
+    this.systems=new Proxy(Object.create(null),{get:(_,id)=>this.systemRecords.get(id)?.get(),ownKeys:()=>[...this.systemRecords.keys()],getOwnPropertyDescriptor:(_,id)=>this.systemRecords.has(id)?{enumerable:true,configurable:true}:undefined,set:()=>false});
+  }
+  available(owner,loading=false){return owner==='engine'||(loading?['active','loading']:['active']).includes(this.mods.records.get(owner)?.status);}
+  report(owner,phase,error){const entry={owner,phase,message:String(error?.message||error).slice(0,512),time:Date.now()};this.diagnostics.push(entry);if(this.diagnostics.length>100)this.diagnostics.shift();const mod=this.mods.records.get(owner);if(mod)mod.faults++;console.warn('[VoxelRuntime]',owner,phase,entry.message);}
+  call(owner,phase,fn){try{const value=fn();if(value&&typeof value.then==='function'){Promise.resolve(value).catch(e=>this.report(owner,phase,e));throw new Error('Synchronous runtime hook returned a Promise');}return {ok:true,value};}catch(e){this.report(owner,phase,e);return {ok:false,error:e};}}
+  async cleanup(owner,fn){let timer;try{await Promise.race([Promise.resolve().then(fn),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Cleanup timed out')),2000);})]);}catch(e){this.report(owner,'cleanup',e);}finally{clearTimeout(timer);}}
+  need(owner,permission){if(owner==='engine')return;const m=this.mods.records.get(owner);if(!m||!['loading','active'].includes(m.status))throw new Error('Mod context revoked');if(permission&&!m.permissions.has(permission))throw new Error('Capability denied: '+permission);}
+  checkOwner(owner,id){this.need(owner);if(owner!=='engine'&&!id.startsWith(owner+':'))throw new Error('Registration namespace must match owner');}
+  useOwner(owner,dependency){if(owner==='engine'||owner===dependency||dependency==='engine')return;const m=this.mods.records.get(owner);if(!m||!(m.dependencies?.[dependency]||m.optionalDependencies?.[dependency]))throw new Error('Declare dependency on '+dependency);const d=this.mods.records.get(dependency);if(!d||d.status!=='active')throw new Error('Dependency not active');}
+  registerSystem(id,value,options={}){const owner=options.owner||'engine';RuntimeUtil.id(id);this.checkOwner(owner,id);if(this.systemRecords.has(id)||this.systemRecords.size>=1024)throw new Error('System already registered or budget exceeded');if(options.save&&typeof options.save!=='function'||options.load&&typeof options.load!=='function')throw new Error('Invalid persistence callbacks');const version=options.version||this.mods.records.get(owner)?.version||this.version;RuntimeUtil.version(version);
+    const entry={id,owner,version,get:options.get||(()=>value),metadata:RuntimeUtil.json(options.metadata||{}),save:options.save,load:options.load};this.systemRecords.set(id,entry);this.events.emit('system:registered',{id,owner,version});return ()=>{if(this.systemRecords.get(id)!==entry)return false;this.unregisterSystem(id,owner);return true;};}
+  unregisterSystem(id,owner='engine'){const e=this.systemRecords.get(id);if(!e||e.owner!==owner||owner==='engine')throw new Error('System ownership violation');this.systemRecords.delete(id);this.events.emit('system:unregistered',{id,owner});}
+  systemsRemoveOwner(owner){for(const e of [...this.systemRecords.values()])if(e.owner===owner)this.unregisterSystem(e.id,owner);}
+  discover(){return {version:this.version,systems:[...this.systemRecords.values()].map(({id,owner,version,metadata})=>({id,owner,version,metadata})),classes:this.classes.list(),mods:[...this.mods.records.values()].map(m=>({id:m.id,version:m.version,status:m.status,permissions:[...m.permissions],faults:m.faults})),dimensions:[...this.dimensions.records.values()].map(e=>({id:e.id,classId:e.classId,active:e.id===this.dimensions.active})),hooks:[...this.hooks.keys()],resources:[...this.resources.keys()],objects:[...this.objects.records.values()].map(e=>({id:e.id,classId:e.type.id,owner:e.owner}))};}
+  inspect(id){
+    if(this.classes.records.has(id))return this.classes.describe(id);
+    const system=this.systemRecords.get(id);if(system)return {id,kind:'system',owner:system.owner,metadata:RuntimeUtil.json(system.metadata),members:RuntimeUtil.inspect(system.get())};
+    const resource=this.resources.get(id);if(resource)return {id,kind:'resource',owner:resource.owner,members:RuntimeUtil.inspect(resource.value)};
+    const object=[...this.objects.records.values()].find(e=>e.id===id);if(object)return {id,kind:'object',owner:object.owner,classId:object.type.id,members:RuntimeUtil.inspect(object.instance)};
+    const dimension=this.dimensions.records.get(id);if(dimension)return {id,kind:'dimension',owner:dimension.owner,classId:dimension.classId,active:this.dimensions.active===id,members:RuntimeUtil.inspect(dimension.instance)};
+    throw new Error('Unknown runtime entry');
+  }
+  onHook(owner,phase,fn,{priority=0}={}){this.need(owner);if(!['update','tick','beforeRender','afterRender','input','start','stop','ready'].includes(phase)||typeof fn!=='function'||!Number.isFinite(priority))throw new Error('Unsupported hook');const permission=phase.includes('Render')?'render':phase==='input'?'input':'systems';this.need(owner,permission);const e={owner,fn,priority,active:true};if(!this.hooks.has(phase))this.hooks.set(phase,new Set());this.hooks.get(phase).add(e);return ()=>{e.active=false;this.hooks.get(phase)?.delete(e);};}
+  run(phase,...args){const list=[...(this.hooks.get(phase)||[])].sort((a,b)=>a.priority-b.priority);for(const e of list)if(e.active&&this.available(e.owner)&&!this.call(e.owner,phase,()=>e.fn(...args)).ok)e.active=false;}
+  removeHooks(owner){for(const list of this.hooks.values())for(const e of list)if(e.owner===owner)list.delete(e);}
+  render(phase,dt){
+    const hooks=this.hooks.get(phase);if(!hooks?.size)return;
+    const r=Game.renderer,scene=Game.scene,camera=Game.camera;
+    for(const e of [...hooks].sort((a,b)=>a.priority-b.priority)){
+      if(!e.active||!this.available(e.owner))continue;
+      const target=r.getRenderTarget(),viewport=r.getViewport(new THREE.Vector4()),scissor=r.getScissor(new THREE.Vector4()),test=r.getScissorTest(),clear=r.autoClear,color=r.getClearColor(new THREE.Color()).clone(),alpha=r.getClearAlpha(),override=scene.overrideMaterial,fog=scene.fog;
+      try{if(!this.call(e.owner,phase,()=>e.fn({dt,renderer:r,scene,camera,runtime:this})).ok)e.active=false;}
+      finally{r.setRenderTarget(target);r.setViewport(viewport);r.setScissor(scissor);r.setScissorTest(test);r.autoClear=clear;r.setClearColor(color,alpha);scene.overrideMaterial=override;scene.fog=fog;}
+    }
+  }
+  registerTransport(owner,id,transport,track){
+    this.need(owner,'network');
+    if(!transport||!['send','subscribe','close'].every(key=>typeof transport[key]==='function'))throw new Error('Transport needs send, subscribe and close');
+    const generation=this.mods.records.get(owner);
+    const api=Object.freeze({send:data=>{if(this.mods.records.get(owner)!==generation)throw new Error('Transport owner context revoked');this.need(owner,'network');if(transport.bufferedAmount>262144)throw new Error('Transport backpressure limit');return transport.send(RuntimeUtil.json(data,65536));}});
+    const remove=this.registerSystem(id,api,{owner,metadata:{kind:'data-transport'}});let unsubscribe;
+    try{unsubscribe=transport.subscribe(data=>{if(this.mods.records.get(owner)!==generation||!this.available(owner,true))return;const result=this.call(owner,'network:receive',()=>RuntimeUtil.json(data,65536));if(result.ok)this.events.emit(owner+':network.message',{transport:id,data:result.value});});if(typeof unsubscribe!=='function')throw new Error('Transport subscribe must return cleanup');}
+    catch(error){remove();transport.close();throw error;}
+    track(()=>{try{unsubscribe();}finally{try{transport.close();}finally{if(this.systemRecords.has(id))remove();}}});return api;
+  }
+  patch(owner,systemId,method,wrap){this.need(owner,'patch');const record=this.systemRecords.get(systemId);if(!record)throw new Error('Unknown system');this.useOwner(owner,record.owner);const target=record.get(),d=Object.getOwnPropertyDescriptor(target,method),key=systemId+'.'+method;
+    if(!d||typeof d.value!=='function'||!d.writable||typeof wrap!=='function'||this.patches.has(key))throw new Error('Method not patchable or already patched');const original=d.value,host=this,generation=this.mods.records.get(owner);
+    const replacement=function(...args){if(host.mods.records.get(owner)!==generation||!host.available(owner))return original.apply(this,args);let called=false,value,nativeError;const next=(...a)=>{if(called)throw new Error('next may only be called once');called=true;try{return value=original.apply(this,a);}catch(error){nativeError=error;throw error;}};const result=host.call(owner,'patch:'+key,()=>wrap.call(this,next,...args));if(!result.ok){remove();if(nativeError)throw nativeError;}return result.ok?result.value:called?value:original.apply(this,args);};
+    target[method]=replacement;const patchRecord={owner,remove:null};const remove=()=>{if(this.patches.get(key)!==patchRecord)return;if(target[method]===replacement)target[method]=original;this.patches.delete(key);};patchRecord.remove=remove;this.patches.set(key,patchRecord);return remove;
+  }
+  beforeStart(){this.objects.clear();if(!this.dimensions.switching)this.dimensions.reset();}
+  afterStart(data){if(!this.dimensions.switching&&data?.runtime)this.restore(data.runtime);this.run('start',{seed:Game.seed,dimension:this.dimensions.active});this.events.emit('runtime:start',{seed:Game.seed});}
+  stop(){this.objects.clear();this.dimensions.reset();this.run('stop');this.events.emit('runtime:stop');}
+  update(dt){this.objects.update(dt);this.dimensions.invoke('update',dt);this.run('update',dt);this.run('input',{keys:Input.keys,buttons:Input.buttons,player});}
+  tick(){this.objects.tick();this.dimensions.invoke('tick');this.run('tick',TICK_DT);}
+  snapshot(){if(this.dimensions.capturing)return undefined;if(!this.mods.records.size&&this.dimensions.records.size===1&&!this.objects.records.size&&![...this.systemRecords.values()].some(e=>e.save))return undefined;
+    const systems=[];for(const e of this.systemRecords.values())if(e.save){const r=this.call(e.owner,'system:save',()=>e.save(e.get()));if(!r.ok)throw new Error('System save failed: '+e.id);systems.push({id:e.id,version:e.version,data:RuntimeUtil.json(r.value)});}
+    return RuntimeUtil.json({version:1,mods:[...this.mods.records.values()].filter(m=>m.status==='active').map(m=>({id:m.id,version:m.version})),active:this.dimensions.active,dimensions:this.dimensions.snapshot(),objects:this.objects.snapshot(),systems},16*1024*1024);
+  }
+  validate(data){const x=RuntimeUtil.json(data,16*1024*1024);if(x.version!==1||!Array.isArray(x.mods)||!Array.isArray(x.dimensions)||x.dimensions.length>8||!Array.isArray(x.objects)||!Array.isArray(x.systems))throw new Error('Invalid runtime save');
+    const owners=new Set(['engine']);if(x.mods.length>64)throw new Error('Invalid saved mod budget');
+    for(const m of x.mods){const installed=this.mods.records.get(m.id);if(owners.has(m.id)||!installed||installed.status!=='active'||installed.version!==m.version)throw new Error('Load exact saved mod version first: '+m.id+' '+m.version);owners.add(m.id);}
+    const checkObjects=list=>{if(!Array.isArray(list)||list.length>256)throw new Error('Invalid saved entities');const ids=new Set();for(const o of list){RuntimeUtil.id(o.id);if(ids.has(o.id))throw new Error('Duplicate saved object');ids.add(o.id);const c=this.classes.record(o.classId);if(c.abstract||!owners.has(c.owner)||!this.classes.isA(o.classId,'engine:RuntimeEntity')||!o.id.startsWith(c.owner+':'))throw new Error('Invalid entity class/owner');this.need(c.owner,'entities');}};checkObjects(x.objects);
+    const ids=new Set();for(const d of x.dimensions){RuntimeUtil.id(d.id);if(ids.has(d.id))throw new Error('Duplicate dimension');ids.add(d.id);if(d.id==='engine:overworld'){if(d.owner!=='engine'||d.classId!==null)throw new Error('Invalid base dimension');}else{const c=this.classes.record(d.classId);if(!owners.has(d.owner)||!owners.has(c.owner)||!d.id.startsWith(d.owner+':')||c.abstract||d.owner==='engine'&&c.owner!=='engine')throw new Error('Invalid dimension ownership/class');this.checkOwner(d.owner,d.id);this.need(d.owner,'dimensions');this.useOwner(d.owner,c.owner);if(!this.classes.isA(d.classId,'engine:RuntimeDimension'))throw new Error('Invalid dimension class');}if(d.save){if(d.save.runtime)throw new Error('Nested runtime saves not allowed');Save.validate(d.save);}checkObjects(d.objects);}
+    if(!ids.has('engine:overworld')||!ids.has(x.active))throw new Error('Missing active/base dimension');
+    const systemIds=new Set();if(x.systems.length>1024)throw new Error('Saved system budget exceeded');for(const s of x.systems){const e=this.systemRecords.get(s.id);if(systemIds.has(s.id)||!e?.load||!owners.has(e.owner)||e.version!==s.version)throw new Error('Missing/incompatible persistent system '+s.id);systemIds.add(s.id);}return x;
+  }
+  restore(data){const x=this.validate(data);for(const d of x.dimensions){if(d.id!=='engine:overworld'){const owner=d.owner;this.dimensions.create(d.id,d.classId,d.options,owner);}const e=this.dimensions.records.get(d.id);Object.assign(e,{save:d.save,objects:d.objects,state:d.state});}
+    this.dimensions.active=x.active;this.objects.restore(x.objects);if(!this.dimensions.invoke('restore',this.dimensions.current().state).ok||!this.dimensions.invoke('onEnter',null).ok)throw new Error('Dimension restore failed');
+    for(const s of x.systems){const e=this.systemRecords.get(s.id);if(!this.call(e.owner,'system:load',()=>e.load(s.data,e.get())).ok)throw new Error('System restore failed');}
+  }
+  context(m){const owner=m.id,host=this,check=p=>{if(host.mods.records.get(owner)!==m)throw new Error('Mod context revoked');host.need(owner,p);},own=fn=>(...args)=>{check();return fn(...args);},track=fn=>{m.cleanup.push(fn);return fn;};
+    const ctx={id:owner,version:m.version,
+      discover:own(()=>host.discover()),inspect:own(id=>host.inspect(id)),
+      classes:Object.freeze({get:own((id,range)=>{check('classes');host.useOwner(owner,host.classes.record(id).owner);return host.classes.require(id,range);}),register:own((id,ctor,o={})=>{check('classes');return host.classes.register(id,ctor,{...o,owner});}),define:own((id,o)=>{check('classes');return host.classes.define(id,{...o,owner});}),interface:own((id,methods,o={})=>{check('classes');return host.classes.interface(id,methods,{...o,owner});}),component:own((id,methods,o={})=>{check('classes');return host.classes.component(id,methods,{...o,owner});}),create:own((id,...args)=>{check('classes');const r=host.classes.record(id);host.useOwner(owner,r.owner);if(r.owner!==owner)throw new Error('Create a local subclass to own dependency instances');return host.classes.create(id,...args);}),release:own(o=>{if(host.classes.instances.get(o)?.owner!==owner)throw new Error('Instance ownership violation');return host.classes.release(o,true);}),unregister:own(id=>host.classes.unregister(id,owner)),list:own(f=>host.classes.list(f)),isA:own((v,id)=>host.classes.isA(v,id))}),
+      systems:Object.freeze({register:own((id,value,o={})=>{check('systems');return host.registerSystem(id,value,{...o,owner});}),get:own((id,range='*')=>{check('systems');const e=host.systemRecords.get(id);if(!e||!RuntimeUtil.satisfies(e.version,range))throw new Error('Missing/incompatible system');host.useOwner(owner,e.owner);return e.get();})}),
+      events:Object.freeze({on:own((name,fn)=>{check('events');return host.events.on(name,fn,owner);}),emit:own((name,...args)=>{check('events');host.checkOwner(owner,name);host.events.emit(name,...args);}),onEngine:own((name,fn)=>{check('events');const wrapped=(...args)=>{if(!host.available(owner,true))return;const r=host.call(owner,'engine-event:'+name,()=>fn(...args));if(!r.ok)off();};const off=Events.on(name,wrapped);return track(off);})}),
+      hook:own((phase,fn,o)=>host.onHook(owner,phase,fn,o)),patch:own((id,key,fn)=>track(host.patch(owner,id,key,fn))),defer:own(fn=>{if(typeof fn!=='function')throw new Error('Expected cleanup function');return track(fn);}),
+      entities:Object.freeze({list:own(()=>{check('entities');return [...host.objects.records.values()].filter(e=>e.owner===owner).map(e=>e.instance);}),spawn:own((id,data)=>{check('entities');const r=host.classes.record(id);if(r.owner!==owner)throw new Error('Spawn a local subclass');return host.objects.spawn(id,data);}),destroy:own(o=>{if(host.objects.records.get(o)?.owner!==owner)throw new Error('Entity ownership violation');return host.objects.destroy(o);})}),
+      physics:Object.freeze({move:own((o,dx,dy,dz)=>{check('physics');if(host.classes.instances.get(o)?.owner!==owner)throw new Error('Entity ownership violation');host.objects.validateGeometry(o);if(![dx,dy,dz].every(v=>Number.isFinite(v)&&Math.abs(v)<=16))throw new Error('Physics move must be finite and at most 16 blocks per axis');return Physics.move(o,dx,dy,dz);}),intersects:own(o=>{check('physics');host.objects.validateGeometry(o);return Physics.intersects(o);})}),
+      dimensions:Object.freeze({create:own((id,type,options)=>{check('dimensions');return host.dimensions.create(id,type,options,owner);}),transition:own((id,p)=>{check('dimensions');if(m.status!=='active')throw new Error('Activate the mod before transitioning worlds');return new Promise((resolve,reject)=>queueMicrotask(()=>{try{check('dimensions');host.dimensions.transition(id,p);resolve(id);}catch(e){host.report(owner,'dimension:transition',e);reject(e);}}));}),current:own(()=>host.dimensions.active)}),
+      workers:Object.freeze({register:own((name,spec)=>{check('workers');if(typeof name!=='string'||!name.startsWith(owner+'.'))throw new Error('Worker task must use owner. prefix');EngineWorkers.register(name,spec);host.workerOwners.set(name,owner);track(()=>{EngineWorkers.unregister(name);host.workerOwners.delete(name);});return name;}),submit:own((type,o={})=>{check('workers');host.useOwner(owner,host.workerOwners.get(type)||'engine');const handle=EngineWorkers.submit(type,{...o,scope:'mod:'+owner});return handle;}),snapshot:own(()=>{check('workers');return EngineWorkers.snapshot();})}),
+      resources:Object.freeze({register:own((id,value,dispose)=>{check('resources');host.checkOwner(owner,id);if(host.resources.has(id)||typeof dispose!=='function')throw new Error('Duplicate resource or missing disposer');host.resources.set(id,{owner,value});track(()=>{host.resources.delete(id);return dispose(value);});return value;}),get:own(id=>{check('resources');const e=host.resources.get(id);if(!e)throw new Error('Missing resource');host.useOwner(owner,e.owner);return e.value;})}),
+      audio:Object.freeze({play:own((...args)=>{check('audio');return AudioSystem.play(...args);})}),
+      ui:Object.freeze({mount:own((element,css='')=>{check('ui');if(!(element instanceof HTMLElement)||String(css).length>65536)throw new Error('Expected DOM element and bounded CSS');const root=document.createElement('div');root.dataset.runtimeOwner=owner;const shadow=root.attachShadow({mode:'open'}),style=document.createElement('style');style.textContent=css;shadow.append(style,element);document.body.append(root);track(()=>root.remove());return shadow;})}),
+      network:Object.freeze({register:own((id,transport)=>host.registerTransport(owner,id,transport,track))}),
+      bindings:Object.freeze({open:own(()=>host.bindings.open(owner)),connect:own(port=>track(host.bindings.connect(owner,port)))})
+    };track(()=>{EngineWorkers?.cancelScope('mod:'+owner);for(const p of [...host.patches.values()])if(p.owner===owner)p.remove();});return Object.freeze(ctx);
+  }
+}
+const VoxelRuntime=new RuntimeHost();
+Object.defineProperty(window,'VoxelRuntime',{value:VoxelRuntime,writable:false,configurable:false,enumerable:true});
+// Bootstrap lexical engine ownership once. Further registrations are automatic.
+for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Input,AudioSystem,Save,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE}))VoxelRuntime.registerSystem('engine:'+id,value);
+for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});
+for(const [id,ctor]of Object.entries({RuntimeValue,RuntimeEntity,RuntimeDimension,Rand,Noise,GrowBuf,Chunk,World,MeshBuilder,WorkerManager}))VoxelRuntime.classes.register('engine:'+id,ctor,{abstract:['RuntimeValue','RuntimeEntity','RuntimeDimension'].includes(id),metadata:{native:true}});
+
 window.addEventListener('load', () => {
   try { Game.init(); }
   catch (e) { console.error(e); document.body.insertAdjacentHTML('beforeend', '<pre style="color:#f88;position:absolute;top:0;left:0;z-index:99;background:#000;padding:8px">Startup error: ' + e.message + '\n' + e.stack + '</pre>'); }
@@ -6281,7 +6680,7 @@ window.addEventListener('beforeunload', () => { if (Game.running && Game.ready) 
 /* ============================================================================
    STUB INDEX — features intentionally left for later iteration
    ----------------------------------------------------------------------------
-   // STUB: Nether dimension (portal activation, netherrack/lava/glowstone terrain) — world has a single dimension.
+   // STUB: Nether dimension (portal activation, netherrack/lava/glowstone terrain) — runtime dimension primitives exist; built-in Nether gameplay is not implemented.
    // STUB: The End (end portal, obsidian pillars, Ender Dragon boss).
    // STUB: Villages, mineshafts, strongholds (hook: Terrain.decorateChunk).
    // STUB: Villagers + trading UI.
