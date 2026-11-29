@@ -30,6 +30,29 @@ test('gameplay: smooth traversal, living poses, swimming and equipment',{timeout
       Game.paused=true;return {jump,over,delta,tall,low,slab,offset,eased,settled,sneak};
     });for(const key of ['jump','over','tall','low','slab','eased','settled','sneak'])assert.equal(r[key],true,JSON.stringify(r));assert.ok(r.delta<.15,JSON.stringify(r));assert.ok(r.offset>.45);
   });
+  await t.test('player manual/auto jumps and every native mob land on a full block at 20, 30, 60 and 120 Hz',async()=>{
+    const rows=await page.evaluate(()=>{
+      const rows=[],originalAuto=Settings.value.autoJump;
+      function ledge(){clearArea();for(let x=2;x<=6;x++)for(let z=-2;z<=2;z++)world.setBlock(x,70,z,B.stone,0,SET_NO_NOTIFY);}
+      for(const hz of [20,30,60,120]){
+        for(const mode of ['manual','auto']){
+          ledge();resetActor(1.69);Settings.value.autoJump=mode==='auto';Input.keys.KeyW=true;Input.keys.Space=mode==='manual';
+          let landed=false,peak=70,maxRise=0;
+          for(let i=0;i<hz*3;i++){const y=player.y;Player.update(1/hz);peak=Math.max(peak,player.y);maxRise=Math.max(maxRise,player.y-y);if(player.onGround&&player.y>70.99&&player.x>1.71){landed=true;break;}}
+          rows.push({kind:mode,hz,landed,peak,maxRise});
+        }
+        for(const kind of Object.keys(MOB_TYPES)){
+          ledge();resetActor(-3,70,-3);Mobs.clear();const m=Mobs.spawnMob(kind,2-MOB_TYPES[kind].w-.01,70,.5);m.onGround=true;m.moveX=1;m.moveZ=0;
+          let landed=false,peak=70,maxRise=0;
+          for(let i=0;i<hz*3;i++){const y=m.y;Mobs.update(1/hz);peak=Math.max(peak,m.y);maxRise=Math.max(maxRise,m.y-y);if(m.onGround&&m.y>70.99){landed=true;break;}}
+          rows.push({kind,hz,landed,peak,maxRise});Mobs.clear();
+        }
+      }
+      Settings.value.autoJump=originalAuto;clearArea();Game.paused=true;return rows;
+    });
+    assert.deepEqual(rows.filter(r=>!r.landed),[],JSON.stringify(rows));
+    for(const row of rows)assert.ok(row.maxRise<.43,JSON.stringify(row));
+  });
   await t.test('mob bodies turn via shortest arc, heads track independently, horns follow, idle poses live and pause holds',async()=>{
     const r=await page.evaluate(()=>{
       clearArea();resetActor(3,70,2);const m=Mobs.spawnMob('cow',.5,70,.5);m.yaw=Math.PI-.05;m.bodyYaw=m.yaw;m.mesh.rotation.y=m.yaw;m.onGround=true;m.moveX=m.moveZ=0;m.yaw=-Math.PI+.1;

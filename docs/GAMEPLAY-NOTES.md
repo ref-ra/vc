@@ -51,3 +51,12 @@ node tools/sync-mod-starter.cjs --check
 The library path is specific to this test sandbox, not a game runtime requirement. Testing uses software Chromium; physical mobile Safari/Android, hardware frame rates, multiplayer replication and prolonged soak are not certified. This is an implemented and regression-tested gameplay improvement, not a claim of perfection on every device or mod combination.
 
 Final validation: **95/95 checks passed** in the full sequential regression, including all existing engine/environment/mobile/runtime/worker/importer/Nexus/Odyssey suites and the new gameplay suite. Embedded templates, inline JavaScript syntax and whitespace checks passed. An earlier batch encountered a transient Chromium launch SIGSEGV in the worker suite (before its checks ran); its isolated retry passed and both subsequent complete sequential runs passed. The final run also covers the offhand's legacy `Avatar.hand` parent visibility gate, preserving older cinematic/gun-mod hand hiding while cancelling main-hand swing locally for steady offhand lighting. No physical-device or prolonged-soak performance claim is made.
+
+
+## One-block jump reliability fix
+
+The first smooth-traversal build still lost jump height because it applied gravity and then used only the end-of-frame velocity for the whole displacement. At a 20 Hz simulation step, a player jump rose only about 0.90 blocks (about 0.96 at 30 Hz). Native mobs additionally used a 95% jump impulse and could not clear a full block reliably even at 60/120 Hz. The old regression checked a player jump at 60 Hz but missed those cases.
+
+Player and native-mob airborne movement now integrate displacement over the gravity interval, including a terminal-velocity crossing, while retaining the normal swept collisions. Mobs use the full standard jump impulse. This restores a smooth roughly 1.10-block jump arc rather than adding a teleport or changing gravity. Water, ladders and flying keep their separate movement rules; the scoped lunar gravity still uses the current physics constants.
+
+The new regression requires actual supported landings on a full-block ledge for manual player jumping, automatic climbing, and all seven native mob types at 20, 30, 60 and 120 updates/second (36 scenarios). It reproduced the failures before the fix and passes afterward. Full final sequential regression: **96/96 passed**, including swimming, armor/offhand, native dimensions, and all three existing example mods. This is simulation-rate coverage in software Chromium, not a physical-device FPS guarantee.

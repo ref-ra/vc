@@ -3458,11 +3458,21 @@ const ChunkManager = {
    11. PHYSICS + INPUT + PLAYER CONTROLLER + SURVIVAL STATS
    ----------------------------------------------------------------------------
    Entities are AABBs {x,y,z (feet centre), w (half width), h}. Movement is
-   axis-separated sweeps against block collision boxes with 1-block step-up.
+   axis-separated sweeps, short step-up and ballistic one-block jumping.
    ========================================================================== */
 const Physics = {
   GRAVITY: 32, TERMINAL: 78, JUMP_VEL: 8.4,
   _boxes: [],
+  // Integrate the whole gravity interval, not just its final velocity. Using
+  // end-velocity * dt loses jump height at low frame rates (even at 30 Hz).
+  gravityStep(e,dt) {
+    const v=e.vy,g=this.GRAVITY,terminal=this.TERMINAL;
+    e.vy=Math.max(v-g*dt,-terminal);
+    if(g>0&&v>-terminal&&v-g*dt< -terminal){
+      const t=(v+terminal)/g;return v*t-.5*g*t*t-terminal*(dt-t);
+    }
+    return (v+e.vy)*.5*dt;
+  },
   // Collect solid block boxes overlapping the query AABB (world coordinates)
   collectBoxes(minx, miny, minz, maxx, maxy, maxz, exclude=null) {
     const out = this._boxes; out.length = 0;
@@ -4466,6 +4476,7 @@ const Player = {
     const kk = 1 - Math.exp(-rate * dt);
     p.vx += (wx * speed - p.vx) * kk; p.vz += (wz * speed - p.vz) * kk;
     // Vertical
+    let verticalMove;
     const jump = controls && !!k.Space;
     if (p.flying) {
       const vy = (jump ? 1 : 0) - (p.sneaking ? 1 : 0);
@@ -4489,11 +4500,11 @@ const Player = {
       if (jump || (controls && k.KeyW)) p.vy = 2.35; else if (p.sneaking) p.vy = 0; else p.vy = Math.max(p.vy - this.gravity(dt), -2.35);
     } else {
       if (jump && p.onGround) { p.vy = Physics.JUMP_VEL; p.onGround = false; p.exhaustion += p.sprinting ? 0.2 : 0.05; }
-      p.vy = Math.max(p.vy - Physics.GRAVITY * dt, -Physics.TERMINAL);
+      verticalMove=Physics.gravityStep(p,dt);
     }
     p.stepHeight = .6;p.noStep=p.flying||p.inWater||p.inLava;
     const prevOnGround = p.onGround, prevY = p.y;
-    Physics.move(p, p.vx * dt, p.vy * dt, p.vz * dt);
+    Physics.move(p, p.vx * dt, verticalMove ?? p.vy * dt, p.vz * dt);
     if((p.hitX||p.hitZ)&&controls&&Math.hypot(wx,wz)>.1&&!p.sneaking&&!p.flying&&!p.inLava&&
       ((p.onGround&&!p.inWater&&Settings.value.autoJump)||(p.inWater&&jump&&!p.headInWater))&&Physics.canAutoJump(p,wx,wz)){
       p.vy=p.inWater?6:Physics.JUMP_VEL;p.onGround=false;p.fallStart=p.y;
@@ -5711,16 +5722,16 @@ const Mobs = {
       const inWater = world.getBlock(floor(m.x), floor(m.y + 0.2), floor(m.z)) === B.water;
       const k = 1 - Math.exp(-(m.onGround ? 10 : 2) * dt);
       m.vx += (m.moveX * speed - m.vx) * k; m.vz += (m.moveZ * speed - m.vz) * k;
-      m.noStep=inWater;
+      m.noStep=inWater;let verticalMove;
       if (inWater) {
         let top=floor(m.y+.2);while(top+1<CHUNK_H&&world.getBlock(floor(m.x),top+1,floor(m.z))===B.water)top++;
         const surface=top+Physics.fluidHeight(floor(m.x),top,floor(m.z),B.water),rise=clamp((surface+.03-m.y-m.h*.8)*5,-1.5,2.5);
         m.vy=Motion.damp(m.vy,rise,7,dt);
       }
-      else m.vy = Math.max(m.vy - Physics.GRAVITY * dt, -Physics.TERMINAL);
+      else verticalMove=Physics.gravityStep(m,dt);
       const prevOnGround = m.onGround;
-      Physics.move(m, m.vx * dt, m.vy * dt, m.vz * dt);
-      if ((m.hitX || m.hitZ) && m.onGround && !inWater && Physics.canAutoJump(m,m.moveX,m.moveZ)) {m.vy = Physics.JUMP_VEL * .95;m.onGround=false;}
+      Physics.move(m, m.vx * dt, verticalMove ?? m.vy * dt, m.vz * dt);
+      if ((m.hitX || m.hitZ) && m.onGround && !inWater && Physics.canAutoJump(m,m.moveX,m.moveZ)) {m.vy = Physics.JUMP_VEL;m.onGround=false;}
       if (!prevOnGround && m.onGround && m.fallStart !== undefined) { const fd = m.fallStart - m.y; if (fd > 3) this.hurt(m, floor(fd - 3), 'fall'); }
       if (m.onGround || inWater) m.fallStart = m.y; else if (m.fallStart === undefined || m.y > m.fallStart) m.fallStart = m.y;
       // Separate smooth body/head headings: idle glances, attention, breathing,
