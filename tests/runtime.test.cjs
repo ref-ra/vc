@@ -118,6 +118,7 @@ test('live runtime, classes, trusted mods and real engine integration',{timeout:
       ctx.classes.register('gameplay:FlatDimension',class extends Dimension{constructor(o){super(o);this.terrainTask='gameplay.flat';this.terrainPayload={block:B.stone};this.spawn=[.5,70,.5];}});
       ctx.classes.register('gameplay:Portal',class extends Entity{constructor(o){super(o);this.persistent=false;this.destination='gameplay:flat';this.mesh=new THREE.Mesh(new THREE.BoxGeometry(1,2,.1),new THREE.MeshBasicMaterial({color:0x9900ff}));}interact({action}){if(action==='use')ctx.dimensions.transition(this.destination);}serialize(){return super.serialize();}});
       ctx.dimensions.create('gameplay:flat','gameplay:FlatDimension',{seed:'flat-seed'});
+      player.equipment[0]={name:'iron_helmet',count:1,dur:4};player.offhand[0]={name:'torch',count:9};
       world.setBlock(2,91,2,B.gold_block);window.originEpoch=world.epoch;
       const obsolete=new Chunk(30,30);world.chunks.set(obsolete.key,obsolete);WorkerIntegration.generation(obsolete,30);window.obsoleteOutcome=obsolete.generationTask.promise.catch(e=>e.code);
       const portal=ctx.entities.spawn('gameplay:Portal',{x:10,y:90,z:10});const hit=VoxelRuntime.objects.raycast([10,91,8],[0,0,1],6);Interaction.targetRuntime=hit;Interaction.use();
@@ -143,8 +144,9 @@ test('live runtime, classes, trusted mods and real engine integration',{timeout:
       const applied=Save.apply(decoded);Game.paused=true;
       let activeUnloadBlocked=false;try{await VoxelRuntime.mods.unload('gameplay',{discardState:true});}catch(e){activeUnloadBlocked=true;}
       let cascadeBlocked=false;try{await VoxelRuntime.mods.unload('base',{cascade:true,discardState:true});}catch(e){cascadeBlocked=VoxelRuntime.mods.records.has('extension');}
-      return {cascadeBlocked,restored,beaconRestored,flatRestored,applied,active:VoxelRuntime.dimensions.active,extension:decoded.runtime.version,activeUnloadBlocked};
-    });assert.deepEqual(saved,{cascadeBlocked:true,restored:true,beaconRestored:true,flatRestored:true,applied:true,active:'gameplay:flat',extension:1,activeUnloadBlocked:true});
+      const equipment=player.equipment[0]?.name==='iron_helmet'&&player.equipment[0]?.dur===4&&player.offhand[0]?.count===9;
+      return {equipment,cascadeBlocked,restored,beaconRestored,flatRestored,applied,active:VoxelRuntime.dimensions.active,extension:decoded.runtime.version,activeUnloadBlocked};
+    });assert.deepEqual(saved,{equipment:true,cascadeBlocked:true,restored:true,beaconRestored:true,flatRestored:true,applied:true,active:'gameplay:flat',extension:1,activeUnloadBlocked:true});
   });
 
   await t.test('data-only handles, MessagePort boundary and an actual WASM export through a registered class',async()=>{

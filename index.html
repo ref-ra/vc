@@ -55,6 +55,14 @@
   #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
   .hidden { display: none !important; }
 
+  .equipment-row { display:flex; gap:6px; margin:10px 0 5px; align-items:flex-end; }
+  .equip-cell {display:flex;flex-direction:column;align-items:center;gap:5px;}
+  .equip-cell small {font-size:9px;color:#444;}
+  .off-cell {margin-left:auto;}
+  #equipment-preview {width:50px;height:65px;image-rendering:pixelated;border:2px inset #ddd;flex-shrink:0;}
+  .equipment-help {font-size:10px;color:#444;margin-bottom:10px;}
+  #offhand-hud {position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));margin-left:calc(-290px * var(--hud-scale,1));transform:scale(var(--hud-scale,1));transform-origin:bottom right;pointer-events:auto;color:white;cursor:pointer;padding:0;}
+  #offhand-hud small {position:absolute;top:1px;left:3px;font-size:9px;opacity:.75;}
   /* ----- HUD ------------------------------------------------------------ */
   #hud { position: absolute; inset: 0; pointer-events: none; }
   #crosshair { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); mix-blend-mode: difference; }
@@ -164,6 +172,7 @@
   #touch-knob { position: absolute; left: 34px; top: 34px; width: 40px; height: 40px; border-radius: 50%; background: #ffffff88; pointer-events: none; }
   #touch-actions { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, 58px); gap: 8px; }
   @media (max-width: 600px) {
+    #offhand-hud {left:12px;top:104px;bottom:auto;margin-left:0;transform-origin:top left;}
     .controls { columns: 1; }
     .panel input[type=text], .panel input[type=number], .panel select { font-size: 16px; }
     #start .btn, #pause .btn { min-height: 44px; }
@@ -267,6 +276,7 @@
     <div id="itemname"></div>
     <canvas id="bars" width="182" height="20"></canvas>
     <div id="hotbar"></div>
+    <button id="offhand-hud" class="hslot" title="Offhand — X swaps hands" aria-label="Swap offhand"><img alt=""><span class="cnt"></span><div class="dur hidden"><i></i></div><small>X</small></button>
   </div>
 
   <div id="touch-controls" aria-label="Touch game controls">
@@ -283,6 +293,7 @@
       <button class="touch-btn" data-key="ShiftLeft">Down</button>
       <button class="touch-btn" data-key="ControlLeft">Sprint</button>
       <button class="touch-btn" id="touch-drop">Drop</button>
+      <button class="touch-btn" data-key="KeyV">Off Use</button>
     </div>
   </div>
 
@@ -327,7 +338,7 @@
         <div><kbd>Ctrl</kbd> or double-tap <kbd>W</kbd> sprint</div>
         <div>Double-tap <kbd>Space</kbd> toggle flying (creative)</div>
         <div><kbd>Left click</kbd> mine / attack &nbsp; <kbd>Right click</kbd> place / use / eat</div>
-        <div><kbd>1-9</kbd> / <kbd>Scroll</kbd> select hotbar slot</div>
+        <div><kbd>1-9</kbd> / <kbd>Scroll</kbd> select hotbar slot<br><kbd>X</kbd> swap hands · <kbd>V</kbd> use offhand<br>Armor/offhand slots in inventory · Shift-click armor to equip</div>
         <div><kbd>E</kbd> inventory &nbsp; <kbd>Q</kbd> drop item &nbsp; <kbd>F</kbd> pick block (creative)</div>
         <div><kbd>G</kbd> toggle creative/survival &nbsp; <kbd>F3</kbd> debug info</div>
         <div><kbd>T</kbd> skip to morning &nbsp; <kbd>R</kbd> toggle weather</div>
@@ -392,6 +403,7 @@
           <label>Mouse sensitivity <output></output><input data-setting="sensitivity" type="range" min="0.2" max="3" step="0.1"></label>
           <label>Touch sensitivity <output></output><input data-setting="touchSensitivity" type="range" min="0.2" max="3" step="0.1"></label>
           <label>Field of view <output></output><input data-setting="fov" type="range" min="55" max="95" step="1"></label>
+          <label><input data-setting="autoJump" type="checkbox"> Smooth auto-jump over blocks (sneak to bypass)</label>
           <label><input data-setting="thirdPerson" type="checkbox"> Third-person camera (F5 / View)</label>
           <label>Touch button size <output></output><input data-setting="controlSize" type="range" min="0.75" max="1.35" step="0.05"></label>
           <label>Side inset <output></output><input data-setting="controlX" type="range" min="0" max="60" step="2"></label>
@@ -969,6 +981,7 @@ const Items = {
       type: o.type || 'material',       // block | tool | weapon | food | material
       block: o.block || null,           // block id for placeable items
       tool: o.tool || null,             // {kind, tier, level, speed, durability, damage}
+      armor: o.armor || null,           // {slot, points, durability, color}
       food: o.food || null,             // {hunger, saturation}
       onUse: o.onUse || null,           // custom right-click behaviour (buckets, flint&steel, seeds...)
       damage: o.damage || 1,            // melee attack damage
@@ -1006,6 +1019,18 @@ Items.define('water_bucket', { type: 'tool', stack: 1, creativeTab: 'tools' });
 Items.define('lava_bucket', { type: 'tool', stack: 1, creativeTab: 'tools' });
 Items.define('bow', { type: 'weapon', stack: 1, tool: { kind: 'bow', tier: 'wooden', level: 0, speed: 1, durability: 384 }, creativeTab: 'tools' });
 Items.define('arrow', { type: 'material', creativeTab: 'tools' });
+
+// Equipment slots are separate from the existing 36-slot inventory/save layout.
+const ARMOR_SLOTS = ['helmet','chestplate','leggings','boots'];
+const ARMOR_MATERIALS = {
+  leather:{ingredient:'leather',color:'#98653f',points:[1,3,2,1],factor:5},
+  golden:{ingredient:'gold_ingot',color:'#e8c34c',points:[2,5,3,1],factor:7},
+  iron:{ingredient:'iron_ingot',color:'#c4d2dc',points:[2,6,5,2],factor:15},
+  diamond:{ingredient:'diamond',color:'#54dce0',points:[3,8,6,3],factor:33}
+};
+for(const [material,def] of Object.entries(ARMOR_MATERIALS))ARMOR_SLOTS.forEach((slot,i)=>Items.define(material+'_'+slot,{
+  type:'armor',stack:1,creativeTab:'tools',armor:{slot,points:def.points[i],durability:[11,16,15,13][i]*def.factor,color:def.color}
+}));
 
 // Tag groups used by recipes and behaviour checks
 const Tags = {
@@ -1155,6 +1180,10 @@ const Recipes = {
   for (const blk of Object.keys(blocks9)) {
     R.addShaped(blk, 1, ['III', 'III', 'III'], { I: blocks9[blk] });
     R.addShapeless(blocks9[blk], 9, [blk]);
+  }
+  for(const [material,def] of Object.entries(ARMOR_MATERIALS)) {
+    const patterns=[['MMM','M M'],['M M','MMM','MMM'],['MMM','M M','M M'],['M M','M M']];
+    ARMOR_SLOTS.forEach((slot,i)=>R.addShaped(material+'_'+slot,1,patterns[i],{M:def.ingredient}));
   }
   // Dye recipes: STUB — only white wool is craftable; other colours come from sheep.
 
@@ -1357,6 +1386,15 @@ G.arrow = (p) => { p.line(3, 12, 11, 4, C('#8a6a3a')); p.rect(11, 2, 3, 3, C('#c
 G.shears = (p) => { const g = C('#c8c8c8'); p.line(4, 4, 11, 11, g, 2); p.line(11, 4, 4, 11, g, 2); p.ellipse(4, 12.5, 2, 2, C('#d62a1a')); p.ellipse(12, 12.5, 2, 2, C('#d62a1a')); return p.outline(); };
 G.flint_and_steel = (p) => { for (let y = 3; y < 9; y++) p.rect(3 + (y >> 1), y, 8 - y, 1, C('#3a3a3a')); p.ellipse(10, 10, 4, 4, C('#c8c8c8')); p.ellipse(10, 10, 2, 2, [0, 0, 0], 0); p.rect(10, 8, 4, 4, [0, 0, 0], 0); return p.outline(); };
 for (const tier of Object.keys(TOOL_MAT_COLORS)) for (const kind of Object.keys(TOOL_MAPS)) G[tier + '_' + kind] = (p) => drawMap(p, TOOL_MAPS[kind], { m: C(TOOL_MAT_COLORS[tier]), h: C('#6b4a2b') });
+
+for(const [material,def] of Object.entries(ARMOR_MATERIALS))for(const slot of ARMOR_SLOTS)G[material+'_'+slot]=p=>{
+  const c=C(def.color),hi=mulc(c,1.22),shade=mulc(c,.65);
+  if(slot==='helmet'){p.rect(3,3,10,8,c);p.rect(5,7,6,5,[0,0,0],0);p.rect(4,3,8,2,hi);}
+  else if(slot==='chestplate'){p.rect(2,3,12,5,c);p.rect(4,7,8,7,c);p.rect(6,2,4,4,[0,0,0],0);p.rect(4,7,2,6,hi);}
+  else if(slot==='leggings'){p.rect(4,2,8,5,c);p.rect(4,7,3,7,c);p.rect(9,7,3,7,c);p.rect(4,2,8,2,hi);}
+  else {p.rect(3,5,4,8,c);p.rect(9,5,4,8,c);p.rect(2,11,5,3,shade);p.rect(8,11,5,3,shade);}
+  return p.outline();
+};
 
 const ProcTex = {
   cache: new Map(),
@@ -3447,6 +3485,8 @@ const Physics = {
     VoxelRuntime.objects.collisions([minx,miny,minz,maxx,maxy,maxz],exclude,out);
     return out;
   },
+  fluidHeight(x,y,z,id){if(world.getBlock(x,y,z)!==id)return 0;if(world.getBlock(x,y+1,z)===id)return 1;const m=world.getMeta(x,y,z);return m===0||m>=8?.875:(8-m)/9;},
+  inFluid(x,y,z,id){const by=floor(y);return y<by+this.fluidHeight(floor(x),by,floor(z),id);},
   // Sweep the entity box along one axis against the collected boxes. Returns the allowed delta.
   sweep(e, axis, d, boxes) {
     if (d === 0) return 0;
@@ -3485,7 +3525,7 @@ const Physics = {
       const tdz = this.sweep(e, 2, dz, boxes); e.z += tdz;
       const down = this.sweep(e, 1, -up, boxes); e.y += down;
       const gained = tdx * tdx + tdz * tdz, before = adx * adx + adz * adz;
-      if (gained > before + 1e-6 && down !== -up) { e.onGround = true; e.hitX = tdx !== dx; e.hitZ = tdz !== dz; }
+      if (gained > before + 1e-6 && down !== -up) { e.visualStep = Math.min(.65,(e.visualStep||0)+Math.max(0,e.y-py)); e.onGround = true; e.hitX = tdx !== dx; e.hitZ = tdz !== dz; }
       else { e.x = px; e.y = py; e.z = pz; }
     }
     // Sneaking: do not walk off edges
@@ -3496,10 +3536,33 @@ const Physics = {
       if (!ground) { e.x = sx; e.z = sz; e.onGround = true; }
     }
   },
+  // Probe the entire raised path before starting a real jump; no teleporting
+  // into low ceilings, tall walls or unloaded chunks. Uses normal mod collisions.
+  canAutoJump(e,dx,dz) {
+    const len=Math.hypot(dx,dz);if(len<1e-5)return false;
+    dx=dx/len*.55;dz=dz/len*.55;
+    const b=this.collectBoxes(e.x-e.w-Math.abs(dx),e.y,e.z-e.w-Math.abs(dz),e.x+e.w+Math.abs(dx),e.y+e.h+1.06,e.z+e.w+Math.abs(dz),e);
+    const probe={x:e.x,y:e.y,z:e.z,w:e.w,h:e.h};
+    if(this.sweep(probe,1,1.05,b)<1.049)return false;
+    probe.y+=1.05;
+    if(this.sweep(probe,0,dx,b)!==dx)return false;probe.x+=dx;
+    if(this.sweep(probe,2,dz,b)!==dz)return false;probe.z+=dz;
+    const down=this.sweep(probe,1,-1.05,b);
+    return down> -1.04 && down< -.01;
+  },
   // Is the entity AABB intersecting any solid block?
   intersects(e) { const b = this.collectBoxes(e.x - e.w, e.y, e.z - e.w, e.x + e.w, e.y + e.h, e.z + e.w, e); for (let i = 0; i < b.length; i += 6) if (b[i] < e.x + e.w && b[i + 3] > e.x - e.w && b[i + 1] < e.y + e.h && b[i + 4] > e.y && b[i + 2] < e.z + e.w && b[i + 5] > e.z - e.w) return true; return false; },
   // Does a block-sized box at (x,y,z) intersect the entity?
   blockIntersects(e, x, y, z) { return x < e.x + e.w && x + 1 > e.x - e.w && y < e.y + e.h && y + 1 > e.y && z < e.z + e.w && z + 1 > e.z - e.w; }
+};
+
+// Frame-rate-independent shortest-angle damping. These values are presentation
+// only: AI headings, player look, raycasts and saved positions remain authoritative.
+const Motion = {
+  delta(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));},
+  angle(a,b,rate,dt){return a+this.delta(a,b)*(1-Math.exp(-rate*dt));},
+  damp(a,b,rate,dt){return lerp(a,b,1-Math.exp(-rate*dt));},
+  step(e,dt){e.visualStep=(e.visualStep||0)*Math.exp(-14*dt);if(e.visualStep<.0001)e.visualStep=0;return e.visualStep;}
 };
 
 /* ---- Local player presentation: authoritative movement remains in Player ---- */
@@ -3507,7 +3570,7 @@ const Physics = {
    back vertices and alpha-silhouette side walls replace the old cropped quad. */
 const ItemModels = {
   masks:new Map(),
-  init() { Events.on('atlasRebuilt',()=>{this.masks.clear();Avatar.heldName=null;for(const e of Entities.list)if(e.kind==='item'&&!e.dead){e.mesh.geometry.dispose();e.mesh.geometry=this.geometry(e.stack.name,e.x,e.y,e.z);} }); },
+  init() { Events.on('atlasRebuilt',()=>{this.masks.clear();Avatar.heldName=Avatar.offName=null;for(const e of Entities.list)if(e.kind==='item'&&!e.dead){e.mesh.geometry.dispose();e.mesh.geometry=this.geometry(e.stack.name,e.x,e.y,e.z);} }); },
   geometry(name,x,y,z) {
     const b=Entities.builder;b.reset();b.environment=false;
     const item=Items.get(name),def=item&&item.block!==null?Blocks.byId[item.block]:null;
@@ -3577,8 +3640,27 @@ const Avatar = {
     this.firstItem = new THREE.Mesh(new THREE.BufferGeometry(), Mesher.material); this.hand.add(this.firstItem);
     this.thirdItem = new THREE.Mesh(new THREE.BufferGeometry(), Mesher.material); this.arms[1].add(this.thirdItem);
     this.thirdItem.position.set(0, -0.7, -0.25); this.firstItem.position.set(-0.03, 0.22, -0.13);
+    this.offHand=new THREE.Group();this.hand.add(this.offHand);
+    const leftArm=arm.clone();leftArm.rotation.z=.2;this.offHand.add(leftArm);
+    this.firstOffItem=new THREE.Mesh(new THREE.BufferGeometry(),Mesher.material);this.offHand.add(this.firstOffItem);
+    this.thirdOffItem=new THREE.Mesh(new THREE.BufferGeometry(),Mesher.material);this.arms[0].add(this.thirdOffItem);
+    this.armorParts=ARMOR_SLOTS.map(()=>[]);
+    const plate=(slot,parent,w,h,d,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial());mesh.position.set(x,y,z);parent.add(mesh);mesh.visible=false;this.armorParts[slot].push(mesh);};
+    // Open-face helmet: crown, sides and back, never a solid cube over the face.
+    plate(0,this.head,.55,.12,.55,0,.23,0);plate(0,this.head,.065,.42,.55,-.26,-.02,0);plate(0,this.head,.065,.42,.55,.26,-.02,0);plate(0,this.head,.5,.42,.06,0,-.02,.26);
+    plate(1,this.body,.55,.77,.3,0,0,0);
+    this.arms.forEach(a=>plate(1,a,.29,.3,.29,0,-.15,0));
+    plate(2,this.body,.54,.19,.3,0,-.31,0);
+    this.legs.forEach(a=>{plate(2,a,.275,.4,.275,0,-.2,0);plate(3,a,.29,.26,.34,0,-.63,-.02);});
+    this.resetMotion();
     $('touch-view').onclick = () => this.toggle();
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  },
+  resetMotion(){this.bodyYaw=player.yaw;this.poseTime=0;this.crouch=0;this.swim=0;this.phase=0;this.lookPitch=player.pitch;this.lastPosition=null;this.distance=4.2;},
+  updateArmor(){
+    this.armorParts.forEach((parts,i)=>{const stack=player.equipment[i],armor=stack&&Items.get(stack.name)?.armor;
+      for(const mesh of parts){mesh.visible=!!armor;if(armor&&mesh.userData.armorColor!==armor.color){mesh.userData.armorColor=armor.color;mesh.material.color.set(armor.color);}}
+    });
   },
   toggle() { Settings.value.thirdPerson = !Settings.value.thirdPerson; Settings.persist(); Settings.sync(); Input.reset(); },
   cameraLimit(eye, dir, max = 4.2) {
@@ -3592,20 +3674,34 @@ const Avatar = {
   },
   update(dt) {
     const p = player, third = Settings.value.thirdPerson, active = Game.running && Game.ready && !p.dead;
-    const speed = Math.hypot(p.vx, p.vz);
-    if (!Game.paused) this.phase += speed * dt * 4;
-    const swing = Math.sin(this.phase) * Math.min(speed / 4, 1) * 0.65;
-    const crouch = p.sneaking ? 0.25 : 0;
-    this.root.position.set(p.x, p.y - crouch * 0.4, p.z); this.root.rotation.y = p.yaw;
-    this.head.rotation.x = p.pitch; this.head.position.y = 28 / 16 - crouch;
-    this.body.rotation.x = crouch; this.body.position.y = 18 / 16 - crouch * 0.5;
-    for (let i = 0; i < 2; i++) {
-      const sign = i ? 1 : -1;
-      this.legs[i].rotation.x = p.inWater ? Math.sin(this.phase + i * Math.PI) * 0.35 : p.onGround ? swing * sign : 0.2 * sign;
-      this.arms[i].position.y = 1.5 - crouch;
-      this.arms[i].rotation.x = p.inWater ? -1.4 + swing * sign : swing * -sign;
+    const frame=Game.paused?0:Math.min(dt,.1),speed=Math.hypot(p.vx,p.vz),blend=1-Math.exp(-14*frame);
+    this.poseTime+=frame;
+    if(!Game.paused)this.phase+=speed*frame*4;
+    // Reset interpolation after teleports/world transitions, not ordinary steps.
+    if(!this.lastPosition||Math.hypot(p.x-this.lastPosition[0],p.y-this.lastPosition[1],p.z-this.lastPosition[2])>3){this.bodyYaw=p.yaw;p.visualStep=0;}
+    this.lastPosition=[p.x,p.y,p.z];
+    const neck=Motion.delta(this.bodyYaw,p.yaw),bodyTarget=p.yaw-(speed>.3?0:clamp(neck,-.65,.65));
+    this.bodyYaw=Motion.angle(this.bodyYaw,bodyTarget,speed>.3?9:5,frame);
+    const headYaw=clamp(Motion.delta(this.bodyYaw,p.yaw),-1.15,1.15);
+    this.crouch=Motion.damp(this.crouch,p.sneaking&&!p.inWater?.25:0,14,frame);
+    this.swim=Motion.damp(this.swim,p.swimming?1:0,8,frame);
+    this.lookPitch=Motion.damp(this.lookPitch,p.pitch,18,frame);
+    const crouch=this.crouch,swing=Math.sin(this.phase)*Math.min(speed/4,1)*.65,step=Motion.step(p,frame);
+    const breathe=this.reducedMotion?0:Math.sin(this.poseTime*2.3)*.008;
+    this.root.position.set(p.x,p.y-step-crouch*.4+this.swim*.9,p.z);this.root.rotation.set(this.swim*(-Math.PI/2+p.pitch),this.bodyYaw,0,'YXZ');
+    this.head.rotation.set(this.lookPitch*(1-this.swim),headYaw,0);this.head.position.y=28/16-crouch+breathe;
+    this.body.rotation.x=crouch;this.body.position.y=18/16-crouch*.5+breathe*.5;
+    for(let i=0;i<2;i++){
+      const sign=i?1:-1,leg=p.inWater?Math.sin(this.phase+i*Math.PI)*.4:p.onGround?swing*sign:clamp(-p.vy*.035,-.35,.45)*sign;
+      this.legs[i].rotation.x=lerp(this.legs[i].rotation.x,leg,blend);
+      this.arms[i].position.y=1.5-crouch+breathe;
+      let arm=p.inWater?-1.3+Math.sin(this.phase+i*Math.PI)*.65:swing*-sign;
+      if(i===1&&Input.buttons[0]&&Input.active())arm=-1-Math.sin(this.poseTime*18)*.4;
+      if(i===0&&player.offhand[0])arm-=.3;
+      this.arms[i].rotation.x=lerp(this.arms[i].rotation.x,arm,blend);
+      this.arms[i].rotation.z=Motion.damp(this.arms[i].rotation.z,sign*(.035+Math.sin(this.poseTime*1.8)*.018),8,frame);
     }
-    if (Input.buttons[0] && Input.active()) this.arms[1].rotation.x = -1.0 - Math.sin(this.phase + performance.now() * 0.018) * 0.4;
+    this.updateArmor();
     const held = Player.held(), name = held ? held.name : null;
     if (name !== this.heldName) {
       this.heldName = name;
@@ -3621,12 +3717,22 @@ const Avatar = {
         for(const mesh of [this.firstItem,this.thirdItem]) {const light=mesh.geometry.getAttribute('light');for(let i=0;i<light.count;i++)light.setXY(i,sky/15,block/15);light.needsUpdate=true;}
       }
     }
+    const off=Player.held('off'),offName=off?off.name:null;
+    if(offName!==this.offName){this.offName=offName;for(const mesh of [this.firstOffItem,this.thirdOffItem]){mesh.geometry.dispose();mesh.geometry=offName?Entities.itemGeometry(offName,p.x,p.y+1,p.z):new THREE.BufferGeometry();}ItemModels.attach(this.firstOffItem,offName?Items.get(offName):null,false);ItemModels.attach(this.thirdOffItem,offName?Items.get(offName):null,true);this.offLightKey=null;}
+    if(offName){const sky=world.getSky(floor(p.x),floor(p.y+1),floor(p.z)),block=world.getBlockLight(floor(p.x),floor(p.y+1),floor(p.z)),key=sky*16+block;if(key!==this.offLightKey){this.offLightKey=key;for(const mesh of [this.firstOffItem,this.thirdOffItem]){const a=mesh.geometry.getAttribute('light');for(let i=0;i<a.count;i++)a.setXY(i,sky/15,block/15);a.needsUpdate=true;}}}
+    this.firstOffItem.visible=this.thirdOffItem.visible=!!offName;
     this.firstItem.visible = this.thirdItem.visible = !!name;
     this.hand.visible = active && !third && !Screens.isOpen() && !Game.paused;
+    this.offHand.visible=this.hand.visible&&!!offName;
     const bob = this.reducedMotion ? 0 : Math.sin(this.phase) * Math.min(speed, 5) * 0.006;
     const action = Input.active() && (Input.buttons[0] || Input.buttons[2]) ? Math.sin(performance.now() * 0.018) * 0.08 : 0;
     this.hand.position.set(0.34 + action, -0.36 + bob - Math.abs(action), -0.62); this.hand.rotation.x = action;
-    const eye = Player.eye();
+    // Keep the legacy hand visibility gate as parent so existing cinematic/gun
+    // mods that hide Avatar.hand also hide the new hand. Cancel main-hand swing
+    // locally so the offhand torch itself stays steady while the pickaxe mines.
+    const leftY=-2*bob+Math.abs(action);
+    this.offHand.position.set(-.68-action,leftY*Math.cos(action),-leftY*Math.sin(action));this.offHand.rotation.set(-action,0,.04);
+    const eye = Player.eye();eye[1]-=step;
     if (third && active) {
       const look = Player.lookDir(), back = [-look[0], -look[1], -look[2]];
       const limit = this.cameraLimit(eye, back);
@@ -3868,7 +3974,8 @@ const Environment = {
     const smooth=1-Math.exp(-dt*0.7);
     this.wind.x=lerp(this.wind.x,Math.cos(angle)*strength,smooth);this.wind.y=lerp(this.wind.y,Math.sin(angle)*strength,smooth);
     this.cloudOffset.addScaledVector(this.wind,(Game.paused?0:dt)*0.008);
-    const held=Player.held(), item=held?Items.get(held.name):null, profile=this.itemLight(item);
+    const held=Player.held('main'),item=held?Items.get(held.name):null,mainProfile=this.itemLight(item),off=Player.held('off'),offProfile=this.itemLight(off?Items.get(off.name):null);
+    const fromOff=!!offProfile&&(!mainProfile||offProfile.intensity>mainProfile.intensity),profile=fromOff?offProfile:mainProfile;
     const target=Mesher.advanced&&running&&profile&&s.heldLighting ? Math.max(0,Number(profile.intensity)||0)*s.heldIntensity : 0;
     const smoothing=1-Math.exp(-dt*10); this.lightIntensity=lerp(this.lightIntensity,target,smoothing);
     if (profile) {
@@ -3877,7 +3984,7 @@ const Environment = {
       this.lightColor.lerp(this.tipColor,smoothing);this.lightRadius=lerp(this.lightRadius,clamp((profile.radius||8)*s.heldRadius/8,1,20),smoothing);
     }
     Game.scene.updateMatrixWorld(true);
-    const mesh=s.thirdPerson?Avatar.thirdItem:Avatar.firstItem;
+    const mesh=fromOff?(s.thirdPerson?Avatar.thirdOffItem:Avatar.firstOffItem):(s.thirdPerson?Avatar.thirdItem:Avatar.firstItem);
     if (mesh && mesh.geometry.getAttribute('position')) {
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
       this.tip.set(0,mesh.geometry.boundingBox.max.y-0.015,0);mesh.localToWorld(this.tip);this.lightPosition.copy(this.tip);
@@ -3992,7 +4099,7 @@ const Settings = {
     Ultra: { ...Environment.profiles.Ultra, distance: 9, pixelCap: 1.75, effects: true, water: true, clouds: true, shadow: 1024, post: true }
   },
   ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 12], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
-  value: { ...Environment.profiles.Medium, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
+  value: { ...Environment.profiles.Medium, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
   init() {
     if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low' });
     try {
@@ -4227,6 +4334,7 @@ const TouchControls = {
     });
     $('touch-pause').onclick = () => { Game.pause(); Viewport.fitPanels(); };
     $('touch-inventory').onclick = () => Screens.open('inventory');
+    $('offhand-hud').onclick=()=>{if(Input.active())Player.swapHands();};
     $('touch-drop').onclick = () => { if (Input.active()) Interaction.dropHeld(false); };
     $('hotbar').addEventListener('pointerdown', (e) => {
       const slot = e.target.closest('.hslot');
@@ -4295,10 +4403,11 @@ const Input = {
 
 /* ---- Player ------------------------------------------------------------- */
 const player = {
-  x: 0, y: 80, z: 0, vx: 0, vy: 0, vz: 0, w: 0.3, h: 1.8, eyeHeight: 1.62, stepHeight: 1.0,
+  x: 0, y: 80, z: 0, vx: 0, vy: 0, vz: 0, w: 0.3, h: 1.8, eyeHeight: 1.62, stepHeight: 0.6,
   yaw: 0, pitch: 0, onGround: false, hitX: false, hitZ: false,
   health: 20, maxHealth: 20, hunger: 20, saturation: 5, exhaustion: 0, air: 300, fire: 0,
   flying: false, sneaking: false, sprinting: false, inWater: false, headInWater: false, inLava: false, onLadder: false,
+  equipment: new Array(4).fill(null), offhand: [null],
   inventory: new Array(36).fill(null), hotbar: 0, dead: false, fallStart: 0, regenTimer: 0, starveTimer: 0, hurtTimer: 0,
   lastSpaceTap: 0, lastWTap: 0, damageTimer: 0, spawn: [0, 80, 0], ticksAlive: 0, lastHurtBy: ''
 };
@@ -4306,9 +4415,12 @@ const Player = {
   SENS: 0.0022, fovTarget: 70,
   reset(spawn) {
     Object.assign(player, { x: spawn[0], y: spawn[1], z: spawn[2], vx: 0, vy: 0, vz: 0, health: 20, hunger: 20, saturation: 5, exhaustion: 0, air: 300, fire: 0, dead: false, flying: false, sprinting: false, sneaking: false, fallStart: spawn[1], yaw: 0, pitch: 0 });
-    player.spawn = spawn.slice();
+    player.spawn = spawn.slice();player.visualStep=0;player.swimming=false;player.equipment=new Array(4).fill(null);player.offhand=[null];player.eyeHeight=1.62;player.damageTimer=0;player.hurtTimer=0;player.inWater=player.headInWater=player.inLava=player.onLadder=false;player.onGround=false;player.noStep=false;Avatar.resetMotion?.();
   },
-  held() { return player.inventory[player.hotbar]; },
+  held(hand=this.useHand||'main') { return hand==='off'?player.offhand[0]:player.inventory[player.hotbar]; },
+  setHeld(stack,hand=this.useHand||'main'){if(hand==='off')player.offhand[0]=stack;else player.inventory[player.hotbar]=stack;},
+  withHand(hand,fn){const prev=this.useHand;this.useHand=hand;try{return fn();}finally{this.useHand=prev;}},
+  swapHands(){if(Screens.isOpen())return;const s=this.held('main');this.setHeld(this.held('off'),'main');this.setHeld(s,'off');Interaction.breaking=null;HUD.refreshHotbar();},
   isCreative() { return Game.mode === 'creative'; },
   forward() { return [-Math.sin(player.yaw), 0, -Math.cos(player.yaw)]; },
   lookDir() { const cp = Math.cos(player.pitch); return [-Math.sin(player.yaw) * cp, Math.sin(player.pitch), -Math.cos(player.yaw) * cp]; },
@@ -4327,7 +4439,7 @@ const Player = {
     if (Input.wheel && controls) { p.hotbar = ((p.hotbar + Input.wheel) % 9 + 9) % 9; Input.wheel = 0; HUD.refreshHotbar(); } else Input.wheel = 0;
     // Environment
     const feet = world.getDef(floor(p.x), floor(p.y + 0.1), floor(p.z)), body = world.getDef(floor(p.x), floor(p.y + 0.9), floor(p.z)), eye = world.getDef(floor(p.x), floor(p.y + p.eyeHeight), floor(p.z));
-    p.inWater = feet.id === B.water || body.id === B.water; p.headInWater = eye.id === B.water;
+    p.inWater = Physics.inFluid(p.x,p.y+.1,p.z,B.water)||Physics.inFluid(p.x,p.y+.9,p.z,B.water); p.headInWater = Physics.inFluid(p.x,p.y+p.eyeHeight,p.z,B.water);
     p.inLava = feet.id === B.lava || body.id === B.lava;
     p.onLadder = feet.climbable || body.climbable;
     // Movement input
@@ -4339,14 +4451,16 @@ const Player = {
       if ((k.ControlLeft || k.ControlRight) && mz > 0 && p.hunger > 6) p.sprinting = true;
       if (mz <= 0 || p.sneaking || p.hunger <= 6) p.sprinting = false;
     } else { p.sneaking = false; p.sprinting = false; }
-    p.eyeHeight = p.sneaking && !p.flying ? 1.27 : 1.62;
+    p.swimming=p.inWater&&p.headInWater&&p.sprinting&&mz>0&&!p.flying;
+    p.eyeHeight=Motion.damp(p.eyeHeight,p.sneaking&&!p.flying&&!p.inWater?1.27:1.62,18,dt);
     const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
     const f = this.forward(), r = [Math.cos(p.yaw), 0, -Math.sin(p.yaw)];
-    const wx = f[0] * mz + r[0] * mx, wz = f[2] * mz + r[2] * mx;
+    const swimForward=p.swimming?Math.cos(p.pitch):1;
+    const wx = f[0] * mz * swimForward + r[0] * mx, wz = f[2] * mz * swimForward + r[2] * mx;
     let speed = 4.317;
     if (p.sprinting) speed = 5.612; if (p.sneaking) speed = 1.31;
     if (p.flying) speed = p.sprinting ? 21 : 10.9;
-    else if (p.inWater || p.inLava) speed = p.inLava ? 1.2 : 2.2;
+    else if (p.inWater || p.inLava) speed = p.inLava ? 1.2 : p.swimming?4.1:2.4;
     else if (p.onLadder) speed = 2;
     const rate = p.flying ? 8 : (p.onGround ? 18 : (p.inWater ? 6 : 3));
     const kk = 1 - Math.exp(-rate * dt);
@@ -4358,19 +4472,32 @@ const Player = {
       p.vy += (vy * (p.sprinting ? 16 : 8) - p.vy) * (1 - Math.exp(-10 * dt));
       if (p.onGround && vy < 0) p.flying = false;
     } else if (p.inWater || p.inLava) {
-      if (jump) p.vy = Math.min(p.vy + 30 * dt, 4);
-      else p.vy = Math.max(p.vy - 10 * dt, p.inLava ? -1.5 : -3);
-      p.vy *= (1 - 2 * dt);
-      if (p.onGround && jump) p.vy = 4; // hop out of water
+      // Buoyant, damped swim control rather than alternating gravity/jump kicks.
+      let target=p.inLava?-.8:-.55;
+      if(p.swimming)target=Math.sin(p.pitch)*3.4;
+      if(jump)target=p.inLava?1.8:2.8;
+      if(p.sneaking)target=-2.4;
+      if(jump&&!p.inLava){
+        let surface=Math.floor(p.y+.1)+1;
+        while(surface<CHUNK_H&&world.getBlock(floor(p.x),surface,floor(p.z))===B.water)surface++;
+        surface=surface-1+Physics.fluidHeight(floor(p.x),surface-1,floor(p.z),B.water);
+        const bank=(p.hitX||p.hitZ)&&!p.headInWater&&Math.hypot(wx,wz)>.1;
+        target=bank?4.8:Math.min(target,Math.max(-.2,(surface+.05-p.eyeHeight-p.y)*8));
+      }
+      p.vy=Motion.damp(p.vy,target,7,dt);
     } else if (p.onLadder) {
       if (jump || (controls && k.KeyW)) p.vy = 2.35; else if (p.sneaking) p.vy = 0; else p.vy = Math.max(p.vy - this.gravity(dt), -2.35);
     } else {
       if (jump && p.onGround) { p.vy = Physics.JUMP_VEL; p.onGround = false; p.exhaustion += p.sprinting ? 0.2 : 0.05; }
       p.vy = Math.max(p.vy - Physics.GRAVITY * dt, -Physics.TERMINAL);
     }
-    p.stepHeight = p.sneaking ? 0.6 : 1.0;
+    p.stepHeight = .6;p.noStep=p.flying||p.inWater||p.inLava;
     const prevOnGround = p.onGround, prevY = p.y;
     Physics.move(p, p.vx * dt, p.vy * dt, p.vz * dt);
+    if((p.hitX||p.hitZ)&&controls&&Math.hypot(wx,wz)>.1&&!p.sneaking&&!p.flying&&!p.inLava&&
+      ((p.onGround&&!p.inWater&&Settings.value.autoJump)||(p.inWater&&jump&&!p.headInWater))&&Physics.canAutoJump(p,wx,wz)){
+      p.vy=p.inWater?6:Physics.JUMP_VEL;p.onGround=false;p.fallStart=p.y;
+    }
     if (p.hitX) p.vx = 0; if (p.hitZ) p.vz = 0;
     if (p.flying && (p.hitX || p.hitZ)) { /* no step penalty */ }
     // Fall damage
@@ -4422,6 +4549,7 @@ const Player = {
     if (p.dead || amount <= 0 || this.isCreative()) return;
     if (p.damageTimer > 0) return; // brief invulnerability (like vanilla's 10 ticks)
     p.damageTimer = 0.5;
+    amount=Equipment.absorb(amount,cause);
     p.health -= amount; p.hurtTimer = 0.3; p.exhaustion += 0.1; p.lastHurtBy = cause;
     if (knock) { p.vx += knock[0]; p.vy += knock[1]; p.vz += knock[2]; }
     Events.emit('playerHurt'); HUD.flashDamage();
@@ -4432,6 +4560,8 @@ const Player = {
     p.dead = true; p.health = 0;
     // Drop inventory
     for (let i = 0; i < p.inventory.length; i++) { const s = p.inventory[i]; if (s) { Entities.spawnItem(p.x, p.y + 1, p.z, s, (rng.next() - 0.5) * 4, 3, (rng.next() - 0.5) * 4); p.inventory[i] = null; } }
+    for(const slots of [p.equipment,p.offhand])for(let i=0;i<slots.length;i++){if(slots[i])Entities.spawnItem(p.x,p.y+1,p.z,{...slots[i]},(rng.next()-.5)*4,3,(rng.next()-.5)*4);slots[i]=null;}
+    HUD.refreshHotbar();
     Input.unlock();
     $('death-cause').textContent = 'You ' + cause.replace(/^was /, 'were ') + '.';
     $('death').classList.remove('hidden'); Viewport.fitPanels();
@@ -4440,6 +4570,7 @@ const Player = {
     const p = player;
     const s = p.spawn;
     Object.assign(p, { x: s[0], y: s[1], z: s[2], vx: 0, vy: 0, vz: 0, health: 20, hunger: 20, saturation: 5, exhaustion: 0, air: 300, fire: 0, dead: false, fallStart: s[1], damageTimer: 0 });
+    p.visualStep=0;Avatar.resetMotion();
     $('death').classList.add('hidden');
     HUD.refreshHotbar();
     Input.lock();
@@ -4458,6 +4589,7 @@ const Player = {
     else if (code === 'KeyW') { const now = performance.now(); if (now - p.lastWTap < 300 && p.hunger > 6) p.sprinting = true; p.lastWTap = now; }
     else if (code === 'KeyQ') Interaction.dropHeld(Input.keys.ControlLeft);
     else if (code === 'KeyF') Interaction.pickBlock();
+    else if (code === 'KeyX') this.swapHands();
     else if (code === 'KeyG') Game.toggleMode();
     else if (code === 'KeyT') { Sky.time = 1000; HUD.message('Time set to morning'); }
     else if (code === 'KeyR') Weather.toggle();
@@ -4568,14 +4700,16 @@ const Interaction = {
       this.crack.position.set(this.breaking.x + 0.5, this.breaking.y + 0.5, this.breaking.z + 0.5); this.crack.visible = true;
       $('breakhint').style.display = 'block'; $('breakhint').firstElementChild.style.width = (this.breaking.progress * 100) + '%';
     } else $('breakhint').style.display = 'none';
-    // Right button: use / place / eat
-    if (active && Input.buttons[2]) {
-      if (heldItem && heldItem.food && (p.hunger < 20 || Player.isCreative())) {
+    // Explicit offhand use works for any item; normal use retains main-hand priority.
+    const offUse=active&&Input.keys.KeyV,hand=offUse?'off':'main';
+    if(this.eatHand!==hand||this.eatStack!==Player.held(hand)){this.eatTimer=0;this.eatHand=hand;this.eatStack=Player.held(hand);}
+    if (active && (Input.buttons[2]||offUse)) Player.withHand(hand,()=>{
+      const stack=Player.held(),item=stack&&Items.get(stack.name);
+      if (item?.food && (p.hunger < 20 || Player.isCreative())) {
         this.eatTimer += dt;
-        if (this.eatTimer > 0.25 && Math.random() < dt * 8) Particles.burst(p.x, p.y + 1.4, p.z, 2, Atlas.avgColor.subarray(Atlas.index(heldItem.tex) * 3, Atlas.index(heldItem.tex) * 3 + 3));
-        if (this.eatTimer >= 1.6) { this.eatTimer = 0; Player.eat(heldItem); Inventory.consumeHeld(); }
+        if (this.eatTimer >= 1.6) { this.eatTimer = 0; Player.eat(item); Inventory.consumeHeld(); }
       } else if (this.useCooldown <= 0) { this.eatTimer = 0; this.use(); this.useCooldown = 0.25; }
-    } else this.eatTimer = 0;
+    }); else this.eatTimer = 0;
   },
 
   mine(dt) {
@@ -4634,10 +4768,12 @@ const Interaction = {
       if (def.model === 'door') { this.toggleDoor(t.x, t.y, t.z); return; }
       if (def.id === B.lever) { world.setMeta(t.x, t.y, t.z, world.getMeta(t.x, t.y, t.z) ^ 1); Redstone.onChange(t.x, t.y, t.z); return; }
     }
-    if (!item) return;
+    if(item?.armor){Equipment.equipHeld();return;}
+    if(!item||(!item.onUse&&item.type!=='block')){if(Player.useHand!=='off'&&Player.held('off'))return Player.withHand('off',()=>this.use());return;}
     // Item-specific behaviour
     if (item.onUse && item.onUse(t, held)) return;
     if (item.type === 'block') this.placeHeldBlock(item);
+    else if(Player.useHand!=='off'&&Player.held('off'))return Player.withHand('off',()=>this.use());
   },
   interact(def, x, y, z) {
     if (def.interactive === 'crafting') Screens.open('crafting');
@@ -4830,10 +4966,10 @@ const Inventory = {
     for (let i = 0; i < slots.length && count > 0; i++) { const s = slots[i]; if (s && s.name === name) { const n = Math.min(s.count, count); s.count -= n; count -= n; if (s.count <= 0) slots[i] = null; } }
     HUD.refreshHotbar(); return true;
   },
-  consumeHeld() { const s = Player.held(); if (!s) return; if (Player.isCreative()) return; s.count--; if (s.count <= 0) player.inventory[player.hotbar] = null; HUD.refreshHotbar(); },
+  consumeHeld() { const s = Player.held(); if (!s) return; if (Player.isCreative()) return; s.count--; if (s.count <= 0) Player.setHeld(null); HUD.refreshHotbar(); },
   replaceHeld(stack) {
     const s = Player.held(); if (!s) return;
-    if (s.count <= 1) player.inventory[player.hotbar] = stack;
+    if (s.count <= 1) Player.setHeld(stack);
     else { s.count--; const left = this.add(player.inventory, stack); if (left) Entities.spawnItem(player.x, player.y + 1, player.z, { name: stack.name, count: left }); }
     HUD.refreshHotbar();
   },
@@ -4841,8 +4977,21 @@ const Inventory = {
     const s = Player.held(); if (!s || Player.isCreative()) return;
     const it = Items.get(s.name); if (!it || !it.tool) return;
     s.dur = (s.dur || 0) + 1;
-    if (s.dur >= it.tool.durability) { player.inventory[player.hotbar] = null; HUD.message(it.displayName + ' broke!'); Particles.burst(player.x, player.y + 1.2, player.z, 8, [0.6, 0.6, 0.6]); }
+    if (s.dur >= it.tool.durability) { Player.setHeld(null); HUD.message(it.displayName + ' broke!'); Particles.burst(player.x, player.y + 1.2, player.z, 8, [0.6, 0.6, 0.6]); }
     HUD.refreshHotbar();
+  }
+};
+
+const Equipment = {
+  points(){return Math.min(20,player.equipment.reduce((n,s)=>n+(s?Items.get(s.name)?.armor?.points||0:0),0));},
+  accepts(i,s){return !s||(s.count===1&&Items.get(s.name)?.armor?.slot===ARMOR_SLOTS[i]);},
+  equipHeld(){const s=Player.held(),a=s&&Items.get(s.name)?.armor;if(!a)return false;const i=ARMOR_SLOTS.indexOf(a.slot);if(i<0)return false;const old=player.equipment[i];player.equipment[i]=s;Player.setHeld(old);HUD.refreshHotbar();return true;},
+  absorb(amount,cause=''){
+    // Fall/drowning/starvation bypass armor; impacts, attacks and heat wear it.
+    if(/fell|fall|drown|starv|void/i.test(cause))return amount;
+    const points=this.points();if(!points)return amount;
+    for(let i=0;i<4;i++){const s=player.equipment[i],a=s&&Items.get(s.name)?.armor;if(!a)continue;s.dur=(s.dur||0)+Math.max(1,Math.floor(amount/4));if(s.dur>=a.durability){player.equipment[i]=null;HUD.message(prettify(s.name)+' broke!');}}
+    HUD.refreshHotbar();return amount*(1-points*.04);
   }
 };
 
@@ -4923,10 +5072,21 @@ const Screens = {
   },
   slotHTML(c, i, cls = '') { return `<div class="slot ${cls}" data-c="${c}" data-i="${i}"><img alt=""><span class="cnt"></span><div class="dur hidden"><i></i></div></div>`; },
   gridHTML(c, n, cols, start = 0, cls = '') { let h = `<div class="grid" style="grid-template-columns: repeat(${cols}, 40px)">`; for (let i = 0; i < n; i++) h += this.slotHTML(c, start + i, cls); return h + '</div>'; },
-  playerInvHTML() { return `<div class="section"><div class="title">Inventory</div>${this.gridHTML('inv', 27, 9, 9)}</div><div class="section">${this.gridHTML('inv', 9, 9, 0)}</div>`; },
+  drawEquipment(){
+    const cv=$('equipment-preview');if(!cv)return;const c=cv.getContext('2d'),color=(i,fallback)=>{const s=player.equipment[i];return s?Items.get(s.name)?.armor?.color||fallback:fallback;};
+    c.clearRect(0,0,40,52);c.fillStyle='#263239';c.fillRect(0,0,40,52);const rect=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(x,y,w,h);};
+    rect(12,5,16,14,'#bf8c68');rect(12,4,16,4,'#45362c');rect(14,10,3,2,'white');rect(23,10,3,2,'white');rect(16,10,1,2,'#344954');rect(23,10,1,2,'#344954');rect(18,15,4,1,'#744c36');
+    rect(12,20,16,16,color(1,'#376e80'));rect(6,20,5,17,'#bf8c68');rect(29,20,5,17,'#bf8c68');
+    rect(12,37,7,12,color(2,'#30405c'));rect(21,37,7,12,color(2,'#30405c'));
+    if(player.equipment[0]){const h=color(0,'#c4d2dc');rect(11,3,18,4,h);rect(11,7,3,10,h);rect(26,7,3,10,h);}
+    if(player.equipment[1]){rect(5,20,7,6,color(1));rect(28,20,7,6,color(1));rect(13,21,2,13,'#ffffff44');}
+    if(player.equipment[3]){rect(11,45,8,5,color(3));rect(21,45,8,5,color(3));}
+  },
+  equipmentHTML(){return `<div class="equipment-row"><canvas id="equipment-preview" width="40" height="52" aria-label="Your equipped armor preview"></canvas>${ARMOR_SLOTS.map((name,i)=>`<div class="equip-cell"><small>${prettify(name)}</small>${this.slotHTML('armor',i)}</div>`).join('')}<div class="equip-cell off-cell"><small>Offhand · X</small>${this.slotHTML('offhand',0)}</div></div><div class="equipment-help">Any item in offhand · V / Off Use · X swaps hands</div>`;},
+  playerInvHTML() { return this.equipmentHTML()+ `<div class="section"><div class="title">Inventory</div>${this.gridHTML('inv', 27, 9, 9)}</div><div class="section">${this.gridHTML('inv', 9, 9, 0)}</div>`; },
   render() {
     const P = $('screen-panel'); const t = this.current;
-    this.containers = { inv: player.inventory, craft2: this.craft2, craft9: this.craft9, result: this.result };
+    this.containers = { armor:player.equipment,offhand:player.offhand, inv: player.inventory, craft2: this.craft2, craft9: this.craft9, result: this.result };
     let html = '';
     if (t === 'inventory') {
       if (Player.isCreative()) { this.current = 'creative'; this.render(); return; }
@@ -4982,15 +5142,17 @@ const Screens = {
       const tile = world.getTile(this.data.x, this.data.y, this.data.z);
       if (tile) { $('furnace-arrow').style.width = (tile.cook / Furnace.COOK_TICKS * 100) + '%'; $('furnace-flame').style.height = (tile.burnTotal ? tile.burn / tile.burnTotal * 100 : 0) + '%'; }
     }
-    this.renderCursor();
+    this.renderCursor();this.drawEquipment();HUD.refreshHotbar();
   },
   renderSlot(el, s) {
     const img = el.querySelector('img'), cnt = el.querySelector('.cnt'), dur = el.querySelector('.dur');
-    if (!s) { img.style.display = 'none'; cnt.textContent = ''; dur.classList.add('hidden'); return; }
+    if (!s) { el.setAttribute('aria-label','Empty slot');img.style.display = 'none'; cnt.textContent = ''; dur.classList.add('hidden'); return; }
     img.style.display = 'block'; img.src = Atlas.getIcon(s.name);
     cnt.textContent = s.count > 1 ? s.count : '';
     const it = Items.get(s.name);
-    if (it && it.tool && s.dur) { dur.classList.remove('hidden'); const f = 1 - s.dur / it.tool.durability; dur.firstElementChild.style.width = (f * 100) + '%'; dur.firstElementChild.style.background = f > 0.5 ? '#3f3' : f > 0.25 ? '#ff3' : '#f33'; }
+    const durability=it&&(it.tool?.durability||it.armor?.durability);
+    el.setAttribute('aria-label',it?it.displayName:'Empty slot');
+    if (durability && s.dur) { dur.classList.remove('hidden'); const f = Math.max(0,1 - s.dur / durability); dur.firstElementChild.style.width = (f * 100) + '%'; dur.firstElementChild.style.background = f > 0.5 ? '#3f3' : f > 0.25 ? '#ff3' : '#f33'; }
     else dur.classList.add('hidden');
   },
   renderCursor() {
@@ -5003,6 +5165,7 @@ const Screens = {
     if (!s) { tip.style.display = 'none'; return; }
     const it = Items.get(s.name); let text = it ? it.displayName : s.name;
     if (it && it.tool && it.tool.durability) text += `\nDurability ${it.tool.durability - (s.dur || 0)} / ${it.tool.durability}`;
+    if(it?.armor)text+=`\n${it.armor.points} armor · ${it.armor.durability-(s.dur||0)} / ${it.armor.durability} durability`;
     if (it && it.food) text += `\nRestores ${it.food.hunger / 2} hunger`;
     tip.textContent = text; tip.style.display = 'block';
     const r = el.getBoundingClientRect(); tip.style.left = (r.right + 6) + 'px'; tip.style.top = (r.top) + 'px';
@@ -5043,6 +5206,8 @@ const Screens = {
       }
       this.refresh(); return;
     }
+    if(c==='armor'&&!shift&&!Equipment.accepts(i,this.cursor))return;
+    if(shift&&s&&c==='inv'&&['inventory','creative'].includes(this.current)){const a=Items.get(s.name)?.armor,j=a?ARMOR_SLOTS.indexOf(a.slot):-1;if(j>=0&&!player.equipment[j]){player.equipment[j]=s;cont[i]=null;this.refresh();return;}}
     if (c === 'ffuel' && this.cursor && !Recipes.fuels[this.cursor.name]) return;
     if (shift && s) { // quick move
       let left;
@@ -5370,7 +5535,7 @@ const Mobs = {
       parts.body = this.box(g, 10, 8, 16, 0, legH + 4, 0, body);
       parts.head = this.box(g, 8, 8, 8, 0, legH + 6, -10, t === 'sheep' ? WOOL_COLORS[m.color] : skin, { face: face(skin) });
       for (const [lx, lz] of [[-3, -5], [3, -5], [-3, 5], [3, 5]]) parts.legs.push(this.box(g, 4, legH, 4, lx, legH, lz, skin, { pivotTop: true }));
-      if (t === 'cow') { this.box(g, 1, 3, 1, -4, legH + 10, -10, '#e8e8e8'); this.box(g, 1, 3, 1, 4, legH + 10, -10, '#e8e8e8'); }
+      if (t === 'cow') { this.box(parts.head, 1, 3, 1, -4, 4, 0, '#e8e8e8'); this.box(parts.head, 1, 3, 1, 4, 4, 0, '#e8e8e8'); }
     } else if (t === 'chicken') {
       parts.body = this.box(g, 6, 6, 8, 0, 8, 0, '#f4f4f4');
       parts.head = this.box(g, 4, 6, 3, 0, 13, -4, '#f4f4f4', { face: face('#f4f4f4') });
@@ -5397,7 +5562,7 @@ const Mobs = {
     hp.scale.set(0.8, 0.1, 1); hp.position.y = m.h + 0.35; hp.visible = false; g.add(hp);
     parts.hp = hp; parts.hpCanvas = cv;
     g.traverse(o => { if (o.isMesh) { o.userData.baseColors = (Array.isArray(o.material) ? o.material : [o.material]).map(mt => mt.color.clone()); } });
-    m.mesh = g; m.parts = parts;
+    m.mesh = g; m.parts = parts;g.rotation.y=m.bodyYaw??m.yaw;parts.head.userData.restY=parts.head.position.y;parts.body.userData.restY=parts.body.position.y;
   },
   updateHealthBar(m) {
     const ctx = m.parts.hpCanvas.getContext('2d');
@@ -5408,7 +5573,7 @@ const Mobs = {
   // ---- Spawning ----
   spawnMob(type, x, y, z) {
     const def = MOB_TYPES[type]; if (!def) return null;
-    const m = { type, def, x, y, z, vx: 0, vy: 0, vz: 0, w: def.w, h: def.h, yaw: rng.next() * Math.PI * 2, health: def.health, maxHealth: def.health, onGround: false, stepHeight: 1,
+    const m = { type, def, x, y, z, vx: 0, vy: 0, vz: 0, w: def.w, h: def.h, yaw: rng.next() * Math.PI * 2, health: def.health, maxHealth: def.health, onGround: false, stepHeight: .6,
       dead: false, deathTimer: 0, hurtTimer: 0, state: 'idle', stateTimer: rng.range(1, 3), moveX: 0, moveZ: 0, attackCooldown: 0, fire: 0, walkPhase: 0, hpTimer: 0, fuse: -1, age: 0, mesh: null, parts: null, sheared: false, regrow: 0, color: 'white', lightTimer: 0, fleeFrom: null };
     if (type === 'sheep') { let r = rng.int(100), pick = 'white'; for (const [c, w] of SHEEP_COLOR_WEIGHTS) { if (r < w) { pick = c; break; } r -= w; } m.color = pick; }
     m.hurt = (amount, source, kb) => this.hurt(m, amount, source, kb);
@@ -5525,7 +5690,7 @@ const Mobs = {
       // Sheep regrow wool by "eating grass"
       if (m.type === 'sheep' && m.sheared && --m.regrow <= 0) { m.sheared = false; this.rebuild(m); }
       // Passive mobs look at nearby player
-      if (d.passive && dist < 6 && m.state === 'idle') m.yaw = Math.atan2(-(p.x - m.x), -(p.z - m.z));
+      // Idle attention is animated independently of locomotion/body heading below.
     }
   },
   lineOfSight(m) { const ox = m.x, oy = m.y + m.h - 0.3, oz = m.z, dx = player.x - ox, dy = player.y + 1 - oy, dz = player.z - oz, l = Math.hypot(dx, dy, dz); return !Interaction.raycast(ox, oy, oz, dx / l, dy / l, dz / l, l); },
@@ -5533,6 +5698,7 @@ const Mobs = {
 
   // ---- Per-frame movement + animation ----
   update(dt) {
+    if(Game.paused)return;
     for (const m of this.list) {
       if (m.removed) continue;
       if (m.dead) {
@@ -5545,21 +5711,38 @@ const Mobs = {
       const inWater = world.getBlock(floor(m.x), floor(m.y + 0.2), floor(m.z)) === B.water;
       const k = 1 - Math.exp(-(m.onGround ? 10 : 2) * dt);
       m.vx += (m.moveX * speed - m.vx) * k; m.vz += (m.moveZ * speed - m.vz) * k;
-      if (inWater) { m.vy = Math.min(m.vy + 25 * dt, 2.5); }
+      m.noStep=inWater;
+      if (inWater) {
+        let top=floor(m.y+.2);while(top+1<CHUNK_H&&world.getBlock(floor(m.x),top+1,floor(m.z))===B.water)top++;
+        const surface=top+Physics.fluidHeight(floor(m.x),top,floor(m.z),B.water),rise=clamp((surface+.03-m.y-m.h*.8)*5,-1.5,2.5);
+        m.vy=Motion.damp(m.vy,rise,7,dt);
+      }
       else m.vy = Math.max(m.vy - Physics.GRAVITY * dt, -Physics.TERMINAL);
       const prevOnGround = m.onGround;
       Physics.move(m, m.vx * dt, m.vy * dt, m.vz * dt);
-      if ((m.hitX || m.hitZ) && m.onGround && !inWater) m.vy = Physics.JUMP_VEL * 0.95;
+      if ((m.hitX || m.hitZ) && m.onGround && !inWater && Physics.canAutoJump(m,m.moveX,m.moveZ)) {m.vy = Physics.JUMP_VEL * .95;m.onGround=false;}
       if (!prevOnGround && m.onGround && m.fallStart !== undefined) { const fd = m.fallStart - m.y; if (fd > 3) this.hurt(m, floor(fd - 3), 'fall'); }
       if (m.onGround || inWater) m.fallStart = m.y; else if (m.fallStart === undefined || m.y > m.fallStart) m.fallStart = m.y;
-      // Animation
-      const hs = Math.hypot(m.vx, m.vz);
-      m.walkPhase += hs * dt * 4;
-      const swing = Math.sin(m.walkPhase) * Math.min(1, hs) * 0.7;
-      m.parts.legs.forEach((l, i) => { l.rotation.x = swing * (i % 2 ? -1 : 1) * (i >= 2 ? -1 : 1); });
-      if (m.type === 'skeleton') { /* arms hold the bow */ } else m.parts.arms.forEach((a, i) => { if (m.type !== 'zombie') a.rotation.x = swing * (i % 2 ? 1 : -1) * 0.8; });
-      m.mesh.position.set(m.x, m.y, m.z);
-      m.mesh.rotation.y = m.yaw;
+      // Separate smooth body/head headings: idle glances, attention, breathing,
+      // and distance-driven gait without changing authoritative AI/attack bounds.
+      const hs=Math.hypot(m.vx,m.vz),blend=1-Math.exp(-12*dt);
+      m.walkPhase+=hs*dt*4;m.poseTime=(m.poseTime||0)+dt;
+      if(m.bodyYaw===undefined)m.bodyYaw=m.yaw;
+      const pd=Math.hypot(player.x-m.x,player.z-m.z),attention=!player.dead&&pd<8;
+      const look=attention?Math.atan2(-(player.x-m.x),-(player.z-m.z)):m.yaw+Math.sin(m.poseTime*.7)*.35;
+      let bodyTarget=m.yaw;
+      if(hs<.2&&attention)bodyTarget=look-clamp(Motion.delta(m.bodyYaw,look),-.7,.7);
+      m.bodyYaw=Motion.angle(m.bodyYaw,bodyTarget,hs>.2?7:3.5,dt);
+      const neck=clamp(Motion.delta(m.bodyYaw,look),-.95,.95);
+      m.parts.head.rotation.y=Motion.angle(m.parts.head.rotation.y,neck,10,dt);
+      const pitch=attention?clamp(Math.atan2(player.y+player.eyeHeight-(m.y+m.h*.85),Math.max(.2,pd)),-.55,.55):Math.sin(m.poseTime*.9)*.06;
+      m.parts.head.rotation.x=Motion.damp(m.parts.head.rotation.x,pitch,8,dt);
+      const breath=Math.sin(m.poseTime*2.2)*.009,swing=Math.sin(m.walkPhase)*Math.min(1,hs)*.7;
+      m.parts.head.position.y=m.parts.head.userData.restY+breath;
+      m.parts.body.position.y=m.parts.body.userData.restY+breath*.45;
+      m.parts.legs.forEach((l,i)=>{l.rotation.x=lerp(l.rotation.x,(inWater?.35:swing)*(i%2?-1:1)*(i>=2?-1:1),blend);});
+      m.parts.arms.forEach((a,i)=>{const target=m.type==='zombie'?-1.35+Math.sin(m.poseTime*2+i)*.06:m.type==='skeleton'?(i? -1.25:-.3):swing*(i%2?1:-1)*.8+Math.sin(m.poseTime*1.7+i)*.025;a.rotation.x=lerp(a.rotation.x,target,blend);});
+      m.mesh.position.set(m.x,m.y-Motion.step(m,dt),m.z);m.mesh.rotation.y=m.bodyYaw;
       if (m.fuse >= 0) { const s = 1 + (30 - m.fuse) / 30 * 0.25; m.mesh.scale.set(s, s, s); }
       // Hurt flash & lighting
       if (m.hurtTimer > 0) m.hurtTimer -= dt;
@@ -6022,6 +6205,7 @@ const HUD = {
   refreshHotbar() {
     const slots = $('hotbar').children;
     for (let i = 0; i < 9; i++) { const el = slots[i]; el.classList.toggle('sel', i === player.hotbar); Screens.renderSlot(el, player.inventory[i]); }
+    Screens.renderSlot($('offhand-hud'),player.offhand[0]);
     const s = player.inventory[player.hotbar];
     if (s && s.name !== this.lastName) { const it = Items.get(s.name); $('itemname').textContent = it ? it.displayName : s.name; $('itemname').style.opacity = 1; this.nameTimer = 1.5; }
     else if (!s) $('itemname').style.opacity = 0;
@@ -6038,11 +6222,12 @@ const HUD = {
     const cv = $('bars'), ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
     if (Player.isCreative()) return;
     const p = player;
+    const armor=Equipment.points();for(let i=0;i<10;i++){ctx.fillStyle=armor>i*2?'#c4d6e5':'#38414a';ctx.fillRect(i*8,2,6,6);ctx.fillStyle='#8297a7';ctx.fillRect(i*8+1,8,4,1);}
     for (let i = 0; i < 10; i++) {
       const hp = p.health - i * 2; const x = i * 8, y = 12;
       this.glyph(ctx, this.HEART, x, y, '#3a0d0d');
       if (hp >= 2) this.glyph(ctx, this.HEART, x, y, p.hurtTimer > 0 ? '#ff8080' : '#e32020');
-      else if (hp === 1) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, 4, 8); ctx.clip(); this.glyph(ctx, this.HEART, x, y, '#e32020'); ctx.restore(); }
+      else if (hp > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, 4, 8); ctx.clip(); this.glyph(ctx, this.HEART, x, y, '#e32020'); ctx.restore(); }
     }
     for (let i = 0; i < 10; i++) {
       const f = p.hunger - (9 - i) * 2; const x = 100 + i * 8, y = 12;
@@ -6053,6 +6238,7 @@ const HUD = {
     if (p.headInWater || p.air < 300) { const bubbles = Math.ceil(p.air / 30); for (let i = 0; i < bubbles; i++) this.glyph(ctx, this.BUBBLE, 100 + (9 - i) * 8, 2, '#9fd8ff'); }
   },
   update(dt) {
+    $('offhand-hud').disabled=!Input.active();
     const now = performance.now();
     this.frames++; this.uiTimer += dt;
     if (!this.fpsStart) this.fpsStart = now;
@@ -6090,7 +6276,7 @@ const Save = {
     }
     const extension=VoxelRuntime.snapshot();
     return { version: 1, seed: Game.seed, time: Sky.time, day: Sky.day, mode: Game.mode, raining: Weather.raining,
-      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory, pending, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying },
+      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory, equipment:p.equipment.map(s=>s?{...s}:null),offhand:p.offhand.map(s=>s?{...s}:null), pending, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying },
       chunks, ...(extension?{runtime:extension}:{}) };
   },
   // Atomic authoritative snapshot: only copying here; RLE/JSON/ZIP run off-thread.
@@ -6142,6 +6328,8 @@ const Save = {
       if (s.dur !== undefined) need(finite(s.dur, 0, 100000), 'Invalid durability');
     };
     need(Array.isArray(p.inventory) && p.inventory.length === 36, 'Invalid inventory'); p.inventory.forEach(stack);
+    if(p.equipment!==undefined){need(Array.isArray(p.equipment)&&p.equipment.length===4,'Invalid armor slots');p.equipment.forEach((s,i)=>{stack(s);need(!s||(s.count===1&&Items.get(s.name)?.armor?.slot===ARMOR_SLOTS[i]),'Invalid equipped armor');});}
+    if(p.offhand!==undefined){need(Array.isArray(p.offhand)&&p.offhand.length===1,'Invalid offhand');p.offhand.forEach(stack);}
     need(!p.pending || (Array.isArray(p.pending) && p.pending.length <= 14), 'Invalid pending stacks'); (p.pending || []).forEach(stack);
     need(Array.isArray(data.chunks) && data.chunks.length <= 1024, 'World exceeds the 1024 modified-chunk import limit');
     const keys = new Set();
@@ -6305,6 +6493,7 @@ const Game = {
       const pl = data.player;
       Player.reset(pl.spawn || [pl.x, pl.y, pl.z]);
       Object.assign(player, { x: pl.x, y: pl.y, z: pl.z, yaw: pl.yaw || 0, pitch: pl.pitch || 0, health: pl.health, hunger: pl.hunger, saturation: pl.saturation || 0, hotbar: pl.hotbar || 0, flying: !!pl.flying && this.mode === 'creative' });
+      player.equipment=(pl.equipment||[null,null,null,null]).map(s=>s?{...s}:null);player.offhand=(pl.offhand||[null]).map(s=>s?{...s}:null);
       this.freshSpawn = false;
       player.inventory = (pl.inventory || []).map(s => s ? { name: s.name, count: s.count, dur: s.dur } : null); while (player.inventory.length < 36) player.inventory.push(null);
     } else {
@@ -6326,7 +6515,7 @@ const Game = {
   },
   stop() {
     VoxelRuntime.stop();Interaction.targetRuntime=null;
-    this.running = false; this.ready = false; Avatar.root.visible = Avatar.hand.visible = false; Input.unlock(); Screens.close();
+    this.running = false; this.ready = false; Avatar.root.visible = Avatar.hand.visible = Avatar.offHand.visible = false; Input.unlock(); Screens.close();
     $('pause').classList.add('hidden'); $('start').classList.remove('hidden'); $('btn-continue').disabled = !Save.hasSave();
     world.reset(this.seed); Entities.clear(); Mobs.clear(); Particles.clear(); Weather.points.visible = false; Viewport.fitPanels();
   },
@@ -6772,7 +6961,7 @@ class RuntimeHost {
 const VoxelRuntime=new RuntimeHost();
 Object.defineProperty(window,'VoxelRuntime',{value:VoxelRuntime,writable:false,configurable:false,enumerable:true});
 // Bootstrap lexical engine ownership once. Further registrations are automatic.
-for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Input,AudioSystem,Save,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack}))VoxelRuntime.registerSystem('engine:'+id,value);
+for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,Input,AudioSystem,Save,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack}))VoxelRuntime.registerSystem('engine:'+id,value);
 for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});
 for(const [id,ctor]of Object.entries({RuntimeValue,RuntimeEntity,RuntimeDimension,Rand,Noise,GrowBuf,Chunk,World,MeshBuilder,WorkerManager}))VoxelRuntime.classes.register('engine:'+id,ctor,{abstract:['RuntimeValue','RuntimeEntity','RuntimeDimension'].includes(id),metadata:{native:true}});
 
