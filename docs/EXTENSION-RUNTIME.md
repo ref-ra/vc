@@ -2,6 +2,10 @@
 
 JavaScript remains the coordinator and owner of gameplay, rendering, DOM and authoritative mutable state. This increment adds managed execution environments, not a second engine. It does **not** promise that WASM is faster than JavaScript, automatically migrate game systems, interpret every language or make arbitrary code safe.
 
+## Automatic core integration follow-up
+
+The previous C++ lab was optional and was not a gameplay optimization. The game now has [automatic built-in CPU backends](CORE-COMPUTE.md) for native mesh normal/bounds preparation and save RLE, running in the existing EngineWorkers pool without mod entries or approvals. `extensions.snapshot().builtInCompute` exposes those native diagnostics; built-in kernels do not incur addon RPC/lifecycle overhead. Per-workload measurements may select JS. This is a real core connection, not a claim that every system is ported or FPS improved.
+
 ## Repository audit and integration decisions
 
 Before implementation, the repository's tracked engine, runtime, workers, declarations, all example mods, tests, tooling, schemas and documentation were inventoried. Key existing ownership boundaries:

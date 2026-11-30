@@ -229,6 +229,7 @@ export interface ExtensionRuntimeManager {
   ): Promise<boolean>;
   snapshot(): {
     version: 1;
+    builtInCompute: unknown;
     limits: ExtensionRuntimeManager["limits"];
     capabilities: any;
     extensions: ExtensionInfo[];

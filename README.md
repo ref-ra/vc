@@ -8,6 +8,8 @@ Built with [Three.js](https://threejs.org/) (r128) and [JSZip](https://stuk.gith
 
 ## Latest upgrade
 
+**Core performance integration — no mod required:** native chunk normal/bounds preparation and save RLE now have built-in C++/WASM backends in the existing worker pool, with measured per-workload selection and JS fallback. This is automatic; the optional Worker Lab is not required. Selected kernels are faster in local measurements, but complete chunk timing is roughly unchanged: no FPS gain is claimed. [Implementation, measurements and limits](docs/CORE-COMPUTE.md). Verified with 145/145 sequential regression checks plus an 8/8 focused memory-cap/core pass.
+
 **Multi-language runtime foundation:** managed adapters, precompiled **C/C++ WebAssembly**, optional modular ES6 glue, bounded worker execution, owned binary resources and one DTO bridge into the existing Core APIs. JavaScript still coordinates the game. [Architecture, usage and compatibility](docs/EXTENSION-RUNTIME.md) · [C++ Worker Lab example](examples/wasm-compute/README.md). No compiler is needed to execute the supplied binary; Python/Lua and pthreads are not bundled.
 
 **Mobile layout editor:** Settings → Controls & camera → Edit mobile control layout. Move and resize the joystick and individual buttons; save separate portrait/landscape profiles, cancel, or reset. **World features:** choose rare structure generation and hostile spawning when creating a world. Fourteen seeded discovery types and smoother forward-facing player/mob poses, neck pivots, brief curiosity, grazing and lost-target investigation are now built in. See [layout, world rules and living-world notes](docs/CONTROLS-AND-LIVING-WORLDS.md).

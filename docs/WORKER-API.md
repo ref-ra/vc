@@ -133,3 +133,7 @@ The responsiveness comparison reports **both** elapsed preparation time and main
 ## Language-extension lanes
 
 The [multi-language foundation](EXTENSION-RUNTIME.md) reuses this WorkerManager/protocol for bounded, stateful WASM lanes (at most two extra workers, one on coarse-pointer devices), distinct from the native stateless kernel pool. They keep instances warm until unload, do not silently select a synchronous WASM fallback, and fault/terminate on cancellation or timeout instead of replaying a lost heap. The normal engine pool policy above is unchanged. Optional offline packaging embeds the same JSZip in save-worker bootstrap as on main.
+
+## Automatic built-in C++ CPU kernels
+
+Native `chunk.mesh` and `storage.encode` now lazily initialize embedded C++/WASM helpers inside this same native pool. Normals/bounds and save RLE use measured JS/WASM selection, preserve JS fallbacks and existing publication guards, and create no addon/mod or additional worker. See [CORE-COMPUTE.md](CORE-COMPUTE.md) for scratch caps, lifecycle, source/provenance and honest kernel-versus-end-to-end measurements. Main/urgent work stays cooperative JS.

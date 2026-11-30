@@ -670,6 +670,8 @@ class ExtensionRuntimeManager {
   snapshot() {
     return {
       version: 1,
+      builtInCompute:
+        this.runtime.systems["engine:CoreCompute"]?.snapshot() || null,
       limits: this.limits,
       capabilities: this.capabilities(),
       extensions: [...this.records.values()].map((e) => this.describe(e)),

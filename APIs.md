@@ -4,6 +4,8 @@ Implemented in `index.html`; no bundler, extra runtime library, native extension
 
 **Language-runtime foundation:** `VoxelRuntime.extensions` now manages runtime adapters, reviewed manifests, C/C++ WebAssembly (raw and modular ES6 glue), bounded worker lanes, binary ownership and a shared DTO bridge into these existing APIs. [Full contract / audit / compatibility](docs/EXTENSION-RUNTIME.md), [manifest schema](docs/extension.schema.json), [declarations](types/extensions.d.ts), [working C++ example](examples/wasm-compute/README.md). The standard JS game/mod APIs below are retained.
 
+**Automatic core compute:** normal gameplay now uses built-in C++/WASM candidates for native chunk normals/bounds and save RLE, independent of addon activation. `engine:CoreCompute` and `VoxelRuntime.extensions.snapshot().builtInCompute` expose policy/counter/timing diagnostics. See [CORE-COMPUTE.md](docs/CORE-COMPUTE.md); this is selected CPU offload, not an FPS guarantee.
+
 ## 1. Host entry point and discovery
 
 `window.VoxelRuntime` is a non-replaceable global reference. The runtime exists before `Game.init`; renderer/scene/camera/workers are initially null, then their live providers resolve the real initialized objects.
@@ -21,7 +23,7 @@ rt.classes.describe('engine:RuntimeEntity');
 rt.diagnostics;                      // last 100 owned errors, phase/message/time
 ```
 
-The bootstrap catalog connects the existing lexical engine objects once: Game, world, player, Player, Entities, Mobs, Physics, Interaction, Graphics, Environment, Avatar, Input, AudioSystem, Save, Resources, ChunkManager, Terrain, Mesher, Atlas, Blocks, Items, Settings, Scheduler, Events, WorkerIntegration, Sky, Weather, Particles, Inventory, RenderQuality, Viewport, TouchControls, THREE, HUD, Menus, Screens, ResourcePack, plus live renderer/scene/camera/workers providers. The class catalog includes the actual Rand, Noise, GrowBuf, Chunk, World, MeshBuilder and WorkerManager constructors and the three extension base classes.
+The bootstrap catalog connects the existing lexical engine objects once: Game, world, player, Player, Entities, Mobs, Physics, Interaction, Graphics, Environment, Avatar, CoreCompute, Input, AudioSystem, Save, Resources, ChunkManager, Terrain, Mesher, Atlas, Blocks, Items, Settings, Scheduler, Events, WorkerIntegration, Sky, Weather, Particles, Inventory, RenderQuality, Viewport, TouchControls, THREE, HUD, Menus, Screens, ResourcePack, plus live renderer/scene/camera/workers providers. The class catalog includes the actual Rand, Noise, GrowBuf, Chunk, World, MeshBuilder and WorkerManager constructors and the three extension base classes.
 
 **New registrations automatically appear in discovery and live system lookup.** They do not require a new host wrapper or a hardcoded name list. System registration is not automatic scheduling: a system explicitly subscribes to a phase with `ctx.hook`. Registered native classes are their real constructors; creating another World or extending Player's internals does not magically replace the active engine singleton. Use the supported dimension/entity paths below, or an explicit scoped patch.
 

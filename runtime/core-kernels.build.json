@@ -1,0 +1,8 @@
+{
+  "source": "core-kernels.cpp",
+  "binary": "core-kernels.wasm",
+  "sourceSHA256": "2162ccc4cdbcf8b2359d527920e0f3d63f72400a476608f28b15fba1399d5d9e",
+  "binarySHA256": "45ea92e225e91c4ab4637bd3b975ceae6ce1239a6dd8190a80665f9826733d92",
+  "toolchain": "Zig LLVM wasm32-freestanding",
+  "build": "ZIG=/path/to/zig sh tools/build-core-kernels.sh"
+}
