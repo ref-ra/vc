@@ -256,6 +256,96 @@
   .mod-empty { text-align:center; padding:32px 20px; border:1px solid #8dafa51f; border-radius:12px; }.mod-empty p { max-width:420px; margin:10px auto !important; color:#a8bebe; }
   @media(max-width:540px) { #mods-panel { padding:17px; border-radius:12px; } #mods-drop { align-items:stretch; flex-direction:column; padding:16px; } .mod-card-heading { gap:9px; flex-wrap:wrap; } .mod-pill { margin-left:auto; } #mods .mod-card-actions .btn { flex:1; } .mod-topbar { gap:8px; } #mods-panel h1 { font-size:23px; } }
 
+
+  /* Voxelcraft / Field Notes — one quiet, responsive interface language. */
+  :root { --panel:#12212b;--panel-dark:#0a151d;--panel-light:#55736f;--slot:#1b303a;--text:#e4eeea;--accent:#bfdc96; }
+  body { font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  #hud,#touch-controls,.cnt,kbd,#title-sub,.eyebrow {font-family:ui-monospace,SFMono-Regular,Consolas,monospace;}
+  .overlay {background:#030d17a6;padding:16px;}
+  .overlay > .panel {background:linear-gradient(145deg,#1a3039fa,#101c27fc);color:#dce9e6;border:1px solid #648e8266;border-radius:16px;padding:22px;box-shadow:0 26px 100px #0008;animation:panel-enter .2s ease-out;}
+  .panel h1,.panel h2,.panel h3,.section .title {color:#edf4df;}
+  .panel p {color:#a9c0be;line-height:1.6;}
+  .btn {font-family:inherit;text-shadow:none;border:1px solid #658a8270;background:#25414c;border-radius:8px;min-height:38px;padding:9px 14px;transition:background .14s,border-color .14s,box-shadow .14s,transform .14s;}
+  .btn:hover:not(:disabled) {background:#355a61;border-color:#b4d796aa;box-shadow:0 4px 18px #0002;}
+  .btn:active:not(:disabled) {transform:translateY(1px) scale(.98);}
+  .btn:disabled {opacity:.45;cursor:default;}
+  .btn.primary,#worlds-new {background:#c0dca0!important;color:#19352e!important;border-color:#c0dca0!important;font-weight:700;}
+  .btn.small {min-height:32px;border-radius:6px;}
+  input[type=text],input[type=number],input[type=search],select {font-family:inherit;font-size:13px;border:1px solid #6d958274;background:#0c1b25;color:#e3eddf;border-radius:7px;padding:10px 11px;max-width:100%;min-height:40px;}
+  input:focus,select:focus {outline:2px solid #bfdc9677;outline-offset:2px;}
+  input::placeholder {color:#7a969b;}
+  input[type=range],input[type=checkbox] {accent-color:#bedc97;}
+  .slot {background:linear-gradient(145deg,#223d45,#152a35);border:1px solid #62867c66;border-radius:5px;transition:background .12s,box-shadow .12s;}
+  .slot:hover {background:#37554f;box-shadow:inset 0 0 0 1px #c7df9d88;}
+  .grid {gap:3px;}
+  .equip-cell small,.equipment-help {color:#a9c5bd;}
+  #equipment-preview {border:1px solid #60857466;border-radius:6px;background:#0c1c25;}
+  #screen-tools {background:#172b35;top:-22px;padding:6px 0 10px;border-bottom:1px solid #86b19122;margin-bottom:12px;}
+  #screen-panel h2 {font-size:19px;letter-spacing:-.4px;}
+  .section .title {font-size:11px;letter-spacing:1px;text-transform:uppercase;margin:12px 0 7px;}
+  #hotbar {border:1px solid #86a89977;background:#0b1a23b8;border-radius:8px;padding:3px;gap:2px;backdrop-filter:blur(7px);}
+  .hslot {border:1px solid #8ca79833;border-radius:5px;background:#19303bad;}
+  .hslot.sel {border-color:#d1e8b0;box-shadow:inset 0 0 0 1px #d1e8b099,0 0 12px #b9de9622;background:#3c5647ab;}
+  #offhand-hud {border-color:#9eb29588;}
+  #tooltip {background:#0c1b28f5;border:1px solid #9eb68466;border-radius:8px;padding:9px 12px;color:#e6eddb;box-shadow:0 6px 25px #0005;}
+  #msgs div {border-radius:7px;border-left:2px solid #bad78c;background:#101e2ac9;padding:6px 10px;font-size:11px;line-height:1.5;margin-top:5px;}
+  #mode {border-radius:8px;background:#0d202c99;padding:6px 9px;color:#d1dec8;font-size:11px;}
+  #debug {border-radius:7px;background:#0d202c88;font-size:10px;line-height:14px;}
+  #loadbar {height:7px;border:0;background:#395246;border-radius:8px;overflow:hidden;margin-top:18px;}
+  #loadbar i {background:linear-gradient(90deg,#779f74,#d5e7ad);transition:width .2s;}
+  #loading .panel {min-width:min(350px,90vw);text-align:center;padding:32px;}
+  #loading h2 {font-size:18px;}
+  #death h1 {color:#efaa96!important;}
+  #start .world-actions .btn:first-child {background:#bed69d;color:#183b2a;border-color:#bed69d;}
+  #start {background:radial-gradient(ellipse at 8% 0%,#6da87340,transparent 55%),radial-gradient(ellipse at 90% 80%,#42819230,transparent 55%),#07141edb;}
+  #start > .world-hub {width:900px;min-width:0;max-width:100%;padding:30px!important;border-radius:20px!important;}
+  .hub-heading {display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:22px;}
+  .hub-heading .eyebrow {font-size:9px;letter-spacing:2px;color:#b3cd91;margin-bottom:9px;}
+  #title-logo {font-size:37px;letter-spacing:-1.7px;font-weight:850;line-height:1.1;}
+  #title-logo span {font-size:12px;color:#88a4a0;letter-spacing:2px;font-weight:400;vertical-align:middle;}
+  #title-sub {font-size:12px;color:#9eb8b4;letter-spacing:0;margin-top:9px;}
+  .hub-orbit {font-size:70px;color:#c8e39b;text-shadow:0 0 50px #a1c58088;line-height:1;}
+  .hub-nav {display:flex;gap:7px;flex-wrap:wrap;padding-bottom:22px;border-bottom:1px solid #a0c29a26;}
+  .hub-nav .btn {min-width:0;margin:0;font-size:12px;}
+  .hub-section {display:flex;justify-content:space-between;gap:16px;align-items:center;margin-top:23px;}
+  .hub-section h2 {font-size:20px;margin:0;letter-spacing:-.5px;}
+  #worlds-count {font-size:11px;color:#bbd2a4;background:#bdcf9914;border:1px solid #aabb7733;border-radius:12px;padding:2px 7px;margin-left:6px;vertical-align:middle;}
+  .hub-section p {font-size:11px;margin-top:4px;}
+  #worlds-search {width:190px;min-width:0;font-size:12px;}
+  #worlds-status {font-size:10px;color:#93aba5;margin:12px 0;}
+  #worlds-status[data-error=true] {color:#edbb9d;}
+  #worlds-list {display:grid;gap:9px;max-height:300px;overflow:auto;padding:2px;}
+  .world-empty {padding:24px;border:1px dashed #77947b55;border-radius:10px;text-align:center;color:#a9c0b3;font-size:12px;}
+  .world-card {display:flex;align-items:center;gap:15px;border:1px solid #88a88933;padding:15px;border-radius:12px;background:linear-gradient(125deg,#a1ba8b0b,#9ec6c403);transition:border-color .16s,background .16s;}
+  .world-card:hover {border-color:#b2ca8288;background:#90ba8d0c;}
+  .world-icon {width:56px;height:56px;flex:none;border-radius:12px;background:linear-gradient(145deg,#719965,#335549);display:grid;place-items:center;color:#e0edbe;font-size:33px;border:1px solid #a9cc8d55;}
+  .world-icon.flat {background:linear-gradient(145deg,#728e97,#354f65);}
+  .world-card-body {flex:1;min-width:0;}
+  .world-card h3 {font-size:16px;letter-spacing:-.3px;margin:0;overflow-wrap:anywhere;}
+  .world-card p {font-size:11px;margin:4px 0;}
+  .world-card small {font-size:9px;color:#92aca5;}
+  .world-actions {display:flex;flex-wrap:wrap;gap:4px;max-width:210px;justify-content:flex-end;}
+  .world-actions .btn {min-width:60px;margin:0;font-size:10px;}
+  .world-actions .btn:first-child {background:#b8d39c;color:#173b2d;border-color:#b8d39c;}
+  #world-create {margin-top:18px;border:1px solid #91b59644;border-radius:12px;background:#9bbf8b05;padding:17px;}
+  #world-create summary {font-size:15px;font-weight:650;color:#d9e6c4;cursor:pointer;}
+  #world-create summary span {font:8px monospace;letter-spacing:1px;color:#87a298;margin-left:12px;}
+  .create-grid {display:grid;grid-template-columns:1fr 1fr;gap:15px 18px;margin:20px 0 15px;}
+  .create-grid label {display:flex;flex-direction:column;gap:7px;color:#c8d9c7;font-size:11px;}
+  .create-grid label small {display:inline;color:#89a399;font-size:9px;}
+  .create-grid input,.create-grid select {width:100%;}
+  .create-note {align-self:center;color:#93b0a5;font-size:11px;line-height:1.7;}
+  #btn-play {margin:0;min-width:180px;}
+  #dropzone {border:1px dashed #85a78744;background:#9cbb8a05;border-radius:10px;padding:12px;margin-top:20px;font-size:11px;color:#a0b7ae;}
+  #packstatus {font-size:10px;margin-top:5px;color:#92aaa2;}
+  #world-confirm {position:absolute;inset:25% 8% auto;background:#192e3c;border:1px solid #bdd49888;border-radius:14px;padding:24px;box-shadow:0 0 0 100vmax #03121acf,0 25px 100px #000b;z-index:5;}
+  #world-confirm h3 {margin-top:0;}
+  #world-confirm-text {margin:15px 0;}
+  .touch-btn {border-radius:12px;border:1px solid #b5cba66e;background:#122b39a8;box-shadow:inset 0 1px 0 #ffffff12;backdrop-filter:blur(5px);}
+  @keyframes panel-enter {from {opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+  @media(max-width:600px){#start > .world-hub {padding:18px!important;border-radius:13px!important;}#title-logo{font-size:29px;}#title-logo span{display:none;}.hub-orbit{font-size:45px;}.hub-heading .eyebrow{font-size:7px;letter-spacing:1px;}.hub-section{align-items:flex-start;flex-direction:column;gap:10px;}#worlds-search{width:100%;}.world-card{flex-wrap:wrap;padding:12px;gap:10px;}.world-actions{max-width:none;width:100%;}.world-actions .btn{flex:1;}.world-icon{width:43px;height:43px;}.create-grid{grid-template-columns:1fr;}#world-create summary span{display:none;}.hub-nav .btn{flex:1;min-width:85px;}#world-confirm{inset:12% 4% auto;padding:17px;}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
+
 </style>
 </head>
 <body>
@@ -317,8 +407,9 @@
         <input type="file" id="import-file" accept=".json" class="hidden">
       </div>
       <div class="row">
+        <button class="btn hidden" id="nether-return">Return to Overworld</button>
         <button class="btn" id="btn-mode">Toggle Creative/Survival</button>
-        <button class="btn" id="btn-newworld">New World (title screen)</button>
+        <button class="btn" id="btn-newworld">Save & return to worlds</button>
         <label>Render distance <input type="range" id="rd-slider" min="2" max="12" value="6"> <span id="rd-val">6</span></label>
       </div>
       <div class="row">
@@ -345,9 +436,9 @@
         <div><kbd>Esc</kbd> pause / release mouse</div>
         <div>Right-click <b>crafting table</b>, <b>furnace</b>, <b>chest</b>, <b>door</b>, <b>lever</b> to use</div>
         <div><b>Hoe</b> on dirt → farmland; <b>seeds</b> on farmland; <b>shears</b> on sheep</div>
-        <div><b>Flint &amp; steel</b> on TNT to ignite; <b>bucket</b> on water/lava</div>
+        <div><b>Flint &amp; steel</b> on TNT or inside a 4 × 5 obsidian frame; <b>bucket</b> on water/lava</div>
       </div>
-      <p class="warn">World auto-saves to localStorage every 60 s. Modified chunks only are stored; the rest regenerates from the seed.</p>
+      <p class="warn">World auto-saves to this browser every 60 s. Export backups before clearing site data. Modified chunks only are stored; the rest regenerates from the seed.</p>
     </div>
   </div>
 
@@ -403,6 +494,7 @@
           <label>Mouse sensitivity <output></output><input data-setting="sensitivity" type="range" min="0.2" max="3" step="0.1"></label>
           <label>Touch sensitivity <output></output><input data-setting="touchSensitivity" type="range" min="0.2" max="3" step="0.1"></label>
           <label>Field of view <output></output><input data-setting="fov" type="range" min="55" max="95" step="1"></label>
+          <label><input data-setting="uiSounds" type="checkbox"> Interface sounds</label>
           <label><input data-setting="autoJump" type="checkbox"> Smooth auto-jump over blocks (sneak to bypass)</label>
           <label><input data-setting="thirdPerson" type="checkbox"> Third-person camera (F5 / View)</label>
           <label>Touch button size <output></output><input data-setting="controlSize" type="range" min="0.75" max="1.35" step="0.05"></label>
@@ -437,7 +529,7 @@
       <p class="mod-muted"><strong>Odyssey</strong>: spawn a rocket, board, count down and ride through changing atmosphere to an Earth reveal, powered lunar descent and touchdown. K / Step onto Moon enters the playable lunar surface. Low gravity, samples, clear glazed cockpit with drag look, and prelaunch vibration. J spawn · K board/disembark · L launch · C camera · O return to Earth. Full player/update guide included.</p>
       <details id="mods-starter-guide" class="mod-guide" open>
         <summary>How to play Pocket Realms · NOT a Nether portal</summary>
-        <p><strong>No obsidian frame or flint &amp; steel is needed.</strong> Pocket Realms is a pocket-world demo, not a Minecraft Nether mod. Flint &amp; steel still only lights ordinary fire.</p>
+        <p><strong>No obsidian frame or flint &amp; steel is needed.</strong> Pocket Realms is a pocket-world demo, not a Minecraft Nether mod. This demo ring uses Use; built-in Nether travel instead uses an ignited obsidian frame.</p>
         <ol style="font-size:12px;line-height:1.7;padding-left:20px">
           <li>Import the starter ZIP and choose <strong>Review &amp; enable</strong>. Its card must say <strong>Active</strong>.</li>
           <li>Close Mods and select <strong>Back to Game</strong>, or start a world. Closing Mods alone leaves the game paused.</li>
@@ -490,22 +582,23 @@ exports.activate = ctx =&gt; {
 
   <!-- Title / start screen -->
   <div id="start" class="overlay">
-    <div class="panel" style="min-width: 520px; background: rgba(40,40,40,0.9); color:#ddd;">
-      <div id="title-logo">VOXELCRAFT</div>
-      <div id="title-sub">EXPLORE · BUILD · SURVIVE</div>
-      <div class="row">
-        <label>Seed: <input type="text" id="seed-input" placeholder="random" style="width:200px"></label>
-        <label>Mode:
-          <select id="mode-select"><option value="survival">Survival</option><option value="creative">Creative</option></select>
-        </label>
-        <label>Render: <input type="number" id="rd-input" min="2" max="12" value="6" style="width:60px"></label>
-      </div>
-      <div class="row">
-        <button class="btn" id="btn-play">Play New World</button>
-        <button class="btn" id="btn-continue">Continue Saved World</button>
-        <button class="btn" id="btn-title-settings">Settings</button>
-        <button class="btn" id="btn-title-mods">Mods</button>
-      </div>
+    <div class="panel world-hub">
+      <div class="hub-heading"><div><div class="eyebrow">A LITTLE WORLD. ENDLESS POSSIBILITIES.</div><div id="title-logo">VOXELCRAFT<span> / PLAY</span></div><div id="title-sub">Your next adventure starts here.</div></div><div class="hub-orbit" aria-hidden="true">◇</div></div>
+      <div class="hub-nav"><button class="btn" id="worlds-new">+ Create a world</button><button class="btn" id="btn-continue">Continue latest</button><button class="btn" id="btn-title-settings">Settings</button><button class="btn" id="btn-title-mods">Mods</button><label class="btn" for="world-import">Import world<input id="world-import" type="file" accept=".json" class="hidden"></label></div>
+      <div class="hub-section"><div><h2>Your worlds <span id="worlds-count">0</span></h2><p>Build something worth coming back to.</p></div><input id="worlds-search" type="search" placeholder="Find a world…" aria-label="Search worlds"></div>
+      <p id="worlds-status" role="status" aria-live="polite">Opening your world library…</p>
+      <div id="worlds-list"></div>
+      <details id="world-create" open><summary>Create a new world <span>NAME IT. SHAPE IT. MAKE IT YOURS.</span></summary>
+        <div class="create-grid">
+          <label>World name<input id="world-name" type="text" maxlength="80" placeholder="My new world" value="My new world"></label>
+          <label>Seed <small>optional</small><input type="text" id="seed-input" maxlength="512" placeholder="Leave blank for a surprise"></label>
+          <label>Game mode<select id="mode-select"><option value="survival">Survival · gather, craft, survive</option><option value="creative">Creative · unlimited building</option></select></label>
+          <label>World type<select id="world-type"><option value="infinite">Infinite · hills, oceans & caves</option><option value="flat">Flat · a clean canvas</option></select></label>
+          <label>View distance <small>chunks</small><input type="number" id="rd-input" min="2" max="12" value="6"></label>
+          <div class="create-note">Both types explore outward as you travel. Nether: build a 4 × 5 obsidian frame (2 × 3 empty inside), ignite the inside base with flint &amp; steel, then step in.</div>
+        </div><button class="btn primary" id="btn-play">Create & explore →</button>
+      </details>
+      <div id="world-confirm" class="hidden" role="dialog" aria-modal="true" aria-labelledby="world-confirm-title"><h3 id="world-confirm-title">Manage world</h3><input id="world-rename" maxlength="80" aria-label="World name"><p id="world-confirm-text"></p><div class="row"><button id="world-confirm-ok" class="btn">Confirm</button><button id="world-confirm-cancel" class="btn">Cancel</button></div></div>
       <div id="dropzone">
         Drop a Minecraft Java resource pack (.zip) here, or
         <label class="btn small" for="pack-file">Choose .zip</label>
@@ -1830,8 +1923,8 @@ for (const b of BIOMES) { b.grassRGB = hexToRgb(b.grass); b.foliageRGB = hexToRg
 
 const Terrain = {
   seed: 0,
-  init(seed) {
-    this.seed = seed;
+  init(seed,worldType='infinite') {
+    this.seed = seed;this.worldType=worldType;
     this.nCont = new Noise(seed + ':cont'); this.nEro = new Noise(seed + ':ero'); this.nHill = new Noise(seed + ':hill');
     this.nRidge = new Noise(seed + ':ridge'); this.nTemp = new Noise(seed + ':temp'); this.nHum = new Noise(seed + ':hum');
     this.nCaveA = new Noise(seed + ':caveA'); this.nCaveB = new Noise(seed + ':caveB'); this.nRavine = new Noise(seed + ':ravine');
@@ -1840,6 +1933,7 @@ const Terrain = {
   },
   // Column sample: height of the top solid block (y) and biome id.
   sample(x, z) {
+    if(this.worldType==='flat')return {h:63,biome:BIO_PLAINS,temp:.6,hum:.5};
     const cont = this.nCont.fbm2(x * 0.0012, z * 0.0012, 4);
     const ero = this.nEro.fbm2((x + 1000) * 0.003, (z + 1000) * 0.003, 3);
     const hills = this.nHill.fbm2(x * 0.012, z * 0.012, 4);
@@ -1872,11 +1966,15 @@ const Terrain = {
     this.finishGeneration(c,cols);
   },
   finishGeneration(c,cols) {
-    c.state=CH_GENERATED; world.applyPending(c); this.decorateChunk(c,cols);
+    c.state=CH_GENERATED; world.applyPending(c); if(this.worldType!=='flat')this.decorateChunk(c,cols);
   },
   *generateBaseSteps(c) {
     const bl = c.blocks, meta = c.meta, ox = c.cx * CHUNK_W, oz = c.cz * CHUNK_W;
     const cols = new Array(256);
+    if(this.worldType==='flat'){
+      for(let x=0;x<16;x++){for(let z=0;z<16;z++){const base=(x<<11)|(z<<7);for(let y=0;y<64;y++)bl[base|y]=y===0?B.bedrock:y<60?B.stone:y<63?B.dirt:B.grass_block;cols[x*16+z]=this.sample(ox+x,oz+z);c.biomes[x*16+z]=BIO_PLAINS;}yield;}
+      c.recomputeHeights();return cols;
+    }
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { const s = this.sample(ox + x, oz + z); cols[x * 16 + z] = s; c.biomes[x * 16 + z] = s.biome; if(z===15)yield; }
     const r = this.chunkRand(c.cx, c.cz, 'base');
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
@@ -2072,7 +2170,7 @@ const Terrain = {
     for (let dx = -3; dx <= 4; dx++) for (let dz = -2; dz <= 2; dz++) if (r.chance(0.3)) world.setBlockGen(ox + dx, this.heightAt(ox + dx, oz + dz), oz + dz, r.chance(0.7) ? B.netherrack : B.lava);
     world.setBlockGen(ox + 3, y, oz + 1, B.chest, 0);
     if (((ox + 3) >> 4) === c.cx && ((oz + 1) >> 4) === c.cz) world.setTileGen(ox + 3, y, oz + 1, { type: 'chest', slots: this.lootChest(r, 'portal') });
-    // STUB: Nether portal activation (flint & steel on the frame) needs the Nether dimension.
+    // Decorative ruins can be repaired into native Nether portals.
   },
   lootChest(r, kind) {
     const slots = new Array(27).fill(null);
@@ -2085,6 +2183,7 @@ const Terrain = {
   },
   // Find a dry spawn column near the origin
   findSpawn() {
+    if(this.worldType==='flat')return [.5,64,.5];
     for (let radius = 0; radius < 600; radius += 8) for (let a = 0; a < 16; a++) {
       const x = floor(Math.cos(a) * radius), z = floor(Math.sin(a) * radius);
       const s = this.sample(x, z);
@@ -2321,7 +2420,7 @@ float terrainShadow() {
   float fade = smoothstep(0.0, 0.08, min(min(q.x, 1.0-q.x), min(q.y, 1.0-q.y)));
   return mix(1.0, shade, uShadowStrength * fade);
 }
-uniform sampler2D uAtlas; uniform float uTiles; uniform float uSkyBright; uniform float uAlphaTest; uniform vec3 uNightTint;
+uniform sampler2D uAtlas; uniform float uTiles; uniform float uSkyBright;uniform float uAmbientFloor; uniform float uAlphaTest; uniform vec3 uNightTint;
 void main() {
   float fragmentDepth=length(cameraPosition-vWorld);
   #ifdef USE_FOG
@@ -2333,7 +2432,7 @@ void main() {
   vec3 n=length(vNormal)<0.1?vec3(0,1,0):normalize(vNormal);
   vec3 view=normalize(cameraPosition-vWorld);
   float sky=vData.y*uSkyBright, l=max(sky,vData.z);
-  float br=0.035+0.965*(l*l*0.55+l*0.45);
+  float br=uAmbientFloor+(1.0-uAmbientFloor)*(l*l*0.55+l*0.45);
   vec3 base=tex.rgb*vTint, col=base*br;
   col=mix(col,col*uNightTint,(1.0-uSkyBright)*(1.0-smoothstep(sky,sky+0.05,vData.z)));
   float alpha=tex.a;
@@ -2425,14 +2524,14 @@ void main() {
 
 // Conservative fragment fallback for low uniform-budget WebGL1 devices.
 const CHUNK_FALLBACK_FRAG = `
-uniform sampler2D uAtlas;uniform float uTiles;uniform float uSkyBright;uniform float uAlphaTest;uniform float uGlass;
+uniform sampler2D uAtlas;uniform float uTiles;uniform float uSkyBright;uniform float uAmbientFloor;uniform float uAlphaTest;uniform float uGlass;
 uniform float uEmission;
 varying vec2 vUv;varying vec4 vData;varying vec4 vTintEmission;varying vec3 vEmissionColor;
 #include <fog_pars_fragment>
 void main(){float t=floor(vData.x+0.5);vec2 tp=vec2(mod(t,uTiles),floor(t/uTiles));
 vec4 tex=texture2D(uAtlas,(tp+clamp(fract(vUv),0.002,0.998))/uTiles);
 if(tex.a<uAlphaTest&&uGlass<0.5)discard;
-float l=max(vData.y*uSkyBright,vData.z);vec3 col=tex.rgb*vTintEmission.rgb*(0.035+0.965*(l*l*0.55+l*0.45));
+float l=max(vData.y*uSkyBright,vData.z);vec3 col=tex.rgb*vTintEmission.rgb*(uAmbientFloor+(1.0-uAmbientFloor)*(l*l*0.55+l*0.45));
 col=mix(col,max(col,tex.rgb*vEmissionColor*(0.5+vTintEmission.w)),clamp(vTintEmission.w*uEmission,0.,1.));
 gl_FragColor=vec4(col,uGlass>0.5?0.22+tex.a*0.35:tex.a);
 #include <fog_fragment>
@@ -2503,7 +2602,7 @@ const Mesher = {
         ...Environment.uniforms(),
         uEffects: { value: 0 }, uWater: { value: 0 }, uTime: { value: 0 }, uShadowStrength: { value: 0 }, uShadowTexel: { value: 1 },
         uShadowMatrix: { value: new THREE.Matrix4() }, uShadowMap: { value: null }, uHorizon: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
-        uAtlas: { value: null }, uTiles: { value: 1 }, uSkyBright: { value: 1 }, uAlphaTest: { value: alphaTest }, uNightTint: { value: new THREE.Vector3(0.62, 0.7, 1.0) }
+        uAtlas: { value: null }, uTiles: { value: 1 }, uSkyBright: { value: 1 }, uAmbientFloor:{value:.035}, uAlphaTest: { value: alphaTest }, uNightTint: { value: new THREE.Vector3(0.62, 0.7, 1.0) }
       }]),
       vertexShader: CHUNK_VERT, fragmentShader: this.advanced?CHUNK_FRAG:CHUNK_FALLBACK_FRAG, fog: true, transparent, depthWrite: true, side: THREE.FrontSide
     });
@@ -2516,7 +2615,7 @@ const Mesher = {
   updateAtlas() {
     for (const m of [this.material, this.waterMaterial, this.glassMaterial]) { m.uniforms.uAtlas.value = Atlas.texture; m.uniforms.uTiles.value = Atlas.tilesPerRow; }
   },
-  setSkyBrightness(v) { this.material.uniforms.uSkyBright.value = v; this.waterMaterial.uniforms.uSkyBright.value = v; this.glassMaterial.uniforms.uSkyBright.value = v; },
+  setSkyBrightness(v) { for(const m of [this.material,this.waterMaterial,this.glassMaterial])m.uniforms.uAmbientFloor.value=Nether.active()?.24:.035;this.material.uniforms.uSkyBright.value = v; this.waterMaterial.uniforms.uSkyBright.value = v; this.glassMaterial.uniforms.uSkyBright.value = v; },
 
   // Copy the chunk plus a 1-block border of its neighbours into padded arrays.
   fillPadded(c) {
@@ -3119,7 +3218,7 @@ function isolatedMesher() {
   return m;
 }
 async function terrainJob(p,ctx) {
-  const terrain=Object.create(Terrain);terrain.init(p.seed);
+  const terrain=Object.create(Terrain);terrain.init(p.seed,p.worldType);
   const c=new Chunk(p.cx,p.cz);const cols=await runSteps(terrain.generateBaseSteps(c),ctx);
   return {blocks:c.blocks,meta:c.meta,biomes:c.biomes,height:c.height,cols};
 }
@@ -3218,6 +3317,7 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
     EngineWorkers.register('world.generate',{category:'world',handler:terrainJob,
       validate:p=>p&&typeof p.seed==='string'&&p.seed.length<=512&&Number.isInteger(p.cx)&&Number.isInteger(p.cz)&&Math.abs(p.cx)<32768&&Math.abs(p.cz)<32768,
       validateResult:r=>r&&r.blocks instanceof Uint8Array&&r.blocks.length===CHUNK_VOL&&r.meta instanceof Uint8Array&&r.meta.length===CHUNK_VOL&&r.biomes instanceof Uint8Array&&r.biomes.length===256&&r.height instanceof Uint8Array&&r.height.length===256&&Array.isArray(r.cols)&&r.cols.length===256});
+    EngineWorkers.register('engine.nether',{category:'world',handler:netherTerrainJob,validate:EngineWorkers.registry.get('world.generate').validate,validateResult:EngineWorkers.registry.get('world.generate').validateResult});
     EngineWorkers.register('chunk.mesh',{category:'chunk',handler:meshJob,
       validate:p=>p&&['pb','pm','ps','pl'].every(k=>p[k] instanceof Uint8Array&&p[k].length===PX*PY*PZ)&&p.chunk?.height?.length===256&&p.chunk?.biomes?.length===256,
       validateResult:r=>r&&['opaque','water','glass'].every(k=>this.validMesh(r[k]))});
@@ -3253,7 +3353,7 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
     const epoch=world.epoch,revision=c.revision,seed=String(world.seed),scope=this.scope();
     const dimension=VoxelRuntime.dimensions.terrain(),type=dimension?.terrainTask||'world.generate';
     const handle=this.enqueue(type,{scope,key:String(c.key),forceFallback:c.generationFailures>=2,priority:distance<=2?'high':'low',distance,
-      payloadFactory:()=>({payload:{...dimension?.terrainPayload,seed,cx:c.cx,cz:c.cz}})});
+      payloadFactory:()=>({payload:{worldType:Game.worldInfo?.type||'infinite',...dimension?.terrainPayload,seed,cx:c.cx,cz:c.cz}})});
     if(!handle){c.generationRetry=performance.now()+100;return;}
     c.generationTask=handle;
     handle.promise.then(data=>{
@@ -3761,7 +3861,9 @@ const AudioSystem = {
     const unlock = () => this.unlock();
     window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
     window.addEventListener('keydown', unlock, { capture: true, passive: true });
-    document.addEventListener('click', e => { if (e.target.closest('button, .btn')) this.play('ui'); });
+    document.addEventListener('click', e => { if (e.target.closest('button:not(:disabled), .btn')) this.play('ui'); });
+    document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&e.target.closest('button:not(:disabled),summary'))this.play('ui-hover');});
+    document.addEventListener('focusin',e=>{if(e.target.matches('button,select,input'))this.play('ui-hover');});
     Events.on('blockBroken', (x,y,z,def) => this.play('break', [x,y,z], def));
     Events.on('blockPlaced', (x,y,z,def) => this.play('place', [x,y,z], def));
     Events.on('playerHurt', () => this.play('hurt'));
@@ -3792,20 +3894,23 @@ const AudioSystem = {
     this.master.gain.setTargetAtTime(s.volume, t, 0.03); this.fx.gain.setTargetAtTime(s.effectsVolume, t, 0.03); this.ambient.gain.setTargetAtTime(s.ambientVolume, t, 0.03);
   },
   play(kind, pos, def) {
+    if(kind.startsWith('ui')&&!Settings.value.uiSounds)return;
+    if(kind==='ui-hover'){const now=performance.now();if(now-(this.lastHover||0)<90)return;this.lastHover=now;}
+    const ui=kind.startsWith('ui');
     const c = this.ctx;
     if (!c || c.state !== 'running' || this.voices.size >= 20 || Settings.value.volume === 0 || Settings.value.effectsVolume === 0) return;
-    const t = c.currentTime, duration = kind === 'break' ? 0.18 : kind === 'hurt' ? 0.22 : kind === 'ui' ? 0.045 : 0.1;
-    let gain = kind === 'ui' ? 0.045 : kind === 'step' ? 0.15 : 0.23, pan = 0;
+    const t = c.currentTime, duration = kind === 'break' ? 0.18 : kind === 'hurt' ? 0.22 : ui ? 0.045 : 0.1;
+    let gain = ui ? (kind==='ui-hover'?.012:.045) : kind === 'step' ? 0.15 : 0.23, pan = 0;
     if (pos) {
       const dx = pos[0] - player.x, dz = pos[2] - player.z, d = Math.hypot(dx, pos[1] - player.y, dz);
       gain *= Math.max(0, 1 - d / 18); pan = clamp((dx * Math.cos(player.yaw) - dz * Math.sin(player.yaw)) / 8, -1, 1);
     }
     if (gain < 0.001) return;
-    const source = kind === 'ui' || kind === 'hurt' || kind === 'mob' ? c.createOscillator() : c.createBufferSource();
+    const source = ui || kind === 'hurt' || kind === 'mob' ? c.createOscillator() : c.createBufferSource();
     const filter = c.createBiquadFilter(), envelope = c.createGain();
     filter.type = 'lowpass'; filter.frequency.value = def && /log|plank/.test(def.name) ? 700 : kind === 'step' ? 950 : 1800;
     if ('buffer' in source) { source.buffer = this.noise; source.playbackRate.value = 0.8 + Math.random() * 0.4; }
-    else { source.type = kind === 'ui' ? 'sine' : 'triangle'; source.frequency.setValueAtTime(kind === 'ui' ? 660 : kind === 'mob' ? 170 : 120, t); source.frequency.exponentialRampToValueAtTime(kind === 'ui' ? 440 : 55, t + duration); }
+    else { source.type = ui ? 'sine' : 'triangle'; source.frequency.setValueAtTime(ui ? 660 : kind === 'mob' ? 170 : 120, t); source.frequency.exponentialRampToValueAtTime(ui ? 440 : 55, t + duration); }
     envelope.gain.setValueAtTime(0.001, t); envelope.gain.linearRampToValueAtTime(gain, t + 0.006); envelope.gain.exponentialRampToValueAtTime(0.001, t + duration);
     source.connect(filter); filter.connect(envelope);
     const panner = c.createStereoPanner ? c.createStereoPanner() : null;
@@ -4109,7 +4214,7 @@ const Settings = {
     Ultra: { ...Environment.profiles.Ultra, distance: 9, pixelCap: 1.75, effects: true, water: true, clouds: true, shadow: 1024, post: true }
   },
   ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 12], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
-  value: { ...Environment.profiles.Medium, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
+  value: { ...Environment.profiles.Medium, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
   init() {
     if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low' });
     try {
@@ -4934,6 +5039,7 @@ function rayBox(ox, oy, oz, dx, dy, dz, x0, y0, z0, x1, y1, z1) {
   I.flint_and_steel.onUse = (t) => {
     if (!t) return false;
     const n = DIRS[t.face], x = t.x + n[0], y = t.y + n[1], z = t.z + n[2];
+    if(Nether.ignite(x,y,z)){Inventory.damageHeldTool();return true;}
     if (world.getBlock(x, y, z) !== AIR || !world.getDef(t.x, t.y, t.z).solid) return false;
     world.setBlock(x, y, z, B.fire, 0); Inventory.damageHeldTool(); return true;
   };
@@ -5500,6 +5606,8 @@ const SHEEP_COLOR_WEIGHTS = [['white', 81], ['black', 5], ['gray', 5], ['light_g
 
 const Mobs = {
   list: [], scene: null, faceTex: new Map(),
+  snapshot(){return this.list.filter(m=>!m.dead&&!m.removed).slice(0,128).map(m=>({type:m.type,x:m.x,y:m.y,z:m.z,health:m.health,yaw:m.yaw,color:m.color,sheared:m.sheared,regrow:m.regrow}));},
+  restore(list){for(const d of list){const m=this.spawnMob(d.type,d.x,d.y,d.z);m.health=d.health;m.yaw=Number.isFinite(d.yaw)?d.yaw:0;if(d.color&&WOOL_COLORS[d.color])m.color=d.color;m.sheared=!!d.sheared;m.regrow=clamp(Number(d.regrow)||0,0,2400);if(m.type==='sheep')this.rebuild(m);}},
   init(scene) { this.scene = scene; },
   clear() { for (const m of this.list) Resources.disposeTree(m.mesh); this.list.length = 0; },
 
@@ -5600,6 +5708,7 @@ const Mobs = {
   },
   spawnTick() {
     const p = player; if (!Game.running) return;
+    if(Nether.active()){if(this.list.length<10&&Scheduler.tick%80===0){const x=floor(p.x)+rng.irange(-20,20),z=floor(p.z)+rng.irange(-20,20);for(let y=40;y<75;y++)if(this.canStand(x,y,z,MOB_TYPES.zombie)&&Math.hypot(x-p.x,z-p.z)>10){this.spawnMob(rng.chance(.65)?'zombie':'skeleton',x+.5,y,z+.5);break;}}return;}
     let passive = 0, hostile = 0;
     for (const m of this.list) if (!m.dead) { if (m.def.passive) passive++; else hostile++; }
     const rd = ChunkManager.renderDistance;
@@ -5662,14 +5771,14 @@ const Mobs = {
       if (m.attackCooldown > 0) m.attackCooldown--;
       if (m.stateTimer > 0) m.stateTimer -= TICK_DT;
       // Burn in daylight
-      if (d.burns && day > 0.6 && world.getSky(floor(m.x), floor(m.y + m.h), floor(m.z)) === 15 && world.getBlock(floor(m.x), floor(m.y), floor(m.z)) !== B.water) m.fire = Math.max(m.fire, 30);
+      if (d.burns && !Nether.active() && day > 0.6 && world.getSky(floor(m.x), floor(m.y + m.h), floor(m.z)) === 15 && world.getBlock(floor(m.x), floor(m.y), floor(m.z)) !== B.water) m.fire = Math.max(m.fire, 30);
       const feet = world.getDef(floor(m.x), floor(m.y), floor(m.z));
       if (feet.id === B.lava || feet.id === B.fire) m.fire = 100;
       if (feet.id === B.water) m.fire = 0;
       if (m.fire > 0) { m.fire--; if (m.age % 20 === 0) this.hurt(m, 1, 'fire'); if (rng.chance(0.3)) Particles.burst(m.x, m.y + m.h * 0.5, m.z, 1, [1, 0.5, 0.1], 1); }
       if (feet.id === B.cactus && m.age % 10 === 0) this.hurt(m, 1, 'cactus');
       // Behaviour
-      const canSeePlayer = !p.dead && !Player.isCreative() && dist < 24;
+      const canSeePlayer = !p.dead && !Player.isCreative() && dist < 24 && this.lineOfSight(m);
       if (d.hostile && canSeePlayer) {
         m.state = 'chase';
         const dx = p.x - m.x, dz = p.z - m.z, hd = Math.hypot(dx, dz) || 1;
@@ -5689,7 +5798,7 @@ const Mobs = {
         const dx = m.x - m.fleeFrom[0], dz = m.z - m.fleeFrom[2], hd = Math.hypot(dx, dz) || 1;
         m.moveX = dx / hd; m.moveZ = dz / hd; m.yaw = Math.atan2(-m.moveX, -m.moveZ);
       } else if (m.stateTimer <= 0) {
-        if (m.state === 'wander' || m.state === 'chase' || m.state === 'flee') { m.state = 'idle'; m.stateTimer = rng.range(1, 4); m.moveX = m.moveZ = 0; }
+        if (m.state === 'wander' || m.state === 'chase' || m.state === 'flee' || m.state === 'follow') { m.state = 'idle'; m.stateTimer = rng.range(1, 4); m.moveX = m.moveZ = 0; }
         else { m.state = 'wander'; m.stateTimer = rng.range(2, 5); const a = rng.next() * Math.PI * 2; m.moveX = Math.sin(a); m.moveZ = Math.cos(a); m.yaw = Math.atan2(-m.moveX, -m.moveZ); }
       }
       // Avoid walking into water / off cliffs while wandering
@@ -5697,6 +5806,17 @@ const Mobs = {
         const ax = floor(m.x + m.moveX * 1.2), az = floor(m.z + m.moveZ * 1.2), ay = floor(m.y);
         const ahead = world.getDef(ax, ay, az), below = world.getDef(ax, ay - 1, az), below2 = world.getDef(ax, ay - 2, az);
         if (ahead.liquid || below.liquid || (!below.solid && !below2.solid)) { m.moveX = -m.moveX; m.moveZ = -m.moveZ; m.yaw += Math.PI; }
+      }
+      // Food attention is gameplay, not just a visual glance. Animals follow
+      // species-appropriate food and stop at a comfortable distance.
+      const held=Player.held('main'),off=Player.held('off'),food=m.type==='pig'?['carrot']:m.type==='chicken'?['wheat_seeds']:['wheat'];
+      if(d.passive&&dist<10&&[held,off].some(s=>s&&food.includes(s.name))&&this.lineOfSight(m)&&m.state!=='flee'){
+        const dx=p.x-m.x,dz=p.z-m.z,l=Math.hypot(dx,dz)||1;m.state='follow';m.stateTimer=.3;m.moveX=l>2?dx/l:0;m.moveZ=l>2?dz/l:0;m.yaw=Math.atan2(-dx,-dz);
+      }
+      // Steer around a wall when jumping cannot clear it; fixed local probes,
+      // not a whole-world pathfinder or expensive per-frame search.
+      if((m.hitX||m.hitZ)&&m.onGround&&Math.hypot(m.moveX,m.moveZ)>.1&&!Physics.canAutoJump(m,m.moveX,m.moveZ)){
+        const x=m.moveX,z=m.moveZ,side=(m.age%40<20)?1:-1;m.moveX=-z*side;m.moveZ=x*side;m.yaw=Math.atan2(-m.moveX,-m.moveZ);
       }
       // Sheep regrow wool by "eating grass"
       if (m.type === 'sheep' && m.sheared && --m.regrow <= 0) { m.sheared = false; this.rebuild(m); }
@@ -6127,6 +6247,8 @@ const Sky = {
   update(dt, camera, scene) {
     if (Game.running && !Game.paused) this.time += dt * TICK_RATE;
     if (this.time >= DAY_LENGTH) { this.time -= DAY_LENGTH; this.day++; }
+    this.group.visible=!Nether.active();
+    if(Nether.active()){this.dayFactor=.2;this.skyBright=.55;this.directional.intensity=.35;this.hemisphere.intensity=.65;this.fogColor.setHex(0x301316);scene.fog.color.copy(this.fogColor);scene.fog.near=6;scene.fog.far=ChunkManager.renderDistance*14;Game.renderer.setClearColor(this.fogColor);Mesher.setSkyBrightness(this.skyBright);return;}
     const t01 = this.time / DAY_LENGTH;
     const theta = t01 * Math.PI * 2 - Math.PI / 2; // 0 at noon
     const alt = Math.cos(theta);
@@ -6170,8 +6292,10 @@ const Weather = {
   },
   reset(i, anywhere) { this.pos[i * 3] = player.x + (rng.next() - 0.5) * 28; this.pos[i * 3 + 1] = player.y + (anywhere ? rng.next() * 20 - 4 : 14 + rng.next() * 6); this.pos[i * 3 + 2] = player.z + (rng.next() - 0.5) * 28; },
   toggle() { this.raining = !this.raining; this.timer = 4000 + rng.int(8000); HUD.message(this.raining ? 'Rain starts' : 'Rain stops'); },
-  tick() { if (--this.timer <= 0) { this.raining = !this.raining; this.timer = this.raining ? 2000 + rng.int(5000) : 8000 + rng.int(16000); } },
+  tick() {
+    if(Nether.active())return; if (--this.timer <= 0) { this.raining = !this.raining; this.timer = this.raining ? 2000 + rng.int(5000) : 8000 + rng.int(16000); } },
   update(dt) {
+    if(Nether.active()){this.amount=0;this.points.visible=false;return;}
     const bio = world.getBiome(floor(player.x), floor(player.z));
     const canRain = bio !== BIO_DESERT;
     const target = this.raining && canRain ? 1 : 0;
@@ -6264,7 +6388,7 @@ const HUD = {
     const p = player;
     const bx = floor(p.x), by = floor(p.y), bz = floor(p.z);
     const bio = BIOMES[world.getBiome(bx, bz)];
-    $('mode').textContent = `${Game.mode === 'creative' ? 'Creative' : 'Survival'}${p.flying ? ' · Flying' : ''}${p.sprinting ? ' · Sprinting' : ''}\n${bio.name} · ${Sky.clockString()}${Weather.amount > 0.5 ? (Weather.snowMode ? ' · Snow' : ' · Rain') : ''}`;
+    $('mode').textContent = `${Game.mode === 'creative' ? 'Creative' : 'Survival'}${p.flying ? ' · Flying' : ''}${p.sprinting ? ' · Sprinting' : ''}\n${Nether.active()?'The Nether':bio.name} · ${Sky.clockString()}${Weather.amount > 0.5 ? (Weather.snowMode ? ' · Snow' : ' · Rain') : ''}`;
     if (this.debug) {
       const workers=EngineWorkers.snapshot();
       const sky = world.getSky(bx, by, bz), blk = world.getBlockLight(bx, by, bz);
@@ -6273,10 +6397,114 @@ const HUD = {
   }
 };
 
+/* ---- Native obsidian portals & a saved Nether, using the shared workers ---- */
+async function netherTerrainJob(p,job){
+  const blocks=new Uint8Array(32768),meta=new Uint8Array(32768),biomes=new Uint8Array(256),height=new Uint8Array(256);
+  const noise=new Noise(p.seed+':nether');
+  for(let x=0;x<16;x++){
+    for(let z=0;z<16;z++){
+      const wx=p.cx*16+x,wz=p.cz*16+z,base=(x<<11)|(z<<7),safe=Math.hypot(wx,wz)<10;
+      const h=safe?49:Math.floor(42+noise.noise2(wx*.035,wz*.035)*8+noise.noise2(wx*.09,wz*.09)*3);
+      const roof=94+Math.floor(noise.noise2(wx*.027+400,wz*.027)*5);
+      for(let y=0;y<128;y++){
+        if(y===0||y===127)blocks[base|y]=B.bedrock;
+        else if(y<=h||y>=roof){blocks[base|y]=B.netherrack;if(y===roof&&((wx*17+wz*31)&31)===0)blocks[base|y]=B.glowstone;}
+        else if(y<39)blocks[base|y]=B.lava;
+      }
+      biomes[x*16+z]=BIO_DESERT;height[x*16+z]=roof;
+    }
+    await job.cooperate();
+  }
+  return {blocks,meta,biomes,height,cols:Array(256).fill(null)};
+}
+const Nether = {
+  data:{portals:[],home:null,generatedReturn:false},visuals:[],time:0,dwell:0,cooldown:0,armed:false,traveling:false,
+  active(){return VoxelRuntime.dimensions.active==='engine:nether';},
+  snapshot(){return JSON.parse(JSON.stringify(this.data));},
+  validate(d){
+    if(!d||!Array.isArray(d.portals)||d.portals.length>64)throw Error('Invalid saved portals');
+    for(const p of d.portals)if(!p||!['engine:overworld','engine:nether'].includes(p.dim)||!['x','z'].includes(p.axis)||![p.x,p.y,p.z,p.w,p.h].every(Number.isInteger)||Math.abs(p.x)>523990||Math.abs(p.z)>523990||p.y<1||p.y+p.h>=128||p.w<2||p.w>8||p.h<3||p.h>10)throw Error('Invalid portal geometry');
+    if(d.home&&(!Array.isArray(d.home)||d.home.length!==3||!d.home.every(v=>Number.isFinite(v)&&Math.abs(v)<524000)))throw Error('Invalid portal return');
+  },
+  reset(data){this.clearVisuals();this.data=data?JSON.parse(JSON.stringify(data)):{portals:[],home:null,generatedReturn:false};this.dwell=0;this.cooldown=2;this.armed=false;},
+  clearVisuals(){for(const mesh of this.visuals)Resources.disposeTree(mesh);this.visuals=[];},
+  cell(p,u,v){return [p.x+(p.axis==='x'?u:0),p.y+v,p.z+(p.axis==='z'?u:0)];},
+  valid(p){
+    const block=(u,v)=>world.getBlock(...this.cell(p,u,v));
+    for(let u=0;u<p.w;u++)if(block(u,-1)!==B.obsidian||block(u,p.h)!==B.obsidian)return false;
+    for(let v=0;v<p.h;v++){if(block(-1,v)!==B.obsidian||block(p.w,v)!==B.obsidian)return false;for(let u=0;u<p.w;u++){const id=block(u,v);if(id!==AIR&&id!==B.fire)return false;}}
+    return true;
+  },
+  find(x,y,z,axis){
+    if(world.getBlock(x,y,z)!==AIR&&world.getBlock(x,y,z)!==B.fire)return null;
+    const at=(u,v)=>world.getBlock(x+(axis==='x'?u:0),y+v,z+(axis==='z'?u:0));
+    let down=0;while(down<10&&[AIR,B.fire].includes(at(0,-down-1)))down++;
+    if(at(0,-down-1)!==B.obsidian)return null;y-=down;
+    let left=0;while(left<8&&[AIR,B.fire].includes(at(-left-1,0)))left++;
+    x-=axis==='x'?left:0;z-=axis==='z'?left:0;
+    let w=0;while(w<=8&&[AIR,B.fire].includes(world.getBlock(x+(axis==='x'?w:0),y,z+(axis==='z'?w:0))))w++;
+    let h=0;while(h<=10&&[AIR,B.fire].includes(world.getBlock(x,y+h,z)))h++;
+    const p={x,y,z,w,h,axis,dim:VoxelRuntime.dimensions.active};return w>=2&&w<=8&&h>=3&&h<=10&&this.valid(p)?p:null;
+  },
+  ignite(x,y,z){
+    if(!['engine:overworld','engine:nether'].includes(VoxelRuntime.dimensions.active))return false;
+    const p=this.find(x,y,z,'x')||this.find(x,y,z,'z');if(!p)return false;
+    if(!this.data.portals.some(q=>JSON.stringify(q)===JSON.stringify(p))){if(this.data.portals.length>=64){HUD.message('Portal budget reached; remove an unused frame first.');return false;}this.data.portals.push(p);}
+    for(let u=0;u<p.w;u++)for(let v=0;v<p.h;v++)if(world.getBlock(...this.cell(p,u,v))===B.fire)world.setBlock(...this.cell(p,u,v),AIR);
+    this.rebuild();AudioSystem.play('portal');HUD.message('Portal ignited. Step inside and wait a moment.');return true;
+  },
+  rebuild(){
+    this.clearVisuals();
+    for(const p of this.data.portals.filter(p=>p.dim===VoxelRuntime.dimensions.active)){
+      const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:{time:{value:this.time}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float time;varying vec2 v;void main(){float q=sin(v.x*18.+sin(v.y*12.+time)*2.+time*1.3)*.5+.5;float rim=pow(1.-min(min(v.x,1.-v.x),min(v.y,1.-v.y))*2.,4.);gl_FragColor=vec4(mix(vec3(.20,.035,.43),vec3(.72,.25,.98),q*.6+rim*.35),.78);}' });
+      const mesh=new THREE.Mesh(new THREE.PlaneGeometry(p.w,p.h),mat);mesh.position.set(p.x+.5+(p.axis==='x'?(p.w-1)/2:0),p.y+p.h/2,p.z+.5+(p.axis==='z'?(p.w-1)/2:0));if(p.axis==='z')mesh.rotation.y=Math.PI/2;mesh.userData.portal=p;Game.scene.add(mesh);this.visuals.push(mesh);
+    }
+  },
+  returnFrame(){
+    const p={x:0,y:50,z:0,w:2,h:3,axis:'x',dim:'engine:nether'};
+    for(let u=-1;u<=p.w;u++)for(let v=-1;v<=p.h;v++){const [x,y,z]=this.cell(p,u,v);world.setBlock(x,y,z,u===-1||u===p.w||v===-1||v===p.h?B.obsidian:AIR,0,SET_NO_NOTIFY);}
+    this.data.portals.push(p);this.data.generatedReturn=true;
+  },
+  onReady(){
+    if(this.active()&&!this.data.generatedReturn)this.returnFrame();
+    if(this.active()||this.data.portals.length){
+      if(Physics.intersects(player)){const bx=player.x,bz=player.z;let found=false;for(let r=1;r<=4&&!found;r++)for(const [dx,dz]of [[r,0],[-r,0],[0,r],[0,-r]])for(let dy=0;dy<=2;dy++){const q={...player,x:bx+dx,y:player.y+dy,z:bz+dz};if(!Physics.intersects(q)&&world.isSolid(floor(q.x),floor(q.y)-1,floor(q.z))){player.x=q.x;player.y=q.y;player.z=q.z;found=true;break;}}}
+      this.rebuild();
+    }
+    $('nether-return').classList.toggle('hidden',!this.active());
+    if(this.active())HUD.message('THE NETHER · Lava seas, glowstone and hostile caverns. Step into the violet portal to return. Emergency return is in Pause.');
+  },
+  travel(p){
+    if(this.traveling||!Game.ready)return false;this.traveling=true;
+    try{
+      if(this.active()){if(!this.data.home)throw Error('Return position is missing');VoxelRuntime.dimensions.transition('engine:overworld',this.data.home);}
+      else {
+        if(!VoxelRuntime.dimensions.records.has('engine:nether'))VoxelRuntime.dimensions.create('engine:nether','engine:NetherDimension',{seed:Game.worldInfo.seed+':nether'});
+        this.data.home=[p.x+.5+(p.axis==='x'?(p.w-1)/2:2),p.y,p.z+.5+(p.axis==='z'?(p.w-1)/2:2)];
+        VoxelRuntime.dimensions.transition('engine:nether',[.5,50,3.5]);
+      }
+      AudioSystem.play('portal');return true;
+    }catch(e){HUD.message('Portal travel failed: '+e.message);return false;}finally{this.traveling=false;this.cooldown=3;this.dwell=0;this.armed=false;}
+  },
+  update(dt){
+    this.time+=dt;this.cooldown=Math.max(0,this.cooldown-dt);
+    for(const mesh of this.visuals)mesh.material.uniforms.time.value=this.time;
+    if(!['engine:overworld','engine:nether'].includes(VoxelRuntime.dimensions.active))return;
+    this.checkTimer=(this.checkTimer||0)-dt;
+    if(this.checkTimer<=0){this.checkTimer=.25;let changed=false;
+    this.data.portals=this.data.portals.filter(p=>{if(p.dim!==VoxelRuntime.dimensions.active||(!world.isLoaded(p.x-1,p.z-1)||!world.isLoaded(p.x+(p.axis==='x'?p.w:1),p.z+(p.axis==='z'?p.w:1))))return true;const keep=this.valid(p);changed||=!keep;return keep;});if(changed)this.rebuild();}
+    const p=this.data.portals.find(p=>p.dim===VoxelRuntime.dimensions.active&&player.y+player.h>p.y&&player.y<p.y+p.h&&(p.axis==='x'?Math.abs(player.z-p.z-.5)<.5&&player.x+player.w>p.x&&player.x-player.w<p.x+p.w:Math.abs(player.x-p.x-.5)<.5&&player.z+player.w>p.z&&player.z-player.w<p.z+p.w));
+    if(!p){this.armed=true;this.dwell=0;return;}
+    if(!this.armed||this.cooldown>0||Screens.isOpen())return;
+    this.dwell+=dt;if(this.dwell>=(Player.isCreative()?.25:1))this.travel(p);
+  }
+};
+
 /* ---- Persistence ------------------------------------------------------------ */
 const Save = {
   KEY: 'voxelcraft_save_v1', revision: 0, loadRevision:0,
   serialize(includeChunks=true) {
+    Game.worldInfo||={id:Worlds.id(),name:'My world',type:'infinite',created:Date.now(),seed:String(Game.seed)};
     const chunks = [];
     if(includeChunks)for (const c of world.chunks.values()) if (c.modified) chunks.push(world.serializeChunk(c));
     if(includeChunks)for (const c of world.stored.values()) chunks.push(c);
@@ -6286,7 +6514,7 @@ const Save = {
       const left = Inventory.add(inventory, s); if (left) pending.push({ ...s, count: left });
     }
     const extension=VoxelRuntime.snapshot();
-    return { version: 1, seed: Game.seed, time: Sky.time, day: Sky.day, mode: Game.mode, raining: Weather.raining,
+    return { version: 1, worldInfo:{...(Game.worldInfo||{id:Worlds.id(),name:'My world',type:'infinite',created:Date.now(),seed:String(Game.seed)})},nether:Nether.snapshot(),mobs:Mobs.snapshot(), seed: Game.seed, time: Sky.time, day: Sky.day, mode: Game.mode, raining: Weather.raining,
       player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory, equipment:p.equipment.map(s=>s?{...s}:null),offhand:p.offhand.map(s=>s?{...s}:null), pending, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying },
       chunks, ...(extension?{runtime:extension}:{}) };
   },
@@ -6298,18 +6526,24 @@ const Save = {
     return {meta,chunks};
   },
   async save(silent) {
-    const revision=++this.revision,epoch=world.epoch;
+    this.serialize(false);
+    const revision=++this.revision,epoch=world.epoch,info={...Game.worldInfo},mode=Game.mode;
     try {
       const data=await WorkerIntegration.storage('storage.encode',this.snapshot(),{scope:'save:'+epoch,key:'save',replace:true,priority:'background',timeout:60000});
       if(revision!==this.revision||epoch!==world.epoch)return false;
-      localStorage.setItem(this.KEY,data.b64);
+      await Worlds.ready;
+      if(revision!==this.revision||epoch!==world.epoch)return false;
+      await Worlds.put(info,data.b64,mode);
+      if(revision!==this.revision||epoch!==world.epoch)return false;
+      try{localStorage.setItem(this.KEY,data.b64);localStorage.setItem(this.KEY+'_world',info.id);}catch(e){if(!Worlds.db)throw e;}
+      Worlds.render();
       if(!silent)HUD.message(`World saved (${(data.b64.length/1024).toFixed(0)} KB compressed, ${data.count} modified chunks)`);
       return true;
     }catch(e){if(e.code!=='CANCELLED')HUD.message('Save failed: '+(e.name==='QuotaExceededError'?'localStorage full — use Export JSON':e.message));return false;}
   },
   // Browser termination cannot await workers. Keep the existing best-effort
   // synchronous emergency snapshot; normal autosave/manual save are async.
-  saveSync() { this.revision++; try { localStorage.setItem(this.KEY, JSON.stringify(this.serialize())); } catch (e) { /* preserve previous save */ } },
+  saveSync() { this.revision++; try { const data=this.serialize();data.worldInfo.updated=Date.now();localStorage.setItem(this.KEY, JSON.stringify(data));localStorage.setItem(this.KEY+'_world',data.worldInfo.id); } catch (e) { /* preserve previous save */ } },
   hasSave() { try { return !!localStorage.getItem(this.KEY); } catch (e) { return false; } },
   async prepareLoad(raw) {
     const epoch=world.epoch,request=++this.loadRevision;
@@ -6317,12 +6551,16 @@ const Save = {
     return epoch===world.epoch&&request===this.loadRevision?data:null;
   },
   async loadData() {
-    try{const raw=localStorage.getItem(this.KEY);return raw?await this.prepareLoad(raw):null;}
+    try{await Worlds.ready;const id=Game.running?Game.worldInfo?.id:[...Worlds.items].sort((a,b)=>b.updated-a.updated)[0]?.id;const raw=(id?await Worlds.raw(id):null)||localStorage.getItem(this.KEY);return raw?await this.prepareLoad(raw):null;}
     catch(e){if(e.code!=='CANCELLED')HUD.message('Load failed: '+e.message);return null;}
   },
   validate(data) {
     const need = (ok, message) => { if (!ok) throw new Error(message); };
     const finite = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+    need(data&&typeof data==='object','Unsupported world format');
+    if(data.worldInfo!==undefined){const w=data.worldInfo;need(w&&typeof w.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(w.id)&&typeof w.name==='string'&&w.name.length<=80&&['infinite','flat'].includes(w.type)&&Number.isFinite(w.created)&&typeof w.seed==='string'&&w.seed.length<=512,'Invalid world metadata');}
+    if(data.nether!==undefined)Nether.validate(data.nether);
+    if(data.mobs!==undefined){need(Array.isArray(data.mobs)&&data.mobs.length<=128,'Invalid saved mobs');for(const m of data.mobs)need(m&&MOB_TYPES[m.type]&&[m.x,m.y,m.z,m.health].every(Number.isFinite)&&Math.abs(m.x)<524000&&Math.abs(m.z)<524000&&Math.abs(m.y)<1000000&&m.health>0&&m.health<=MOB_TYPES[m.type].health&&(!m.color||WOOL_COLORS[m.color]),'Invalid saved mob');}
     need(data && data.version === 1 && (typeof data.seed === 'string' || typeof data.seed === 'number') && String(data.seed).length <= 512, 'Unsupported world format');
     const p = data.player;
     need(p && finite(p.x, -524000, 524000) && finite(p.y, -1000000, 1000000) && finite(p.z, -524000, 524000), 'Invalid player position');
@@ -6396,8 +6634,75 @@ const Save = {
   importFile(file) {
     if (file.size > 64 * 1024 * 1024) { HUD.message('Import rejected: file exceeds 64 MB'); return; }
     const epoch=world.epoch,request=++this.loadRevision,r = new FileReader();
-    r.onload = async () => { try { if(epoch!==world.epoch||request!==this.loadRevision)return;const data=await this.prepareLoad(String(r.result));if(data)this.apply(data); } catch (e) { if(e.code!=='CANCELLED')HUD.message('Import failed: ' + e.message); } };
+    r.onload = async () => { try { if(epoch!==world.epoch||request!==this.loadRevision)return;const data=await this.prepareLoad(String(r.result));if(data){data.worldInfo={...(data.worldInfo||{name:'Imported world',type:'infinite',seed:String(data.seed)}),id:Worlds.id(),created:Date.now()};if(this.apply(data))void this.save(true);} } catch (e) { if(e.code!=='CANCELLED')HUD.message('Import failed: ' + e.message); } };
     r.readAsText(file);
+  }
+};
+
+/* ---- World library: atomic per-world storage, independent of mod storage ---- */
+const Worlds = {
+  db:null,items:[],memory:new Map(),busy:false,ready:null,LAST:'voxelcraft_last_world',
+  id(){return 'w_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));},
+  init(){
+    if(this.ready)return this.ready;
+    $('worlds-new').onclick=()=>{$('world-create').open=true;$('world-create').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'nearest'});$('world-name').focus();};
+    $('worlds-search').oninput=()=>this.render();
+    document.addEventListener('keydown',e=>{
+      if($('world-confirm').classList.contains('hidden'))return;
+      if(e.key==='Escape'){e.preventDefault();$('world-confirm-cancel').click();}
+      if(e.key==='Tab'){const controls=[...$('world-confirm').querySelectorAll('input,button')].filter(el=>!el.disabled&&el.getClientRects().length);const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+    });
+    $('world-confirm-cancel').onclick=()=>{$('world-confirm').classList.add('hidden');this.confirmOrigin?.focus();};
+    $('world-import').onchange=e=>{const f=e.target.files[0];if(f)Save.importFile(f);e.target.value='';};
+    this.ready=(async()=>{
+      try{this.db=await new Promise((resolve,reject)=>{const r=indexedDB.open('voxelcraft_worlds_v1',1);r.onupgradeneeded=()=>{r.result.createObjectStore('index',{keyPath:'id'});r.result.createObjectStore('data');};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('World storage is blocked by another tab'));});this.db.onversionchange=()=>{this.db.close();this.db=null;this.status('World storage changed in another tab. Reload before saving.',true);};}
+      catch(e){this.status('Persistent world library unavailable. This session still works; export your worlds before closing.',true);}
+      await this.refresh();
+      try{const raw=localStorage.getItem(Save.KEY);if(raw){const data=await WorkerIntegration.storage('storage.decode',{raw}),info=data.worldInfo||{id:'legacy-world',name:'Recovered world',type:'infinite',created:Date.now(),seed:String(data.seed)};const old=this.items.find(w=>w.id===info.id);if(!old||Number(info.updated)>old.updated)await this.put(info,raw,data.mode);}}
+      catch(e){this.status('Recovery save could not be indexed. Use Import world with your backup. '+e.message,true);}
+      await this.refresh();
+    })().catch(e=>{this.status('World library could not be read: '+e.message+'. Export a backup before leaving.',true);});return this.ready;
+  },
+  status(text,error=false){$('worlds-status').textContent=text;$('worlds-status').dataset.error=String(error);},
+  request(store,method,...args){return new Promise((resolve,reject)=>{let result;const tx=this.db.transaction(store,method==='get'||method==='getAll'?'readonly':'readwrite'),r=tx.objectStore(store)[method](...args);r.onsuccess=()=>result=r.result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error||r.error);tx.onabort=()=>reject(tx.error||Error('World storage transaction aborted'));});},
+  async put(info,raw,mode){
+    const meta={...info,mode:mode||'survival',updated:Date.now(),bytes:raw.length};
+    if(typeof meta.id!=='string'||!/^[-a-zA-Z0-9_]{1,100}$/.test(meta.id)||typeof meta.name!=='string'||meta.name.length>80||!['flat','infinite'].includes(meta.type)||typeof meta.seed!=='string'||meta.seed.length>512||!Number.isFinite(meta.created))throw Error('Invalid world library metadata');
+    if(this.db)await new Promise((resolve,reject)=>{const tx=this.db.transaction(['index','data'],'readwrite');tx.objectStore('index').put(meta);tx.objectStore('data').put(raw,meta.id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('World save aborted'));});
+    else this.memory.set(meta.id,{meta,raw});
+    try{localStorage.setItem(this.LAST,meta.id);}catch{}
+    this.items=this.items.filter(w=>w.id!==meta.id);this.items.push(meta);return meta;
+  },
+  async refresh(){if(this.db)this.items=await this.request('index','getAll');else this.items=[...this.memory.values()].map(r=>r.meta);this.render();},
+  async raw(id){return this.db?this.request('data','get',id):this.memory.get(id)?.raw;},
+  async play(id){
+    if(this.busy)return false;this.busy=true;
+    try{const raw=await this.raw(id);if(!raw)throw Error('World data is missing');const data=await Save.prepareLoad(raw);if(!data)return false;const meta=this.items.find(w=>w.id===id);data.worldInfo={id:meta.id,name:meta.name,type:meta.type,created:meta.created,seed:meta.seed};if(!Save.apply(data))return false;return true;}
+    catch(e){this.status('Could not open world: '+e.message,true);return false;}finally{this.busy=false;}
+  },
+  async latest(){await this.ready;const w=[...this.items].sort((a,b)=>b.updated-a.updated)[0];if(w)return this.play(w.id);const d=await Save.loadData();if(d)return Save.apply(d);this.status('No saved worlds yet. Create your first adventure below.');},
+  confirm(id,remove,origin){
+    const meta=this.items.find(w=>w.id===id);if(!meta)return;this.confirmOrigin=origin;
+    $('world-confirm-title').textContent=remove?'Delete this world?':'Rename world';$('world-rename').classList.toggle('hidden',remove);$('world-rename').value=meta.name;
+    $('world-confirm-text').textContent=remove?'“'+meta.name+'” and all its dimensions will be permanently removed from this library. Export a backup first.':'Choose a name you will recognize next time.';
+    $('world-confirm-ok').textContent=remove?'Delete permanently':'Save name';$('world-confirm').classList.remove('hidden');
+    $('world-confirm-ok').onclick=async()=>{const button=$('world-confirm-ok');if(button.disabled)return;button.disabled=true;try{
+      if(remove){if(this.db)await new Promise((resolve,reject)=>{const tx=this.db.transaction(['index','data'],'readwrite');tx.objectStore('index').delete(id);tx.objectStore('data').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});else this.memory.delete(id);try{if((localStorage.getItem(Save.KEY+'_world')||localStorage.getItem(this.LAST))===id){localStorage.removeItem(Save.KEY);localStorage.removeItem(Save.KEY+'_world');}if(localStorage.getItem(this.LAST)===id)localStorage.removeItem(this.LAST);}catch{}}
+      else {const name=$('world-rename').value.trim().slice(0,80);if(!name)throw Error('Please enter a world name');const raw=await this.raw(id);await this.put({...meta,name},raw,meta.mode);}
+      $('world-confirm').classList.add('hidden');await this.refresh();$('worlds-new').focus();
+    }catch(e){this.status(e.message,true);}finally{button.disabled=false;}};
+    (remove?$('world-confirm-cancel'):$('world-rename')).focus();Viewport.fitPanels();
+  },
+  async export(id){try{const raw=await this.raw(id),data=await WorkerIntegration.storage('storage.decode',{raw});data.worldInfo={...data.worldInfo,...this.items.find(w=>w.id===id)};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='voxelcraft-world.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){this.status('Export failed: '+e.message,true);}},
+  render(){
+    const root=$('worlds-list');if(!root)return;root.replaceChildren();$('worlds-count').textContent=this.items.length;
+    const query=$('worlds-search').value.trim().toLowerCase(),items=[...this.items].filter(w=>w.name.toLowerCase().includes(query)).sort((a,b)=>b.updated-a.updated);
+    const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+    if(!items.length)root.append(el('div','world-empty',query?'No worlds match that name.':'No adventures yet. Create a world below, or import a backup.'));
+    for(const w of items){const card=el('article','world-card');card.dataset.worldId=w.id;const icon=el('div','world-icon '+w.type,'◇');icon.setAttribute('aria-hidden','true');const body=el('div','world-card-body');body.append(el('h3','',w.name),el('p','',`${w.type==='flat'?'Flat':'Infinite'} · ${prettify(w.mode)} · ${new Date(w.created).toLocaleDateString()}`),el('small','',`Last played ${new Date(w.updated).toLocaleString()} · ${(w.bytes/1024).toFixed(0)} KB`));
+      const actions=el('div','world-actions');for(const [label,fn]of [['Play',()=>this.play(w.id)],['Rename',e=>this.confirm(w.id,false,e.currentTarget)],['Export',()=>this.export(w.id)],['Delete',e=>this.confirm(w.id,true,e.currentTarget)]]){const b=el('button','btn small',label);b.onclick=fn;actions.append(b);}card.append(icon,body,actions);root.append(card);}
+    if(!this.items.length&&!this.db)this.status('Session library · export backups to keep your worlds.',true);else if($('worlds-status').dataset.error!=='true')this.status('Saved on this browser · export backups before changing devices or clearing site data.');
+    $('btn-continue').disabled=!this.items.length&&!Save.hasSave();Viewport.fitPanels();
   }
 };
 
@@ -6431,20 +6736,23 @@ const Menus = {
         return loadPack(new File([blob], packUrl.split('/').pop()));
       }).catch(() => packStatus('No pack loaded — using procedural textures.'));
     }
-    $('btn-play').addEventListener('click', () => {
-      const seed = $('seed-input').value.trim() || String(Math.floor(Math.random() * 1e9));
-      Game.mode = $('mode-select').value; Settings.setDistance(parseInt($('rd-input').value) || Settings.value.distance); $('rd-slider').value = ChunkManager.renderDistance; $('rd-val').textContent = ChunkManager.renderDistance;
-      Game.start(seed, null);
+    Worlds.init();
+    $('btn-play').addEventListener('click', async () => {
+      await Worlds.ready;
+      const seed=$('seed-input').value.trim()||String(Math.floor(Math.random()*1e9));
+      Game.mode=$('mode-select').value;Settings.setDistance(parseInt($('rd-input').value)||Settings.value.distance);$('rd-slider').value=ChunkManager.renderDistance;$('rd-val').textContent=ChunkManager.renderDistance;
+      Game.start(seed,null,{name:$('world-name').value.trim()||'My new world',type:$('world-type').value});
     });
-    $('btn-continue').addEventListener('click', async () => { const d = await Save.loadData(); if (d) Save.apply(d); else HUD.message('No saved world found'); });
+    $('btn-continue').addEventListener('click', () => Worlds.latest());
     $('btn-continue').disabled = !Save.hasSave();
+    $('nether-return').onclick=()=>{if(Nether.active()){Nether.travel();$('pause').classList.add('hidden');}};
     $('btn-resume').addEventListener('click', () => Game.resume());
     $('btn-save').addEventListener('click', () => Save.save(false));
     $('btn-load').addEventListener('click', async () => { const d = await Save.loadData(); if (d) Save.apply(d); else HUD.message('No saved world found'); });
     $('btn-export').addEventListener('click', () => Save.exportFile());
     $('import-file').addEventListener('change', (e) => { if (e.target.files[0]) Save.importFile(e.target.files[0]); e.target.value = ''; });
     $('btn-mode').addEventListener('click', () => Game.toggleMode());
-    $('btn-newworld').addEventListener('click', () => { Save.save(true); Game.stop(); });
+    $('btn-newworld').addEventListener('click', async () => { if(Worlds.busy)return;Worlds.busy=true;$('btn-newworld').disabled=true;try{if(await Save.save(true)){Game.stop();await Worlds.refresh();}else HUD.message('World could not be saved. Export JSON before leaving.');}finally{Worlds.busy=false;$('btn-newworld').disabled=false;} });
     $('rd-slider').addEventListener('input', (e) => Settings.setDistance(+e.target.value));
     $('auto-scale').addEventListener('change', (e) => { Settings.value.autoScale = e.target.checked; Settings.apply(); Settings.persist(); });
     $('btn-respawn').addEventListener('click', () => Player.respawn());
@@ -6489,13 +6797,14 @@ const Game = {
   resize() { Viewport.update(); },
 
   // Start a new (or loaded) world with the given seed
-  start(seed, data) {
+  start(seed, data,options={}) {
     if(data)Save.validate(data);
     VoxelRuntime.beforeStart();
     Interaction.targetRuntime=null;
     if (Screens.isOpen()) Screens.close();
-    this.seed = String(seed);
-    world.reset(this.seed); Terrain.init(this.seed); Scheduler.clear(); Entities.clear(); Mobs.clear(); Particles.clear();
+    this.seed = String(seed);this.worldInfo=data?.worldInfo?{...data.worldInfo}:{id:Worlds.id(),name:options.name||'My world',type:options.type==='flat'?'flat':'infinite',created:Date.now(),seed:this.seed};
+    Nether.reset(data?.nether);
+    world.reset(this.seed); Terrain.init(this.seed,this.worldInfo.type); Scheduler.clear(); Entities.clear(); Mobs.clear(); Particles.clear();
     ChunkManager.needsScan = true; ChunkManager.pcx = 1e9; ChunkManager.stats = { generated: 0, meshed: 0, loaded: 0 };
     Sky.time = 1000; Sky.day = 0; Weather.raining = false; Weather.amount = 0;
     if (data) {
@@ -6517,6 +6826,7 @@ const Game = {
       const left = Inventory.add(player.inventory, s);
       if (left) Entities.spawnItem(player.x, player.y + 0.5, player.z, { ...s, count: left });
     }
+    if(data?.mobs)Mobs.restore(data.mobs);
     HUD.refreshHotbar();
     $('start').classList.add('hidden'); $('death').classList.add('hidden'); $('pause').classList.add('hidden');
     $('loading').classList.remove('hidden'); $('loadtext').textContent = 'Generating world…';
@@ -6526,9 +6836,10 @@ const Game = {
   },
   stop() {
     VoxelRuntime.stop();Interaction.targetRuntime=null;
+    Nether.clearVisuals();
     this.running = false; this.ready = false; Avatar.root.visible = Avatar.hand.visible = Avatar.offHand.visible = false; Input.unlock(); Screens.close();
     $('pause').classList.add('hidden'); $('start').classList.remove('hidden'); $('btn-continue').disabled = !Save.hasSave();
-    world.reset(this.seed); Entities.clear(); Mobs.clear(); Particles.clear(); Weather.points.visible = false; Viewport.fitPanels();
+    world.reset(this.seed); Entities.clear(); Mobs.clear(); Particles.clear(); Weather.points.visible = false; Worlds.refresh();Viewport.fitPanels();
   },
   // New worlds: the noise height ignores caves/ravines, so pick a nearby column whose real
   // surface matches the sampled height and stand the player on it.
@@ -6577,6 +6888,7 @@ const Game = {
         if (ChunkManager.isReady(player.x, player.z)) {
           this.ready = true; $('loading').classList.add('hidden');
           if (this.freshSpawn) this.settleSpawn(); else if (Physics.intersects(player)) player.y = world.getHeight(floor(player.x), floor(player.z)) + 1;
+          Nether.onReady();
           VoxelRuntime.run('ready',{dimension:VoxelRuntime.dimensions.active});
           Input.lock(); if (!TouchControls.enabled) HUD.message('Click to capture the mouse if it is not captured.');
         }
@@ -6588,6 +6900,7 @@ const Game = {
         Interaction.update(dt);
         Entities.update(dt);
         VoxelRuntime.update(dt);
+        Nether.update(dt);
         Mobs.update(dt);
         Particles.update(dt);
         Weather.update(dt);
@@ -6842,8 +7155,8 @@ class RuntimeDimensions {
     this.capturing=true;try{this.capture();}finally{this.capturing=false;}
     const previous=this.active,source=this.current(),sourceSave=source.save;
     let data=target.save?RuntimeUtil.json(target.save,32*1024*1024):RuntimeUtil.json(sourceSave,32*1024*1024);
-    if(!target.save){data.seed=target.instance?.seed||sourceSave.seed;data.chunks=[];data.time=1000;data.day=0;data.raining=false;}
-    data.player={...sourceSave.player};data.mode=sourceSave.mode;
+    if(!target.save){data.seed=target.instance?.seed||sourceSave.seed;data.chunks=[];data.mobs=[];data.time=1000;data.day=0;data.raining=false;}
+    data.worldInfo=sourceSave.worldInfo;data.nether=sourceSave.nether;data.player={...sourceSave.player};data.mode=sourceSave.mode;
     [data.player.x,data.player.y,data.player.z]=spawn;data.player.spawn=spawn.slice();Save.validate(data);
     this.invoke('onLeave',id);this.switching=true;this.active=id;
     try{Game.start(String(data.seed),data);this.runtime.objects.restore(target.objects);if(!this.invoke('restore',target.state).ok||!this.invoke('onEnter',previous).ok)throw new Error('Dimension activation failed');}
@@ -6972,7 +7285,9 @@ class RuntimeHost {
 const VoxelRuntime=new RuntimeHost();
 Object.defineProperty(window,'VoxelRuntime',{value:VoxelRuntime,writable:false,configurable:false,enumerable:true});
 // Bootstrap lexical engine ownership once. Further registrations are automatic.
-for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,Input,AudioSystem,Save,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack}))VoxelRuntime.registerSystem('engine:'+id,value);
+for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,Input,AudioSystem,Save,Worlds,Nether,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack}))VoxelRuntime.registerSystem('engine:'+id,value);
+class NetherDimension extends RuntimeDimension {constructor(options){super(options);this.spawn=[.5,50,3.5];this.terrainTask='engine.nether';}}
+VoxelRuntime.classes.register('engine:NetherDimension',NetherDimension,{metadata:{native:true}});
 for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});
 for(const [id,ctor]of Object.entries({RuntimeValue,RuntimeEntity,RuntimeDimension,Rand,Noise,GrowBuf,Chunk,World,MeshBuilder,WorkerManager}))VoxelRuntime.classes.register('engine:'+id,ctor,{abstract:['RuntimeValue','RuntimeEntity','RuntimeDimension'].includes(id),metadata:{native:true}});
 
@@ -7304,7 +7619,7 @@ window.addEventListener('beforeunload', () => { if (Game.running && Game.ready) 
 /* ============================================================================
    STUB INDEX — features intentionally left for later iteration
    ----------------------------------------------------------------------------
-   // STUB: Nether dimension (portal activation, netherrack/lava/glowstone terrain) — runtime dimension primitives exist; built-in Nether gameplay is not implemented.
+   // Nether: native obsidian ignition/travel/return and worker terrain are implemented; unique bosses/fortresses remain future work.
    // STUB: The End (end portal, obsidian pillars, Ender Dragon boss).
    // STUB: Villages, mineshafts, strongholds (hook: Terrain.decorateChunk).
    // STUB: Villagers + trading UI.
