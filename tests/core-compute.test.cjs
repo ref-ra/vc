@@ -184,6 +184,17 @@ test(
           window.coreReference = drainSteps(Mesher.buildDataSteps(c));
           WorkerIntegration.mesh(c, 1);
           await c.meshTask.promise;
+          const assertCold =
+            c.meshReady.data.compute.status === "waiting-for-work";
+          if (!assertCold)
+            throw Error(
+              "Cold visible mesh unexpectedly waited for calibration",
+            );
+          if (!WorkerIntegration.publish(c))
+            throw Error("Cold mesh did not publish");
+          ChunkManager.invalidate(c);
+          WorkerIntegration.mesh(c, 1);
+          await c.meshTask.promise;
           const result = c.meshReady.data;
           let same = true;
           for (const part of ["opaque", "water", "glass"]) {

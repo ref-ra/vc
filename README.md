@@ -8,6 +8,8 @@ Built with [Three.js](https://threejs.org/) (r128) and [JSZip](https://stuk.gith
 
 ## Latest upgrade
 
+**Streaming, hands and weather repair:** completed chunks publish without waiting behind lighting, initial-light work is reduced, first-visible meshes skip compute calibration, and loading no longer runs expensive graphics passes. Smaller first-person hands/items; High/Ultra have shaded cloud thickness at distinct altitudes; storms gather before wind-slanted rain begins. [Changes, measurements and limits](docs/STREAMING-AND-WEATHER.md). Verified by 154/154 sequential regression checks.
+
 **Core performance integration — no mod required:** native chunk normal/bounds preparation and save RLE now have built-in C++/WASM backends in the existing worker pool, with measured per-workload selection and JS fallback. This is automatic; the optional Worker Lab is not required. Selected kernels are faster in local measurements, but complete chunk timing is roughly unchanged: no FPS gain is claimed. [Implementation, measurements and limits](docs/CORE-COMPUTE.md). Verified with 145/145 sequential regression checks plus an 8/8 focused memory-cap/core pass.
 
 **Multi-language runtime foundation:** managed adapters, precompiled **C/C++ WebAssembly**, optional modular ES6 glue, bounded worker execution, owned binary resources and one DTO bridge into the existing Core APIs. JavaScript still coordinates the game. [Architecture, usage and compatibility](docs/EXTENSION-RUNTIME.md) · [C++ Worker Lab example](examples/wasm-compute/README.md). No compiler is needed to execute the supplied binary; Python/Lua and pthreads are not bundled.

@@ -555,7 +555,7 @@
         <label>Glass opacity <output></output><input data-setting="glassOpacity" type="range" min="0.03" max="0.65" step="0.01"></label>
         <label>Glass roughness <output></output><input data-setting="glassRoughness" type="range" min="0" max="1" step="0.05"></label>
         <label>Glass tint <select data-setting="glassTint"><option value="0">Clear</option><option value="1">Blue</option><option value="2">Amber</option><option value="3">Smoke</option></select></label>
-        <label>Cloud layers <select data-setting="cloudQuality"><option value="0">Off</option><option value="1">One · Fast</option><option value="2">Two</option><option value="3">Three</option></select></label>
+        <label>Cloud layers <select data-setting="cloudQuality"><option value="0">Off</option><option value="1">One · Fast</option><option value="2">Two · Volumetric</option><option value="3">Three · Volumetric</option></select></label>
         <label><input data-setting="cloudShadows" type="checkbox"> Projected cloud shadows</label>
         <label>Atmospheric fog <select data-setting="fogQuality"><option value="0">Distance only</option><option value="1">Height + weather + caves</option><option value="2">Four-sample volume approximation</option></select></label>
         <label><input data-setting="heldLighting" type="checkbox"> Held-item world & entity light</label>
@@ -2395,6 +2395,13 @@ const Lighting = {
 
   // Full initial lighting for a freshly generated chunk (neighbours may be unlit).
   initChunk(c) {
+    // Flood propagation can touch thousands of cells in the same chunk. Commit
+    // one revision/cancellation per affected chunk, not one per light voxel.
+    const pending=ChunkManager.invalidationBatch=new Set();this.initialChunk=c;
+    try { this.initChunkData(c); }
+    finally { this.initialChunk=null;ChunkManager.invalidationBatch=null;for(const changed of pending)ChunkManager.invalidate(changed); }
+  },
+  initChunkData(c) {
     const bl = c.blocks, sky = c.sky, blk = c.blk, ox = c.cx * 16, oz = c.cz * 16;
     sky.fill(0); blk.fill(0);
     // 1. Straight-down sky light per column
@@ -2408,15 +2415,17 @@ const Lighting = {
         if (l === 0) { for (let yy = y - 1; yy >= 0; yy--) sky[base | yy] = 0; break; }
       }
     }
-    // 2. Seed sky BFS from lit blocks that border a darker non-opaque block (inside chunk) + all border columns
+    // 2. Seed only real light frontiers, not thousands of already-lit air cells.
+    // Uninitialized neighbors receive light when they initialize/seed from us.
     this.qh = this.qt = 0;
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
       const base = (x << 11) | (z << 7), border = x === 0 || x === 15 || z === 0 || z === 15;
       for (let y = 0; y < CHUNK_H; y++) {
         const l = sky[base | y];
         if (l === 0) continue;
-        if (border) { this.push(ox + x, y, oz + z); continue; }
-        if ((x > 0 && sky[base - 2048 + y] < l - 1) || (x < 15 && sky[base + 2048 + y] < l - 1) || (z > 0 && sky[base - 128 + y] < l - 1) || (z < 15 && sky[base + 128 + y] < l - 1)) this.push(ox + x, y, oz + z);
+        let spread=(x>0&&sky[base-2048+y]<l-1&&!Blocks.byId[bl[base-2048+y]].opaque)||(x<15&&sky[base+2048+y]<l-1&&!Blocks.byId[bl[base+2048+y]].opaque)||(z>0&&sky[base-128+y]<l-1&&!Blocks.byId[bl[base-128+y]].opaque)||(z<15&&sky[base+128+y]<l-1&&!Blocks.byId[bl[base+128+y]].opaque);
+        if(border&&!spread)for(const [dx,,dz]of HDIRS){const nx=x+dx,nz=z+dz;if(nx>=0&&nx<16&&nz>=0&&nz<16)continue;const n=world.getChunk(c.cx+(nx>>4),c.cz+(nz>>4));if(n&&n.state>=CH_LIT){const ni=bidx(nx&15,y,nz&15);if(n.sky[ni]<l-1&&!Blocks.byId[n.blocks[ni]].opaque){spread=true;break;}}}
+        if(spread)this.push(ox+x,y,oz+z);
       }
     }
     this.seedFromNeighbors(c, true);
@@ -2459,7 +2468,7 @@ const Lighting = {
         const nx = x + DIRS[d][0], ny = y + DIRS[d][1], nz = z + DIRS[d][2];
         if (ny < 0 || ny >= CHUNK_H) continue;
         const nc = (nx >> 4) === c.cx && (nz >> 4) === c.cz ? c : world.chunkAt(nx, nz);
-        if (!nc || nc.state < CH_GENERATED) continue;
+        if (!nc || nc.state < CH_GENERATED || (this.initialChunk&&nc!==this.initialChunk&&nc.state<CH_LIT)) continue;
         const ni = bidx(nx & 15, ny, nz & 15);
         const def = Blocks.byId[nc.blocks[ni]];
         if (def.opaque) continue;
@@ -3114,6 +3123,10 @@ const WorkerProtocol = {
 // Runs inside a classic Blob Worker: no DOM, renderer, live world or module APIs.
 function workerRuntime(handlers) {
   let initialized=false, current=null;
+  // MessageChannel yields to cancellation without nested setTimeout's 4ms clamp.
+  const channel=new MessageChannel(),waiters=[];
+  channel.port1.onmessage=()=>{const resolve=waiters.shift();if(resolve)resolve();};
+  const yieldTurn=()=>new Promise(resolve=>{waiters.push(resolve);channel.port2.postMessage(0);});
   const send=(kind,requestId,taskId,data={})=>self.postMessage({v:1,kind,requestId,taskId,...data},kind==='result'?collect(data.result):[]);
   function collect(v,set=new Set(),seen=new WeakSet()) {
     if(v&&typeof v==='object'){if(seen.has(v))return [...set];seen.add(v);}
@@ -3137,7 +3150,7 @@ function workerRuntime(handlers) {
     let slice=performance.now(),lastProgress=0;
     const ctx={
       check(){if(token.cancelled){const e=new Error('Task cancelled');e.code='CANCELLED';throw e;}},
-      async cooperate(){this.check();if(performance.now()-slice>=4){await new Promise(r=>setTimeout(r,0));slice=performance.now();this.check();}},
+      async cooperate(){this.check();if(performance.now()-slice>=6){await yieldTurn();slice=performance.now();this.check();}},
       progress(value){const now=performance.now();if(Number.isFinite(value)&&now-lastProgress>=100){lastProgress=now;send('progress',m.requestId,m.taskId,{value:Math.max(0,Math.min(1,value))});}}
     };
     const start=performance.now();
@@ -3222,7 +3235,7 @@ class WorkerManager {
   }
   cancelScope(scope) {for(const t of [...this.tasks.values()])if(t.scope===scope)this.cancel(t.id,'Scope ended');}
   setLimit(n) {this.limit=Math.max(1,Math.min(this.hardwareLimit,n|0));for(const s of [...this.slots])if(this.slots.length>this.limit&&s.status==='idle')this.retire(s);this.schedule();}
-  schedule() {if(this.scheduled||this.closed)return;this.scheduled=true;setTimeout(()=>{this.scheduled=false;this.pump();},0);}
+  schedule() {if(this.scheduled||this.closed)return;this.scheduled=true;const run=()=>{this.scheduled=false;this.pump();};if(this.enabled&&typeof queueMicrotask==='function')queueMicrotask(run);else setTimeout(run,0);}
   ordered() {this.queue=this.queue.filter(t=>this.tasks.has(t.id)&&t.state==='queued');return this.queue.sort((a,b)=>a.priority-b.priority||a.distance-b.distance||a.created-b.created);}
   pump() {
     if(this.closed)return;
@@ -3232,7 +3245,7 @@ class WorkerManager {
     const local=q.find(t=>t.forceFallback);if(local&&!this.fallbackBusy)this.runFallback(local);
     const head=this.ordered().find(t=>!t.forceFallback);if(!head)return;
     if(!this.slots.some(s=>s.status==='idle')&&this.slots.length>=this.limit){
-      const victim=this.slots.filter(s=>s.task&&s.task.priority>head.priority&&s.task.payloadFactory&&(head.priority===0||s.task.preemptions<2)).sort((a,b)=>b.task.priority-a.task.priority)[0];
+      const victim=this.slots.filter(s=>s.task&&s.task.priority>head.priority&&performance.now()-s.task.started>=(head.priority===0?16:80)&&s.task.payloadFactory&&(head.priority===0||s.task.preemptions<2)).sort((a,b)=>b.task.priority-a.task.priority)[0];
       if(victim){const t=victim.task;t.state='queued';t.preemptions++;this.metrics.preemptions++;this.queue.push(t);this.retire(victim);}
     }
     for(const s of [...this.slots])if(s.status==='idle'){
@@ -3749,7 +3762,8 @@ async function terrainJob(p,ctx) {
   return {blocks:c.blocks,meta:c.meta,biomes:c.biomes,height:c.height,cols};
 }
 async function meshJob(p,ctx) {
-  await CoreCompute.ready;ctx.check();
+  // First-visible meshes must not pay WASM compilation/calibration latency.
+  if(p.compute!==false)await CoreCompute.ready;ctx.check();
   const m=isolatedMesher();m.pb=p.pb;m.pm=p.pm;m.ps=p.ps;m.pl=p.pl;
   const data=await runSteps(m.buildDataSteps(p.chunk,true),ctx);data.compute=CoreCompute.snapshot();return data;
 }
@@ -3901,13 +3915,13 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
   current(c,token) {return world.epoch===token.epoch&&c.revision===token.revision&&this.atlasRevision===token.atlas&&world.chunks.get(c.key)===c&&token.neighbors.every(n=>{const v=world.getChunk(n.cx,n.cz);return v===n.chunk&&v?.revision===n.revision&&v?.state===n.state;});},
   meshPayload(c) {
     Mesher.fillPadded(c);
-    const payload={pb:Mesher.pb.slice(),pm:Mesher.pm.slice(),ps:Mesher.ps.slice(),pl:Mesher.pl.slice(),chunk:{height:c.height.slice(),biomes:c.biomes.slice()}};
+    const payload={compute:!!c.meshed,pb:Mesher.pb.slice(),pm:Mesher.pm.slice(),ps:Mesher.ps.slice(),pl:Mesher.pl.slice(),chunk:{height:c.height.slice(),biomes:c.biomes.slice()}};
     return {payload,transfer:WorkerProtocol.buffers(payload)};
   },
   mesh(c,distance) {
     if(c.meshTask||c.meshReady||performance.now()<(c.meshRetry||0))return;
     const token=this.meshToken(c);
-    const handle=this.enqueue('chunk.mesh',{scope:this.scope(),key:String(c.key),forceFallback:c.meshFailures>=2,priority:distance<=2?'high':'normal',distance,
+    const handle=this.enqueue('chunk.mesh',{scope:this.scope(),key:String(c.key),forceFallback:c.meshFailures>=2,priority:distance<=2&&!c.meshed?'critical':distance<=2?'high':'normal',distance,
       payloadFactory:()=>{if(!this.current(c,token))throw WorkerProtocol.error('Obsolete mesh snapshot','CANCELLED');return this.meshPayload(c);}});
     if(!handle){c.meshRetry=performance.now()+100;return;}
     c.meshTask=handle;
@@ -3953,6 +3967,7 @@ const ChunkManager = {
   urgent: new Set(),
   invalidate(c, urgent = false) {
     if (!c) return;
+    if(this.invalidationBatch){this.invalidationBatch.add(c);return;}
     c.dirty = true; c.revision++;
     if(c.meshTask){c.meshTask.cancel();c.meshTask=null;}c.meshReady=null;
     if (urgent && c.meshed) this.urgent.add(c);
@@ -4026,12 +4041,16 @@ const ChunkManager = {
     if (pcx !== this.pcx || pcz !== this.pcz || this.needsScan) { this.pcx = pcx; this.pcz = pcz; this.scan(); }
     this.flushEdits();
     const t0 = performance.now();
+    // Completed visible geometry must never wait behind the generation/lighting
+    // budget. Near-first bounded publication closes the loaded-but-invisible gap.
+    const ready=[...world.chunks.values()].filter(c=>c.meshReady).sort((a,b)=>dist2(a.cx,0,a.cz,pcx,0,pcz)-dist2(b.cx,0,b.cz,pcx,0,pcz));
+    for(const c of ready){if(WorkerIntegration.publish(c))this.stats.meshed++;if(performance.now()-t0>=Math.max(1,budgetMs*.4))break;}
     const rd = this.renderDistance;
     // Bounded speculative CPU work. Ordered main-thread decoration keeps
     // cross-chunk feature semantics identical to the old nearest-first path.
     let outstanding=0;
     for(const c of this.genQueue)if(c.generationTask||c.baseReady)outstanding++;
-    const windowSize=Math.max(2,EngineWorkers.limit*2);
+    const windowSize=Math.max(4,EngineWorkers.limit*4);
     for(let i=this.genHead;i<this.genQueue.length&&outstanding<windowSize;i++){
       const c=this.genQueue[i];if(c.state!==CH_EMPTY||world.chunks.get(c.key)!==c||c.generationTask||c.baseReady)continue;
       WorkerIntegration.generation(c,Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz)));if(c.generationTask)outstanding++;
@@ -4047,7 +4066,7 @@ const ChunkManager = {
       this.genHead++;this.stats.generated++;
     }
     // 2. lighting + 3. meshing: collect candidates sorted by distance
-    if (performance.now() - t0 < budgetMs) {
+    {
       const light = [], mesh = [];
       for (const c of world.chunks.values()) {
         const d = Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz));
@@ -4056,17 +4075,20 @@ const ChunkManager = {
       }
       const byDist = (a, b) => dist2(a.cx, 0, a.cz, pcx, 0, pcz) - dist2(b.cx, 0, b.cz, pcx, 0, pcz);
       light.sort(byDist); mesh.sort(byDist);
+      let meshOutstanding=0;for(const c of world.chunks.values())if(c.meshTask||c.meshReady)meshOutstanding++;
+      const dispatchStart=performance.now();let dispatched=0;
+      for (const c of mesh) {
+        if (dispatched&&performance.now()-dispatchStart>=Math.max(1,budgetMs*.25)) break;
+        if (!this.neighborsAtLeast(c, CH_LIT)) continue;
+        if(c.meshReady){if(WorkerIntegration.publish(c))this.stats.meshed++;meshOutstanding--;}
+        else if(!c.meshTask&&meshOutstanding<Math.max(2,EngineWorkers.limit*2)){WorkerIntegration.mesh(c,Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz)));if(c.meshTask){meshOutstanding++;dispatched++;}}
+      }
+      // Spend the remainder on lighting AFTER dispatching ready mesh work, so
+      // a single expensive flood cannot starve the renderer's queue for frames.
       for (const c of light) {
         if (performance.now() - t0 >= budgetMs) break;
         if (!this.neighborsAtLeast(c, CH_GENERATED)) continue;
         Lighting.initChunk(c);
-      }
-      let meshOutstanding=0;for(const c of world.chunks.values())if(c.meshTask||c.meshReady)meshOutstanding++;
-      for (const c of mesh) {
-        if (performance.now() - t0 >= budgetMs) break;
-        if (!this.neighborsAtLeast(c, CH_LIT)) continue;
-        if(c.meshReady){if(WorkerIntegration.publish(c))this.stats.meshed++;meshOutstanding--;}
-        else if(!c.meshTask&&meshOutstanding<Math.max(2,EngineWorkers.limit*2)){WorkerIntegration.mesh(c,Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz)));if(c.meshTask)meshOutstanding++;}
       }
     }
     this.stats.loaded = world.chunks.size;
@@ -4077,7 +4099,15 @@ const ChunkManager = {
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const c = world.getChunk(pcx + dx, pcz + dz); if (!c || !c.meshed) return false; }
     return true;
   },
-  // Progress fraction for the loading screen
+  // The loading gate is the playable 3x3 spawn, not the whole view distance.
+  // Keep streaming progress separate so the bar no longer sits near 0% until
+  // suddenly disappearing on a large view distance.
+  spawnProgress(px,pz) {
+    const cx=floor(px)>>4,cz=floor(pz)>>4;let done=0;
+    for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){const c=world.getChunk(cx+x,cz+z);if(c)done+=c.meshed?1:c.meshReady?.85:c.state>=CH_LIT?.6:c.state>=CH_GENERATED?.3:0;}
+    return done/9;
+  },
+  // Complete visible-area streaming progress (diagnostics, not the spawn gate).
   progress() {
     let total = 0, done = 0;
     const rd = this.renderDistance;
@@ -4255,9 +4285,9 @@ const ItemModels = {
     const def=item&&item.block!==null?Blocks.byId[item.block]:null,torch=def&&def.model==='torch';
     const cube=def&&def.icon==='cube', kind=item&&item.tool?item.tool.kind:null;
     const tool=['pickaxe','axe','shovel','hoe','sword'].includes(kind);
-    mesh.scale.setScalar(torch?.82:cube?1.35:third?1.35:1.5);
+    mesh.scale.setScalar(third?(torch?.82:1.35):(torch?.62:cube?1:.85));
     mesh.rotation.set(tool?-0.12:0,third?-0.35:-0.25,tool?-0.35:0);
-    mesh.position.set(third?0:0.01,third?-.68:.12,third?-.12:-.16);
+    mesh.position.set(third?0:0.01,third?-.68:.035,third?-.12:-.15);
     // Shift the handle grip to the hand rather than attaching at sprite centre.
     if(tool){mesh.position.x+=third?.08:.09;mesh.position.y-=.08;}
     if(kind==='bow'){mesh.rotation.z=.2;mesh.position.x-=.05;mesh.position.y-=.15;}
@@ -4276,13 +4306,14 @@ const Avatar = {
     this.legs = [-2, 2].map(x => box(this.root, 4, 12, 4, x, 12, 0, '#30405c', { pivotTop: true }));
     this.arms = [-6, 6].map(x => box(this.root, 4, 12, 4, x, 24, 0, '#bf8c68', { pivotTop: true }));
     this.hand = new THREE.Group(); this.hand.visible = false; Game.camera.add(this.hand); Game.scene.add(Game.camera);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.5, 0.18), new THREE.MeshLambertMaterial({ color: '#bf8c68', depthTest: true }));
-    arm.rotation.z = -0.2; this.hand.add(arm);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.38, 0.14), new THREE.MeshLambertMaterial({ color: '#bf8c68', depthTest: true }));
+    arm.position.set(0,-.09,.025);arm.rotation.set(-.55,0,-.18);this.hand.add(arm);this.firstArm=arm;
+    const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.14,.17,.145),new THREE.MeshLambertMaterial({color:'#376e80'}));sleeve.position.y=-.105;arm.add(sleeve);
     this.firstItem = new THREE.Mesh(new THREE.BufferGeometry(), Mesher.material); this.hand.add(this.firstItem);
     this.thirdItem = new THREE.Mesh(new THREE.BufferGeometry(), Mesher.material); this.arms[1].add(this.thirdItem);
     this.thirdItem.position.set(0, -0.7, -0.25); this.firstItem.position.set(-0.03, 0.22, -0.13);
     this.offHand=new THREE.Group();this.hand.add(this.offHand);
-    const leftArm=arm.clone();leftArm.rotation.z=.2;this.offHand.add(leftArm);
+    const leftArm=arm.clone();leftArm.rotation.z=.18;this.firstOffArm=leftArm;this.offHand.add(leftArm);
     this.firstOffItem=new THREE.Mesh(new THREE.BufferGeometry(),Mesher.material);this.offHand.add(this.firstOffItem);
     this.thirdOffItem=new THREE.Mesh(new THREE.BufferGeometry(),Mesher.material);this.arms[0].add(this.thirdOffItem);
     this.armorParts=ARMOR_SLOTS.map(()=>[]);
@@ -4370,12 +4401,16 @@ const Avatar = {
     this.offHand.visible=this.hand.visible&&!!offName;
     const bob = this.reducedMotion ? 0 : Math.sin(this.phase) * Math.min(speed, 5) * 0.006;
     const action = Input.active() && (Input.buttons[0] || Input.buttons[2]) ? Math.sin(performance.now() * 0.018) * 0.08 : 0;
-    this.hand.position.set(0.34 + action, -0.36 + bob - Math.abs(action), -0.62); this.hand.rotation.x = action;
+    // Stable screen-space framing across portrait, landscape and user FOV.
+    const framing=clamp(Math.tan(Game.camera.fov*Math.PI/360)/Math.tan(70*Math.PI/360),.75,1.4);
+    const side=Math.min(.46,.85*Math.tan(70*Math.PI/360)*Game.camera.aspect*.7);
+    this.hand.scale.setScalar(framing);
+    this.hand.position.set((side+action)*framing,(-.44+bob-Math.abs(action))*framing,-.85);this.hand.rotation.x=action;
     // Keep the legacy hand visibility gate as parent so existing cinematic/gun
     // mods that hide Avatar.hand also hide the new hand. Cancel main-hand swing
     // locally so the offhand torch itself stays steady while the pickaxe mines.
     const leftY=-2*bob+Math.abs(action);
-    this.offHand.position.set(-.68-action,leftY*Math.cos(action),-leftY*Math.sin(action));this.offHand.rotation.set(-action,0,.04);
+    this.offHand.position.set(-2*side-action,leftY*Math.cos(action),-leftY*Math.sin(action));this.offHand.rotation.set(-action,0,.04);
     const eye = Player.eye();eye[1]-=step;
     if (third && active) {
       const look = Player.lookDir(), back = [-look[0], -look[1], -look[2]];
@@ -4488,6 +4523,7 @@ const Viewport = {
     });
   },
   update() {
+    Game.lastRender=0;
     const v = window.visualViewport;
     const w = Math.max(1, Math.round(v ? v.width : window.innerWidth));
     const h = Math.max(1, Math.round(v ? v.height : window.innerHeight));
@@ -4684,7 +4720,7 @@ const Environment = {
       u.uCameraClip.value.set(Game.camera.near,Game.camera.far);
     }
     const skyUniforms=Sky.dome.material.uniforms;
-    skyUniforms.uClouds.value=s.clouds?s.cloudQuality:0;skyUniforms.uRain.value=rain;skyUniforms.uCloudOffset.value.copy(this.cloudOffset);skyUniforms.uCloudCamera.value.copy(c);
+    skyUniforms.uClouds.value=s.clouds?s.cloudQuality:0;skyUniforms.uRain.value=Math.max(Weather.coverage,Weather.amount);skyUniforms.uSunDirection.value.copy(Sky.directional.position).normalize();skyUniforms.uCloudOffset.value.copy(this.cloudOffset);skyUniforms.uCloudCamera.value.copy(c);
     const depth=Graphics.depthMaterial.uniforms;depth.uWind.value.copy(this.wind);depth.uVegetation.value=s.vegetation;depth.uTime.value=Graphics.time;
     // Sort transparent chunk batches by their actual geometry centres rather
     // than the chunk's y=0 origin. Opaque depth remains authoritative.
@@ -4817,6 +4853,7 @@ const Settings = {
     $('rd-input').value = $('rd-slider').value = this.value.distance; $('rd-val').textContent = this.value.distance;
   },
   apply() {
+    Game.lastRender=0;
     const s = this.value;
     RenderQuality.auto = s.autoScale; RenderQuality.reset();
     if (!s.autoScale) RenderQuality.scale = 1;
@@ -6854,20 +6891,59 @@ const Sky = {
   init(scene) {
     this.group = new THREE.Group(); scene.add(this.group);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, uClouds: { value: 0 }, uTime: { value: 0 },uRain:{value:0},uCloudOffset:{value:new THREE.Vector2()},uCloudCamera:{value:new THREE.Vector3()} }, side: THREE.BackSide, depthWrite: false, depthTest: false,
+      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, uClouds: { value: 0 }, uTime: { value: 0 },uRain:{value:0},uCloudOffset:{value:new THREE.Vector2()},uCloudCamera:{value:new THREE.Vector3()},uSunDirection:{value:new THREE.Vector3(.4,1,.6)} }, side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `
       ${ENV_NOISE_GLSL}
       uniform vec3 top; uniform vec3 hor; uniform float uTime; uniform float uClouds; uniform float uRain;
-      uniform vec2 uCloudOffset; uniform vec3 uCloudCamera; varying vec3 vP;
+      uniform vec2 uCloudOffset; uniform vec3 uCloudCamera;uniform vec3 uSunDirection; varying vec3 vP;
+      // Continuous 3D value noise. Distinct altitude bands have distinct seeds,
+      // scales and wind speeds: they are not the same mask stacked three times.
+      float volumeNoise(vec3 p){float y=floor(p.y),f=fract(p.y);f=f*f*(3.0-2.0*f);return mix(envNoise(p.xz+vec2(37.0,19.0)*y),envNoise(p.xz+vec2(37.0,19.0)*(y+1.0)),f);}
+      float cloudDensity(vec3 world,float layer,float base,float thick){
+        float h=(world.y-base)/thick;
+        vec3 p=world*vec3(0.017,0.055,0.017)/(1.0+layer*0.36);
+        p.xz-=uCloudOffset*(1.0+layer*.41);p+=vec3(layer*71.0,layer*13.0,layer*-43.0);
+        float broad=envNoise(p.xz*.48)*.65+envNoise(p.xz*.95+11.0)*.35;
+        float billow=volumeNoise(p)*.74+volumeNoise(p*2.07+7.0)*.26;
+        float envelope=smoothstep(0.0,.2,h)*(1.0-smoothstep(.48,1.0,h));
+        float coverage=mix(.57,.30,uRain);
+        return max(0.0,(broad-coverage)*2.4+(billow-.48)*.85)*envelope;
+      }
       void main(){vec3 d=normalize(vP);vec3 col=mix(hor,top,smoothstep(-0.05,0.45,d.y));
-        if(uClouds>0.5 && d.y>0.03) for(int i=0;i<3;i++) {
-          if(float(i)>=uClouds)break;
-          float layer=float(i),height=170.0+layer*65.0;
-          vec2 p=(uCloudCamera.xz+d.xz/max(d.y,0.03)*max(20.0,height-uCloudCamera.y))*0.012/(1.0+layer*0.4)+uCloudOffset*(1.0+layer*0.23);
-          float cloud=cloudField(p,uRain)*smoothstep(0.03,0.15,d.y)/(1.0+layer*0.7);
-          vec3 light=mix(hor,vec3(1.0),0.35)*(1.0-uRain*0.28);
-          col=mix(col,light,cloud*0.72);
+        if(uClouds>0.5 && abs(d.y)>0.015){
+          // Far band first; integrate thickness within each slab, then composite
+          // the nearer band over it. Max 24 density steps at Ultra, 12 at High.
+          for(int band=0;band<3;band++){
+            float layer=d.y>0.0?2.0-float(band):float(band);if(layer>=uClouds)continue;
+            float base=154.0+layer*87.0,thick=42.0-layer*9.0;
+            float a=(base-uCloudCamera.y)/d.y,b=(base+thick-uCloudCamera.y)/d.y;float enter=max(0.0,min(a,b)),exitT=max(a,b);
+            if(exitT<=enter)continue;
+            if(uClouds<1.5){
+              vec3 p=uCloudCamera+d*(enter+exitT)*.5;
+              float density=cloudDensity(p,layer,base,thick);
+              col=mix(col,mix(hor,vec3(1.0),.65)*(1.0-uRain*.32),density*1.4*smoothstep(.015,.12,abs(d.y)));
+            }else{
+              float samples=uClouds>2.5?8.0:6.0;
+              float stepLength=min((exitT-enter)/samples,thick*1.8);
+              float transmission=1.0;vec3 lightSum=vec3(0.0);
+              for(int sampleIndex=0;sampleIndex<8;sampleIndex++){
+                if(float(sampleIndex)>=samples)break;
+                float t=enter+(float(sampleIndex)+.5)*(exitT-enter)/samples;
+                vec3 p=uCloudCamera+d*t;float density=cloudDensity(p,layer,base,thick);
+                if(density>.005){
+                  float above=cloudDensity(p+normalize(uSunDirection)*12.0,layer,base,thick);
+                  float sunlit=exp(-above*3.5),h=clamp((p.y-base)/thick,0.,1.);
+                  vec3 shade=mix(hor*.62,mix(hor,vec3(1.0),.8),clamp(.2+h*.55+sunlit*.35,0.,1.))*(1.0-uRain*.38);
+                  float silver=pow(max(0.,dot(d,normalize(uSunDirection))),12.0)*(1.0-sunlit)*.16;
+                  float alpha=1.0-exp(-density*stepLength*.1);
+                  lightSum+=transmission*alpha*(shade+silver);transmission*=1.0-alpha;
+                }
+              }
+              float horizon=smoothstep(.015,.09,abs(d.y));
+              col=mix(col,lightSum+col*transmission,horizon);
+            }
+          }
         }
         gl_FragColor=vec4(col,1.0);
       }`
@@ -6894,7 +6970,7 @@ const Sky = {
     const theta = t01 * Math.PI * 2 - Math.PI / 2; // 0 at noon
     const alt = Math.cos(theta);
     this.dayFactor = smoothstep(-0.12, 0.25, alt);
-    const rain = Weather.amount;
+    const rain = Math.max(Weather.coverage,Weather.amount);
     this.skyBright = (0.2 + 0.8 * this.dayFactor) * (1 - 0.35 * rain); // 0.2 = moonlight floor
     // Colours
     const c = this.colors, sunset = Math.max(0, 1 - Math.abs(alt) / 0.22) * 0.85;
@@ -6922,47 +6998,65 @@ const Sky = {
 };
 
 const Weather = {
-  raining: false, amount: 0, timer: 6000, points: null, pos: null, N: 1400, snowMode: false,
+  raining:false,amount:0,coverage:0,timer:6000,points:null,pos:null,N:1400,snowMode:false,
   init(scene) {
-    this.pos = new Float32Array(this.N * 3);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    this.rainMat = new THREE.PointsMaterial({ color: 0x9db4ff, size: 0.08, transparent: true, opacity: 0.7, sizeAttenuation: true });
-    this.snowMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.14, transparent: true, opacity: 0.9, sizeAttenuation: true });
-    this.points = new THREE.Points(g, this.rainMat); this.points.visible = false; this.points.frustumCulled = false; scene.add(this.points);
-    for (let i = 0; i < this.N; i++) this.reset(i, true);
+    this.pos=new Float32Array(this.N*3);this.streaks=new Float32Array(this.N*6);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(this.pos,3).setUsage(THREE.DynamicDrawUsage));
+    this.snowMat=new THREE.PointsMaterial({color:0xffffff,size:.14,transparent:true,opacity:.8,depthWrite:false,sizeAttenuation:true});
+    this.points=new THREE.Points(g,this.snowMat);this.points.visible=false;this.points.frustumCulled=false;scene.add(this.points);
+    const lines=new THREE.BufferGeometry();lines.setAttribute('position',new THREE.BufferAttribute(this.streaks,3).setUsage(THREE.DynamicDrawUsage));
+    this.rainMat=new THREE.LineBasicMaterial({color:0xb8cbdc,transparent:true,opacity:0,depthWrite:false,fog:true});
+    this.rain=new THREE.LineSegments(lines,this.rainMat);this.rain.visible=false;this.rain.frustumCulled=false;
+    // Preserve the existing Weather.points visibility gate used by cinematic /
+    // dimension mods (including installed Odyssey ZIPs): it hides BOTH types.
+    this.points.add(this.rain);
+    for(let i=0;i<this.N;i++)this.reset(i,true);
   },
-  reset(i, anywhere) { this.pos[i * 3] = player.x + (rng.next() - 0.5) * 28; this.pos[i * 3 + 1] = player.y + (anywhere ? rng.next() * 20 - 4 : 14 + rng.next() * 6); this.pos[i * 3 + 2] = player.z + (rng.next() - 0.5) * 28; },
-  toggle() { this.raining = !this.raining; this.timer = 4000 + rng.int(8000); HUD.message(this.raining ? 'Rain starts' : 'Rain stops'); },
-  tick() {
-    if(Nether.active())return; if (--this.timer <= 0) { this.raining = !this.raining; this.timer = this.raining ? 2000 + rng.int(5000) : 8000 + rng.int(16000); } },
+  reset(i,anywhere) {
+    this.pos[i*3]=player.x+(rng.next()-.5)*30;
+    this.pos[i*3+1]=player.y+(anywhere?rng.next()*22-4:15+rng.next()*7);
+    this.pos[i*3+2]=player.z+(rng.next()-.5)*30;
+  },
+  toggle(){this.raining=!this.raining;this.timer=4000+rng.int(8000);HUD.message(this.raining?'Storm clouds gathering':'Weather clearing');},
+  tick(){if(Nether.active())return;if(--this.timer<=0){this.raining=!this.raining;this.timer=this.raining?2000+rng.int(5000):8000+rng.int(16000);}},
   update(dt) {
-    if(Nether.active()){this.amount=0;this.points.visible=false;return;}
-    const bio = world.getBiome(floor(player.x), floor(player.z));
-    const canRain = bio !== BIO_DESERT;
-    const target = this.raining && canRain ? 1 : 0;
-    this.amount += (target - this.amount) * Math.min(1, dt * 0.5);
-    this.snowMode = bio === BIO_SNOWY || (bio === BIO_MOUNTAINS && player.y > 90) || bio === BIO_TAIGA && player.y > 80;
-    this.points.material = this.snowMode ? this.snowMat : this.rainMat;
-    this.points.visible = this.amount > 0.05;
-    if (!this.points.visible) return;
-    const speed = this.snowMode ? 3 : 22, p = this.pos;
-    const n = floor(this.N * this.amount * (TouchControls.enabled ? 0.5 : 1));
-    this.points.geometry.setDrawRange(0, n);
+    if(Nether.active()){this.amount=this.coverage=0;this.points.visible=this.rain.visible=false;return;}
+    if(Game.paused)return;
+    const bio=world.getBiome(floor(player.x),floor(player.z)),canRain=bio!==BIO_DESERT;
+    const storm=this.raining&&canRain;
+    // Cloud front arrives first (~30 s), then showers build over ~20 s.
+    // On clearing the drops ease off before the overcast breaks apart.
+    this.coverage=clamp(this.coverage+dt*(storm?1/45:-(1-this.amount*.85)/60),0,1);
+    const target=storm?smoothstep(.62,.95,this.coverage):0;
+    this.amount=Motion.damp(this.amount,target,storm?.12:.18,dt);
+    this.snowMode=bio===BIO_SNOWY||(bio===BIO_MOUNTAINS&&player.y>90)||(bio===BIO_TAIGA&&player.y>80);
+    const visible=this.amount>.008;
+    if(visible&&!this.wasVisible)for(let i=0;i<this.N;i++)this.reset(i,false);
+    this.wasVisible=visible;
+    this.points.visible=visible;this.snowMat.visible=this.snowMode;this.rain.visible=visible&&!this.snowMode;
+    if(!visible)return;
+    this.rainMat.opacity=this.amount*.48;this.snowMat.opacity=this.amount*.85;
+    const speed=this.snowMode?2.6:18,p=this.pos;
+    const n=floor(this.N*this.amount*(TouchControls.enabled?.5:1));
+    this.points.geometry.setDrawRange(0,n);this.rain.geometry.setDrawRange(0,n*2);
     let splashBudget=TouchControls.enabled?2:4;
-    for (let i = 0; i < n; i++) {
-      p[i * 3 + 1] -= speed * dt * (0.8 + (i % 5) * 0.1);
-      if (this.snowMode) p[i * 3] += Math.sin(p[i * 3 + 1] + i) * dt * 0.5;
-      const gx = floor(p[i * 3]), gz = floor(p[i * 3 + 2]);
-      if (p[i * 3 + 1] < world.getHeight(gx, gz) || p[i * 3 + 1] < player.y - 10 || Math.abs(p[i * 3] - player.x) > 16 || Math.abs(p[i * 3 + 2] - player.z) > 16) {
-        const surface=world.getHeight(gx,gz);
-        if (!this.snowMode && Settings.value.wetSurfaces && splashBudget>0 && p[i*3+1]<=surface && world.isLoaded(gx,gz) && rng.chance(0.08)) {
-          Particles.splash(p[i*3],surface+0.02,p[i*3+2],1);splashBudget--;
-        }
-        this.reset(i, false);
+    const windX=Environment.wind.x*(this.snowMode?1.8:5),windZ=Environment.wind.y*(this.snowMode?1.8:5);
+    for(let i=0;i<n;i++){
+      const j=i*3,k=i*6,fall=speed*(.85+(i%7)*.05);
+      const drift=this.snowMode?Math.sin(Graphics.time*1.5+i)*.45:0;
+      p[j]+=(windX+drift)*dt;p[j+2]+=windZ*dt;p[j+1]-=fall*dt;
+      const gx=floor(p[j]),gz=floor(p[j+2]),surface=world.getHeight(gx,gz);
+      if(p[j+1]<surface||p[j+1]<player.y-10||Math.abs(p[j]-player.x)>17||Math.abs(p[j+2]-player.z)>17){
+        if(!this.snowMode&&Settings.value.wetSurfaces&&splashBudget>0&&p[j+1]<=surface&&world.isLoaded(gx,gz)&&rng.chance(.08)){Particles.splash(p[j],surface+.02,p[j+2],1);splashBudget--;}
+        this.reset(i,false);
       }
+      // A shutter-length trail extends backward along the physical velocity,
+      // rather than a vertical sprite disconnected from horizontal drift.
+      const shutter=.018+(i%5)*.003;
+      this.streaks[k]=p[j];this.streaks[k+1]=p[j+1];this.streaks[k+2]=p[j+2];
+      this.streaks[k+3]=p[j]-windX*shutter;this.streaks[k+4]=p[j+1]+fall*shutter;this.streaks[k+5]=p[j+2]-windZ*shutter;
     }
-    const attribute = this.points.geometry.attributes.position;
-    attribute.updateRange.offset = 0; attribute.updateRange.count = n * 3; attribute.needsUpdate = true;
+    for(const [geometry,count]of[[this.points.geometry,n*3],[this.rain.geometry,n*6]]){const a=geometry.attributes.position;a.updateRange.offset=0;a.updateRange.count=count;a.needsUpdate=true;}
   }
 };
 /* ============================================================================
@@ -7472,7 +7566,7 @@ const Game = {
     Nether.reset(data?.nether);
     world.reset(this.seed); Terrain.init(this.seed,this.worldInfo.type); Scheduler.clear(); Entities.clear(); Mobs.clear(); Particles.clear();
     ChunkManager.needsScan = true; ChunkManager.pcx = 1e9; ChunkManager.stats = { generated: 0, meshed: 0, loaded: 0 };
-    Sky.time = 1000; Sky.day = 0; Weather.raining = false; Weather.amount = 0;
+    Sky.time = 1000; Sky.day = 0; Weather.raining = false; Weather.amount = 0;Weather.coverage=0;Weather.wasVisible=false;Weather.points.visible=Weather.rain.visible=false;
     if (data) {
       for (const cd of data.chunks || []) world.stored.set(chunkKey(cd.cx, cd.cz), cd);
       Sky.time = data.time ?? 1000; Sky.day = data.day || 0; Weather.raining = !!data.raining; this.mode = data.mode || 'survival';
@@ -7501,11 +7595,12 @@ const Game = {
     HUD.message('Seed: ' + this.seed + (TouchControls.enabled ? ' · Drag to look, use the stick to move. Bag opens inventory.' : ' · Press E for inventory, Esc for menu'));
   },
   stop() {
+    this.lastRender=0;
     VoxelRuntime.stop();Interaction.targetRuntime=null;
     Nether.clearVisuals();
     this.running = false; this.ready = false; Avatar.root.visible = Avatar.hand.visible = Avatar.offHand.visible = false; Input.unlock(); Screens.close();
     $('pause').classList.add('hidden'); $('start').classList.remove('hidden'); $('btn-continue').disabled = !Save.hasSave();
-    world.reset(this.seed); Entities.clear(); Mobs.clear(); Particles.clear(); Weather.points.visible = false; Worlds.view('library',false);Worlds.refresh();Viewport.fitPanels();
+    world.reset(this.seed); Entities.clear(); Mobs.clear(); Particles.clear(); Weather.points.visible = false;Weather.rain.visible=false; Worlds.view('library',false);Worlds.refresh();Viewport.fitPanels();
   },
   // New worlds: the noise height ignores caves/ravines, so pick a nearby column whose real
   // surface matches the sampled height and stand the player on it.
@@ -7522,7 +7617,7 @@ const Game = {
     player.x = best[0]; player.y = best[1]; player.z = best[2]; player.vy = 0; player.fallStart = best[1];
     player.spawn = best.slice(); this.freshSpawn = false;
   },
-  pause() { if (!this.running) return; this.paused = true; $('pause').classList.remove('hidden'); Input.unlock(); Viewport.fitPanels(); },
+  pause() { if (!this.running) return; this.lastRender=0;this.paused = true; $('pause').classList.remove('hidden'); Input.unlock(); Viewport.fitPanels(); },
   resume() { Input.reset(); RenderQuality.reset(); this.paused = false; $('pause').classList.add('hidden'); if (!player.dead) Input.lock(); },
   toggleMode() {
     this.mode = this.mode === 'creative' ? 'survival' : 'creative';
@@ -7550,13 +7645,18 @@ const Game = {
     if (this.running) {
       if (!this.ready) {
         ChunkManager.update(player.x, player.z, TouchControls.enabled ? 16 : 40);
-        $('loadbar').firstElementChild.style.width = (ChunkManager.progress() * 100) + '%';
+        $('loadbar').firstElementChild.style.width = (ChunkManager.spawnProgress(player.x,player.z) * 100) + '%';
         if (ChunkManager.isReady(player.x, player.z)) {
           this.ready = true; $('loading').classList.add('hidden');
           if (this.freshSpawn) this.settleSpawn(); else if (Physics.intersects(player)) player.y = world.getHeight(floor(player.x), floor(player.z)) + 1;
           Nether.onReady();
           VoxelRuntime.run('ready',{dimension:VoxelRuntime.dimensions.active});
           Input.lock(); if (!TouchControls.enabled) HUD.message('Click to capture the mouse if it is not captured.');
+        } else {
+          // The opaque loading UI needs progress updates, not full-resolution
+          // Ultra sky/reflection/bloom passes competing with chunk preparation.
+          // Keep the last backdrop until the actual spawn meshes are ready.
+          return;
         }
       } else if (!this.paused) {
         Player.update(dt);
@@ -7585,8 +7685,10 @@ const Game = {
       // Title screen: slowly rotating empty sky
       Sky.update(dt, this.camera, this.scene);
     }
-    // Menus need only a low-rate backdrop; gameplay still uses the display refresh rate.
-    if ((!this.running || this.paused) && now - (this.lastRender || 0) < 1000 / 20) return;
+    // Paused/menu backdrops are static. Refresh on resize/settings/pause and
+    // at most once a second otherwise, not costly full-scene passes at 10–20 Hz.
+    // DOM menu animations and active gameplay keep their normal refresh rate.
+    if ((!this.running || this.paused) && now - (this.lastRender || 0) < 1000) return;
     this.lastRender = now;
     AudioSystem.update(dt);
     Graphics.render(dt);

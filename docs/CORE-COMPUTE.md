@@ -8,7 +8,7 @@ This follow-up connects precompiled C++ WebAssembly to actual **native chunk pre
 
 ## What normal gameplay now does
 
-1. Native `chunk.mesh` tasks lazily initialize built-in kernels **inside the existing EngineWorkers pool**.
+1. Already-visible native `chunk.mesh` remesh tasks lazily initialize built-in kernels **inside the existing EngineWorkers pool**. A cold first-visible mesh skips compilation/calibration so showing terrain is never gated on an optimization probe; see the [streaming repair](STREAMING-AND-WEATHER.md). Once a worker is initialized, eligible first meshes can use its selected backend too.
 2. Large mesh batches may use C++ to accumulate/normalize vertex normals and calculate bounds. Axis-aligned voxel normals have an exact fast path; plants/liquids/non-axis geometry retain the general calculation.
 3. Worker `storage.encode` tasks may use C++ for the existing run-length encoding of block/metadata snapshots. The legacy plain-number RLE/save format is unchanged.
 4. JavaScript still performs terrain/greedy face generation, authoritative edits, publication/revision checks, gameplay and UI; the GPU still renders. This is not an all-at-once rewrite of every system or automatic translation of JavaScript into C++.
@@ -19,7 +19,7 @@ Synchronous/urgent main-thread work stays on the existing yielding JS reference 
 
 WASM is a candidate backend, not a mandatory path:
 
-- First use in each native worker checks correctness and benchmarks representative normal/RLE workloads, including linear-memory copies, result allocation and conversion back into the legacy RLE array format.
+- First eligible remesh or save use in each native worker checks correctness and benchmarks representative normal/RLE workloads, including linear-memory copies, result allocation and conversion back into the legacy RLE array format.
 - Startup selection requires at least a **15%** measured kernel advantage. Sparse and dense RLE are measured separately; a small transition-density sample chooses the corresponding policy.
 - Normal batches below **4,096 vertices** use JS. Eligible batches refine startup selection with a bounded one-time comparison on actual geometry in each size bucket. C++ needs at least a **20%** advantage in that probe; otherwise that bucket stays JS. Only timings/decisions are retained, not chunk data.
 - Kernel probes and JIT/compilation have a startup cost, repeated when the native worker is recreated. They are not counted as steady-state savings. The probes happen off main and do not mutate the world.
