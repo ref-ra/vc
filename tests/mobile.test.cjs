@@ -46,6 +46,7 @@ test('mobile layout, multi-touch input, inventory, adaptive quality and desktop 
     await page.waitForFunction(({ width, height }) => Viewport.w === width && Viewport.h === height, size);
     await fits('#start > .panel');
   }
+  await page.locator('#worlds-new').click();
   await page.locator('#rd-input').fill('2');
   await page.locator('#seed-input').fill('mobile-regression');
   await page.locator('#mode-select').selectOption('creative');

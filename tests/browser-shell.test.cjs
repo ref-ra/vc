@@ -39,6 +39,7 @@ test('game shell suppresses browser gestures while preserving forms and scrollin
     for(const key of ['ordinary','edit','wheel'])assert.equal(r[key],false,key);
   });
   await t.test('real input selection/editing, native mobile menu scroll and fixed page scale still work',async()=>{
+    await page.locator('#worlds-new').click();
     await page.locator('#world-name').fill('Editable world');await page.locator('#world-name').press('Control+a');
     assert.equal(await page.locator('#world-name').evaluate(e=>e.selectionEnd-e.selectionStart),'Editable world'.length);
     await page.keyboard.type('New name');assert.equal(await page.locator('#world-name').inputValue(),'New name');await page.locator('#world-name').evaluate(e=>e.blur());

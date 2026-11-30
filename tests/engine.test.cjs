@@ -25,6 +25,7 @@ test('engine upgrades: gameplay, presentation and persistence', { timeout: 24000
   await context.route('https://cdnjs.cloudflare.com/**', route => route.fulfill({ path: require.resolve(route.request().url().includes('three.js') ? 'three/build/three.min.js' : 'jszip/dist/jszip.min.js'), contentType: 'application/javascript' }));
   const url = `http://127.0.0.1:${server.address().port}`;
   await page.goto(url); await page.waitForFunction(() => Avatar.root && Game.renderer);
+  await page.locator('#worlds-new').click();
   await page.locator('#rd-input').fill('2'); await page.locator('#mode-select').selectOption('creative');
   await page.locator('#seed-input').fill('engine-regression'); await page.locator('#btn-play').tap();
   await page.waitForFunction(() => Game.ready, null, { timeout: 120000 });

@@ -221,6 +221,7 @@ test('worker foundation: scheduling, protocol, ownership, recovery and engine in
     const mobile=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await route(mobile);
     await mobile.addInitScript(()=>{window.Worker=undefined;window.SharedArrayBuffer=undefined;});
     const mp=await mobile.newPage();mp.on('pageerror',e=>errors.push(e.message));await mp.goto(url);await mp.waitForFunction(()=>EngineWorkers);
+    await mp.locator('#worlds-new').tap();
     await mp.locator('#rd-input').fill('2');await mp.locator('#mode-select').selectOption('creative');await mp.locator('#seed-input').fill('worker-fallback');await mp.locator('#btn-play').tap();
     await mp.waitForFunction(()=>Game.ready,null,{timeout:120000});
     const r=await mp.evaluate(async()=>{

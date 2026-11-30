@@ -11,6 +11,7 @@ test('world library, UI and native Nether',{timeout:240000},async t=>{
   const url=`http://127.0.0.1:${server.address().port}`;await page.goto(url);await page.waitForFunction(()=>Avatar.root&&Worlds.ready);await page.evaluate(()=>Worlds.ready);
   let flatId,infiniteId;
   await t.test('create named flat world through UI; actual worker terrain is flat and saved atomically',async()=>{
+    await page.locator('#worlds-new').click();
     await page.locator('#world-name').fill('Green notebook');await page.locator('#world-type').selectOption('flat');await page.locator('#seed-input').fill('flat-world');await page.locator('#mode-select').selectOption('creative');await page.locator('#rd-input').fill('2');await page.locator('#btn-play').click();await page.waitForFunction(()=>Game.ready,null,{timeout:90000});
     const r=await page.evaluate(async()=>{Game.pause();world.setBlock(4,64,4,B.gold_block);const pig=Mobs.spawnMob('pig',3.5,64,3.5);pig.health=6;const info={...Game.worldInfo};const okay=await Save.save(true);return {info,okay,height:world.getHeight(8,8),grass:world.getBlock(8,63,8)===B.grass_block,bedrock:world.getBlock(8,0,8)===B.bedrock,edits:world.getBlock(4,64,4)===B.gold_block};});
     assert.equal(r.info.name,'Green notebook');assert.equal(r.info.type,'flat');assert.equal(r.height,64);for(const k of ['okay','grass','bedrock','edits'])assert.equal(r[k],true,JSON.stringify(r));flatId=r.info.id;

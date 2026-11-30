@@ -4,14 +4,16 @@ This is a **base-game upgrade**. No mod ZIP is needed. Existing worlds, equipmen
 
 ## Your worlds
 
-The title screen is now a responsive world library with search and **Play / Rename / Export / Delete** on each saved world. Deleting requires confirmation; **Escape** cancels and keyboard focus stays within the confirmation. Names are displayed as text, never interpreted as HTML. Continue latest opens the most recently updated save. Pause → **Save & return to worlds** saves before leaving; a failed save keeps you in the game so you can export instead.
+The title screen is now a responsive world library with search and **Play / Rename / Export / Delete** on each saved world. Deleting requires confirmation; **Escape** cancels and keyboard focus stays within the confirmation. Names are displayed as text, never interpreted as HTML. Continue playing opens the most recently updated save. Pause → **Save & return to worlds** saves before leaving; a failed save keeps you in the game so you can export instead.
 
-Choose **Create a world**, then set:
+Choose the single **+ New world** action above the library to open a separate setup screen, then set:
 - **World name** (up to 80 characters).
 - **Seed**, or leave blank for a random seed.
 - **Survival / Creative**.
 - **Infinite / Flat**. Both stream additional chunks as you explore. Infinite keeps the existing biomes, caves and decoration. Flat is grass at Y 63, dirt underneath, stone and a bedrock floor, without generated caves, trees or structures. It is a building canvas rather than a balanced survival resource challenge.
 - View distance; higher values cost more memory and rendering time.
+
+**Launch world →** starts the configured world. **Cancel**, **Back to worlds**, the Play navigation item or Escape returns to the library without creating anything; unfinished settings remain available for this page session. The setup form is not displayed on the home screen. **Packs** has its own view for resource-pack uploads; Mods and Settings retain their dedicated panels. The desktop navigation rail becomes a compact top navigation on phones.
 
 Worlds are saved independently in this browser's IndexedDB. A metadata entry and its compressed world payload are written in one transaction. The latest save is also mirrored to the old localStorage recovery key when space allows. Browser unload uses a best-effort synchronous recovery snapshot; next startup reconciles a newer recovery snapshot into the library. The old single-world save migrates to **Recovered world** without being deleted. Legacy worlds without terrain metadata remain Infinite.
 
@@ -33,7 +35,7 @@ This is a playable first Nether, **not full Minecraft dimension parity**: entrie
 
 ## Interface and sound
 
-The world library, pause/settings/inventory panels, hotbar, tooltips and touch buttons share a dark slate/sage theme, clearer spacing and responsive controls. Panels enter gently and buttons give brief interaction feedback. OS **reduced-motion** preference disables UI transitions/animations. No downloaded fonts, images, audio or new runtime dependencies are required.
+The world library, pause/settings/inventory panels, hotbar, tooltips and touch buttons share a charcoal/grass-green game palette, compact beveled controls and responsive spacing. The launcher adds local inline voxel-landscape art, clear navigation, a Continue action and a focused world library; it does not download artwork or change saved worlds. Panels enter gently and buttons give brief interaction feedback. OS **reduced-motion** preference disables UI transitions/animations. No downloaded fonts, images, audio or new runtime dependencies are required.
 
 Hover/focus/click feedback uses the existing procedural audio graph and browser gesture permission, bounded by the existing voice budget. **Settings → Interface sounds** disables UI sounds independently; master/effects volume still apply. Full-screen backdrop blur was deliberately avoided after multi-context software-WebGL regression testing showed it could stall navigation.
 
@@ -52,6 +54,8 @@ Browser toolbar zoom, OS accessibility magnification and browser settings which 
 - The Nether suppresses ordinary sunlight burn and uses its own native spawning branch. No extra species or imported AI code is implied.
 
 ## Verification
+
+`tests/launcher.test.cjs` checks a single home-screen creation entry, mutually exclusive library/setup/Packs views, cancellation/back/Escape without creating worlds, mode/type hints, keyboard file-picker access, Mods/Settings return and desktop/portrait/landscape fits.
 
 `tests/worlds.test.cjs` exercises real browser UI creation, two independent saves, rename/search/HTML-safe names/export/delete, reload, import-as-copy, old-save migration and IndexedDB/Worker denial. It checks actual flat worker terrain, both portal orientations through flint-and-steel use, invalid/broken frames, dwell-triggered travel, Nether terrain/return-frame validity, save/load while inside, equipment/world identity retention, overworld edits on return, food following and wall-blocked melee. Shared flat/Nether terrain outputs are compared with direct cooperative execution; malformed metadata/portals/mobs/null saves are rejected. Mobile portrait/landscape panels, reduced-motion CSS, disabled UI audio and shader/page errors are covered.
 
