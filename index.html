@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Voxelcraft — browser Minecraft clone</title>
 <!--
   ============================================================================
@@ -140,7 +140,18 @@
   /* Fit the usable viewport, including notches and browser chrome. Render scale
      is independent of UI scale so adaptive quality never blurs the controls. */
   :root { --hud-scale: 1; }
-  #app { height: 100dvh; touch-action: none; }
+  /* Native game gestures on the canvas; menus retain one-finger scrolling.
+     pan-x/pan-y deliberately omit browser pinch/double-tap zoom. */
+  html, body { overscroll-behavior: none; touch-action: pan-x pan-y; }
+  #app { height: 100dvh; touch-action: pan-x pan-y; }
+  #gl, #touch-controls, #hotbar, #offhand-hud { touch-action: none; }
+  *, *::before, *::after { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  img, canvas, a { -webkit-user-drag: none; }
+  input, textarea, [contenteditable]:not([contenteditable="false"]) { -webkit-user-select: text; user-select: text; }
+  @media (pointer: coarse) {
+    /* iOS focuses small text fields by zooming, even with a locked viewport. */
+    input[type=text], input[type=number], input[type=search], input:not([type]), textarea, select { font-size: 16px !important; }
+  }
   .overlay { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   .panel { overscroll-behavior: contain; touch-action: pan-y; }
   #start > .panel, #pause > .panel { min-width: 0 !important; width: 580px; max-width: 100%; }
@@ -252,7 +263,7 @@
   #mods-panel .mod-description { color:#ccd9d6; margin:11px 0 6px; }.mod-card-actions { margin:13px 0 0; }
   .mod-details,.mod-guide { margin-top:13px; border-top:1px solid #ffffff16; padding-top:11px; }
   #mods summary { cursor:pointer; font-size:12px; color:#b4cfca; padding:3px 0; }
-  .mod-source { font:11px/1.6 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; background:#0003; padding:12px; border-radius:6px; max-height:240px; overflow:auto; user-select:text; -webkit-user-select:text; }
+  .mod-source { font:11px/1.6 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; background:#0003; padding:12px; border-radius:6px; max-height:240px; overflow:auto; user-select:none; -webkit-user-select:none; }
   .mod-empty { text-align:center; padding:32px 20px; border:1px solid #8dafa51f; border-radius:12px; }.mod-empty p { max-width:420px; margin:10px auto !important; color:#a8bebe; }
   @media(max-width:540px) { #mods-panel { padding:17px; border-radius:12px; } #mods-drop { align-items:stretch; flex-direction:column; padding:16px; } .mod-card-heading { gap:9px; flex-wrap:wrap; } .mod-pill { margin-left:auto; } #mods .mod-card-actions .btn { flex:1; } .mod-topbar { gap:8px; } #mods-panel h1 { font-size:23px; } }
 
@@ -4482,11 +4493,38 @@ const TouchControls = {
   }
 };
 
+/* ---- Browser shell: suppress webpage defaults without breaking game UI ---- */
+const BrowserShell = {
+  initialized:false,
+  editable(target) {
+    const el=target?.nodeType===Node.ELEMENT_NODE?target:target?.parentElement;
+    return !!el&&(el.isContentEditable||!!el.closest('input,textarea'));
+  },
+  init() {
+    if(this.initialized)return;this.initialized=true;
+    const cancel=e=>{if(e.cancelable)e.preventDefault();};
+    document.addEventListener('contextmenu',cancel);
+    document.addEventListener('dragstart',cancel); // File drop/import is intentionally unaffected.
+    for(const type of ['selectstart','copy','cut'])document.addEventListener(type,e=>{if(!this.editable(e.target))cancel(e);});
+    document.addEventListener('dblclick',e=>{if(!this.editable(e.target))cancel(e);});
+    // Safari gesture events and Chromium trackpad pinch / Ctrl+wheel.
+    for(const type of ['gesturestart','gesturechange','gestureend'])document.addEventListener(type,cancel,{passive:false});
+    document.addEventListener('touchmove',e=>{if(e.touches.length>1)cancel(e);},{passive:false});
+    document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)cancel(e);},{passive:false,capture:true});
+    window.addEventListener('keydown',e=>{
+      if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
+      const zoom=['+','=','-','_','0'].includes(e.key)||['Equal','Minus','Digit0','NumpadAdd','NumpadSubtract','Numpad0'].includes(e.code);
+      const clipboard=!this.editable(e.target)&&['a','c','x'].includes(e.key.toLowerCase());
+      if(zoom||clipboard){cancel(e);e.stopImmediatePropagation();}
+    },{capture:true});
+  }
+};
+
 /* ---- Input --------------------------------------------------------------- */
 const Input = {
   keys: {}, buttons: [false, false, false], dx: 0, dy: 0, locked: false, wheel: 0, canvas: null,
   init(canvas) {
-    this.canvas = canvas;
+    this.canvas = canvas;BrowserShell.init();
     window.addEventListener('keydown', (e) => {
       if(ModUI.isOpen()){if(e.code==='Escape'){e.preventDefault();ModUI.close();}return;}
       if (e.code !== 'Escape' && e.target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable)) return;
@@ -4502,8 +4540,7 @@ const Input = {
       this.buttons[e.button] = true; Events.emit('mousedown', e.button);
     });
     document.addEventListener('mouseup', (e) => { this.buttons[e.button] = false; });
-    document.addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('wheel', (e) => { if (this.locked&&!e.ctrlKey&&!e.metaKey) this.wheel += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === canvas;
       if (!this.locked) { this.reset(); Events.emit('unlock'); }

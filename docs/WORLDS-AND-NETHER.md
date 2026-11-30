@@ -37,6 +37,12 @@ The world library, pause/settings/inventory panels, hotbar, tooltips and touch b
 
 Hover/focus/click feedback uses the existing procedural audio graph and browser gesture permission, bounded by the existing voice budget. **Settings → Interface sounds** disables UI sounds independently; master/effects volume still apply. Full-screen backdrop blur was deliberately avoided after multi-context software-WebGL regression testing showed it could stall navigation.
 
+### Game-like browser controls
+
+The game suppresses page text selection/copy/cut outside editable fields, native image/link dragging, context/long-press callouts, double-click text selection and common page-zoom shortcuts/gestures. Viewport hints, touch-action rules, Safari gesture guards, Ctrl/Command-wheel and keyboard handlers cover browser-provided defaults without blocking gameplay multi-touch. Touch text fields use at least 16px type to avoid automatic iOS focus zoom. World-name/seed fields still support editing and keyboard select/copy/paste, menu panels still scroll with one finger, and ZIP/file inputs and file drops remain functional. Mod source/guide panels follow the same non-selectable game UI convention.
+
+Browser toolbar zoom, OS accessibility magnification and browser settings which override zoom restrictions cannot be controlled reliably by a webpage; this is not a kiosk/browser lockdown. `tests/browser-shell.test.cjs` checks cancelled browser defaults, editable-field exceptions, native touch menu scrolling and a fixed visual-viewport scale during a real two-finger gesture. Physical iOS Safari remains unverified.
+
 ## Native entity improvements
 
 - Living native mobs persist with species, position, health, heading and sheep color/shearing/regrowth state (up to 128 saved mobs).
