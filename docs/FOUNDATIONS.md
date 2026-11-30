@@ -1,5 +1,7 @@
 # Engine foundations after the worker increment
 
+> Follow-up: [managed language extensions](EXTENSION-RUNTIME.md) now add WASM/raw and modular factories, bounded stateful worker lanes, a DTO bridge and owned binary-resource leases using the native runtime. The historical audit below is not a claim that these additions are still absent. GPU assets still use native disposal; it is not a universal asset/model loader or browser heap limiter.
+
 > Historical worker-increment audit. The subsequent runtime/class/mod integration is implemented; see [the current runtime APIs](../APIs.md) and [runtime audit/plan](RUNTIME-PLAN.md). Networking, native-language ABI and asset-loader limits called out below should be read with those updates.
 
 ## Current ownership map

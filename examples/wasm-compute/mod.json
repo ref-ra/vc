@@ -1,0 +1,13 @@
+{
+  "format": "voxelcraft-mod",
+  "formatVersion": 1,
+  "id": "compute_demo",
+  "name": "C++ Worker Lab",
+  "description": "Optional developer example: analyze a block snapshot in a precompiled C++ WebAssembly worker. No compiler required to play.",
+  "version": "1.0.0",
+  "engine": "^1.0.0",
+  "main": "main.js",
+  "permissions": ["resources", "workers", "systems", "ui"],
+  "dependencies": {},
+  "license": "MIT"
+}

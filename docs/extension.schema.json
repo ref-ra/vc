@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VoxelCraft language extension manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "formatVersion",
+    "id",
+    "version",
+    "api",
+    "runtime",
+    "entry",
+    "capabilities"
+  ],
+  "properties": {
+    "format": {
+      "const": "voxelcraft-extension"
+    },
+    "formatVersion": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "api": {
+      "$ref": "#/$defs/range"
+    },
+    "runtime": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9.-]{0,47}$"
+    },
+    "entry": {
+      "$ref": "#/$defs/path"
+    },
+    "modules": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/path"
+      }
+    },
+    "requiredModules": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "pattern": "^[_a-zA-Z][_a-zA-Z0-9.-]{0,63}$"
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "contains": {
+        "const": "resources"
+      },
+      "items": {
+        "enum": [
+          "classes",
+          "systems",
+          "events",
+          "entities",
+          "physics",
+          "render",
+          "dimensions",
+          "workers",
+          "resources",
+          "audio",
+          "input",
+          "ui",
+          "network",
+          "bindings",
+          "patch"
+        ]
+      }
+    },
+    "requiredFeatures": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "wasm",
+          "workers",
+          "sharedMemory",
+          "pthreads"
+        ]
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/range"
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "memoryPages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096,
+          "default": 256
+        },
+        "bufferBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 67108864,
+          "default": 16777216
+        },
+        "moduleBytes": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 33554432,
+          "default": 8388608
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "thread": {
+          "enum": [
+            "auto",
+            "worker",
+            "main"
+          ],
+          "default": "auto"
+        },
+        "fallback": {
+          "enum": [
+            "reject",
+            "main"
+          ],
+          "default": "reject"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 60000,
+          "default": 10000
+        }
+      }
+    },
+    "runtimeOptions": {
+      "type": "object",
+      "description": "Validated by the registered runtime adapter. WASM options are defined below."
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{0,63}$",
+      "not": {
+        "const": "engine"
+      }
+    },
+    "range": {
+      "type": "string",
+      "maxLength": 240,
+      "pattern": "^(\\*|(?:\\^|~|>=|<=|>|<|=)?\\d+\\.\\d+\\.\\d+(?:\\s+(?:\\^|~|>=|<=|>|<|=)?\\d+\\.\\d+\\.\\d+)*)$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.-]*(/[a-zA-Z0-9_][a-zA-Z0-9_.-]*)*$"
+    },
+    "wasmOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "enum": [
+            "raw",
+            "emscripten"
+          ],
+          "default": "raw"
+        },
+        "initialPages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "factory": {
+          "type": "string",
+          "pattern": "^[_A-Za-z][_A-Za-z0-9]*$",
+          "default": "default"
+        },
+        "binary": {
+          "$ref": "#/$defs/path"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "const": "wasm"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "runtimeOptions": {
+            "$ref": "#/$defs/wasmOptions"
+          }
+        }
+      }
+    }
+  ]
+}

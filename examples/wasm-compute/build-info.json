@@ -1,0 +1,9 @@
+{
+  "language": "C++17",
+  "compiler": "Zig 0.17.1 (LLVM wasm32-freestanding)",
+  "build": "ZIG=/path/to/zig sh examples/wasm-compute/build.sh",
+  "source": "compute.cpp",
+  "binary": "compute.wasm",
+  "sourceSHA256": "2842d8f249bbc352cc3f5aa9ba829b6128360b6fd2582f2ca910bb8ce4472226",
+  "binarySHA256": "f7f3b63598fbcf25e22eec78826346b3cd95538ef3e5be07820d3db0448dfcd6"
+}

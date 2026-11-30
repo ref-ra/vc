@@ -1,5 +1,7 @@
 # Global runtime/class increment: audit and plan
 
+> Follow-up: the [multi-language extension foundation](EXTENSION-RUNTIME.md) now manages adapters, raw/modular WASM, stateful bounded worker lanes and owned buffers on these existing APIs. This file preserves the earlier increment audit.
+
 ## Existing architecture inspected
 
 The application is still one HTML file, with inline UI/CSS and global lexical engine objects; Three.js r128/JSZip are runtime dependencies. Existing Events has no unsubscribe/error boundary. World is one authoritative singleton, while base generation/meshes/storage preparation use the bounded worker pool. Entities and mobs are procedural objects managed separately. Physics reads voxel boxes synchronously; renderer owns multiple optional passes; audio/input/DOM remain main-thread. Save version 1 contains one world's edited chunks/player/tiles and no extension section. There is no networking backend, imported skeletal model pipeline, dimension service, mod lifecycle or native-language object ABI. Existing worker APIs explicitly accept trusted preparation functions, not sandboxed mods.

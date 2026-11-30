@@ -1,0 +1,15 @@
+{
+  "format": "voxelcraft-extension",
+  "formatVersion": 1,
+  "id": "cpp_compute",
+  "version": "1.0.0",
+  "api": "^1.0.0",
+  "runtime": "wasm",
+  "entry": "compute.wasm",
+  "modules": [],
+  "requiredModules": ["vc"],
+  "capabilities": ["resources", "workers", "systems"],
+  "resources": { "memoryPages": 256, "bufferBytes": 16777216, "moduleBytes": 8388608 },
+  "execution": { "thread": "worker", "fallback": "reject", "timeoutMs": 10000 },
+  "dependencies": {}
+}

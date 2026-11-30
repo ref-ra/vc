@@ -1,3 +1,4 @@
+import type {ExtensionRuntimeManager} from './extensions';
 /** VoxelRuntime 1.0 public trusted-mod surface. Native engine objects remain
  * engine-specific; inspect them at runtime. This file adds no runtime dependency. */
 export type RuntimeId = `${string}:${string}`;
@@ -171,6 +172,7 @@ export interface RuntimeDiscovery {
   hooks: HookPhase[];
 }
 export interface RuntimeHost {
+  readonly extensions: ExtensionRuntimeManager;
   readonly version: string;
   readonly capabilities: readonly Capability[];
   readonly systems: Readonly<Record<RuntimeId, any>>;

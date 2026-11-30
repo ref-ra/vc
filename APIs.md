@@ -2,6 +2,8 @@
 
 Implemented in `index.html`; no bundler, extra runtime library, native extension, or server is required. This is an extension of the existing engine, not a replacement engine. The ownership audit and implementation plan are in [docs/RUNTIME-PLAN.md](docs/RUNTIME-PLAN.md). TypeScript declarations: [types/runtime.d.ts](types/runtime.d.ts). Executable architectural example: [examples/runtime-mod.mjs](examples/runtime-mod.mjs).
 
+**Language-runtime foundation:** `VoxelRuntime.extensions` now manages runtime adapters, reviewed manifests, C/C++ WebAssembly (raw and modular ES6 glue), bounded worker lanes, binary ownership and a shared DTO bridge into these existing APIs. [Full contract / audit / compatibility](docs/EXTENSION-RUNTIME.md), [manifest schema](docs/extension.schema.json), [declarations](types/extensions.d.ts), [working C++ example](examples/wasm-compute/README.md). The standard JS game/mod APIs below are retained.
+
 ## 1. Host entry point and discovery
 
 `window.VoxelRuntime` is a non-replaceable global reference. The runtime exists before `Game.init`; renderer/scene/camera/workers are initially null, then their live providers resolve the real initialized objects.
@@ -154,7 +156,7 @@ The shipped example demonstrates a visible animated beacon, a ray-interactable p
 
 ## 6. Worker integration
 
-`ctx.workers.register('my_mod.task',spec)`, `submit(type,options)` and `snapshot()` use the existing bounded pool. See [docs/WORKER-API.md](docs/WORKER-API.md) for the production scheduler/protocol. There are no extra per-mod threads. Handlers must be source-visible and closure-free; validators/fallbacks run in their documented realm. Supply cooperative work/yields for fallback latency. Transfer only explicitly serializable CPU data; no Three/native objects.
+`ctx.workers.register('my_mod.task',spec)`, `submit(type,options)` and `snapshot()` use the existing bounded pool. See [docs/WORKER-API.md](docs/WORKER-API.md) for the production scheduler/protocol. Those ordinary context tasks do not create extra per-mod threads. Optional stateful language extensions use separately bounded WorkerManager lanes described in [EXTENSION-RUNTIME.md](docs/EXTENSION-RUNTIME.md). Handlers must be source-visible and closure-free; validators/fallbacks run in their documented realm. Supply cooperative work/yields for fallback latency. Transfer only explicitly serializable CPU data; no Three/native objects.
 
 Context submissions have forced scope `mod:<id>`. Unload cancels that scope and unregisters owned task types. Host `EngineWorkers.unregister(type)` also cancels queued/running tasks of that type, increments the worker-code version and retires outdated idle workers. Custom registrations survive pool recreation on BFCache return. Terrain tasks are dimension-scoped by the engine and epoch-guarded. Built-in worker APIs remain compatible. No Worker/SAB/OffscreenCanvas feature is newly mandatory.
 
@@ -200,9 +202,22 @@ MessagePort envelope: request `{id,message:<operation>}`, response `{id,ok:true,
 
 JS and compiled TypeScript use live objects/classes directly in the trusted main realm. `types/runtime.d.ts` describes the public context and discovery contracts; native engine objects retain engine-specific types. TypeScript source is not executed by the browser: compile it to JS using your chosen tooling.
 
-WASM is explicitly adapted, for example `ctx.classes.define('my_mod:Math',{methods:{add(a,b){return wasm.instance.exports.add(a,b)}},bindings:{create:true,methods:['add']}})`. Tests instantiate a real tiny WASM module, call its export through a registered class and the data ABI, and obtain 42. For C++/Rust structs, write an adapter that owns exported numeric handles and copies typed data/UTF-8 through the module's memory according to its allocator/layout. Constructors, inheritance, JS closures, Three objects and native pointers are **not automatically interoperable**. WASM export invocation here is synchronous on main; a bounded worker task/port adapter is required for heavier computation. No C++/Rust compiler/toolchain is bundled.
+WASM now has a first-class managed path, rather than requiring every mod to write its own loader:
 
-Python is optional **future adapter work**: no Python interpreter/Pyodide is installed. A deliberately supplied interpreter or service can implement the same data protocol; code loading, startup/memory cost and browser/network permissions remain its host's responsibility.
+```js
+const session = await VoxelRuntime.extensions.load(manifest, {
+  trusted:true, grants:manifest.capabilities,
+  assets:{'compute.wasm':wasmBytes}
+});
+const answer = await session.call('add',[19,23]); // result.value === 42
+await session.unload();
+```
+
+The generic adapter contract separates manager lifecycle, runtime-specific initialization/execution, owned resources and the versioned Core DTO bridge. Raw precompiled WASM and modular ES6 Emscripten-style factories are supported; C++ source is not compiled in the browser. The working example includes committed C++ source/binary, JS coordinator, binary histogram computation, async C++-originated world requests and an optional ZIP wrapper using the existing importer. Appropriate work defaults to a bounded `WorkerManager` lane; main-thread execution/fallback must be explicit for WASM without suitable workers. Threads/pthread pools are not enabled. See [the full extension contract](docs/EXTENSION-RUNTIME.md) for buffer/allocator ABI, supported glue, cancellation, resource budgets, capability detection, save behavior, CSP/mobile limits and test scope.
+
+Legacy manual WASM adaptation through registered classes and `RuntimeBindings` remains available. Constructors, inheritance, JS closures, Three objects and arbitrary native pointers are **not automatically interoperable**. Model/render/animation operations stay in approved main-thread adapters and explicitly exported class methods rather than crossing a raw object-reflection RPC boundary.
+
+Python is optional **future adapter work**: no Python interpreter/Pyodide is installed. A deliberately supplied interpreter can register a language adapter and reuse the same bridge protocol; code loading, startup/memory cost and browser/network permissions remain its host's responsibility.
 
 ### HTML/CSS, GLSL/WGSL and audio
 
@@ -247,3 +262,15 @@ Final combined run: **58 passed, 0 failed**, approximately 64.7 seconds in this 
 The combined run now includes `tests/mods.test.cjs`: real mod file inputs, review/enable/disable/remove/export controls, inert code before consent, multi-file CommonJS/circular/JSON modules, packaged GLSL/Blob assets, native ESM/WASM asset loading, dependency order and rollback, corrupt/unsafe ZIP rejection, starter/source parity, actual starter portal/dimension/worker lifecycle, IndexedDB and remembered startup/reloads/safe mode, storage-denied session fallback and touch layout/drop isolation. See docs/MOD-FORMAT.md for importer-specific limits and host CSP requirements. The former 58-check run above is retained as historical validation of the runtime increment.
 
 Final ZIP-importer combined verification: **69 passed, 0 failed**, approximately 136.5 seconds; strict TypeScript declarations and starter/source synchronization also passed. This includes every previous suite plus the 10 new importer integration cases and their suite.
+
+## 10. Managed language extensions and optional offline packaging
+
+`VoxelRuntime.extensions` (also `engine:extensions`) exposes `registerAdapter`, `capabilities`, `validate`, `load`, `unload`, `snapshot`, a reusable bridge endpoint registry and owned binary-resource accounting. Language instances reuse native mod permissions, dependencies, revocation and cleanup; they do not replace JS/TS mods or introduce another simulation API. Extension bridge methods cover bounded world reads/guarded writes, dimensions, owned entities, native movement, events, resources and existing allowlisted bindings. Main adapters retain the full approved Core context for rendering, components, models and animation.
+
+Default limits: eight language instances, two additional worker lanes (one with coarse pointers), logical aggregate reservations plus per-instance module/buffer/linear-memory budgets. `pthreads:false` is intentional even under cross-origin isolation. Shared buffers require real isolation; ordinary transfers do not. Export failure/cancellation faults a session; explicitly unload/reload instead of replaying into a different heap. Stateless compute-only sessions are omitted from required saved-mod IDs; gameplay-owning extensions retain native save requirements. This does not serialize executable assets or heap/interpreter stacks.
+
+`node tools/sync-extension-runtime.cjs --check` verifies maintainable source/embedded single-file parity. `node tools/package-extension-example.cjs` packages the C++ demo through the existing ZIP format. `node tools/package-offline.cjs` optionally embeds locally installed exact Three.js/JSZip versions into an offline HTML, including **save-worker JSZip**, and writes third-party license notices; it does not change the normal CDN page. Players need no build or native compiler.
+
+Tests and honest unsupported cases are documented in [EXTENSION-RUNTIME.md](docs/EXTENSION-RUNTIME.md). The precompiled example is real C++/WASM; glue tests exercise a labeled modular-factory contract fixture, not an emsdk build matrix. No Python/Lua interpreter, automatic TypeScript compiler, native process host, pthread support or physical Safari/Android certification is claimed.
+
+Language-runtime release verification: **137 passed, 0 failed** in the full sequential software-Chromium run (~400s), plus **17/17** focused extension checks after formatting/re-embedding. Strict declarations, source/embedded/template synchronization, C++ provenance, syntax and whitespace checks passed. This is not physical-browser/device certification.
