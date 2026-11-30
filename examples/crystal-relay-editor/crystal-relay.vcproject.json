@@ -1,0 +1,4428 @@
+{
+  "format": "voxelcraft-project",
+  "version": 1,
+  "id": "crystal-relay-example",
+  "name": "Crystal Relay",
+  "created": 1795996800000,
+  "updated": 1795996800000,
+  "config": {
+    "startScene": "relay-arena"
+  },
+  "settings": {
+    "snap": 0.25,
+    "angleSnap": 15
+  },
+  "scenes": [
+    {
+      "id": "relay-arena",
+      "name": "Crystal Relay · arena",
+      "settings": {
+        "background": "#091d2b",
+        "gravity": 0
+      },
+      "objects": [
+        {
+          "id": "relay-floor",
+          "name": "Arena floor",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            0,
+            -0.35,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            22.950000000000003,
+            0.45,
+            17.55
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#193d4c",
+            "opacity": 1,
+            "solid": true
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-plinth",
+          "name": "Floating arena foundation",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            0,
+            -0.72,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            23.300000000000004,
+            0.35,
+            17.900000000000002
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#102534",
+            "opacity": 1,
+            "solid": true
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-0",
+          "name": "Wall 0, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-1-0",
+          "name": "Wall 1, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              1,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-2-0",
+          "name": "Wall 2, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -8.100000000000001,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              2,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-3-0",
+          "name": "Wall 3, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -6.75,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              3,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-4-0",
+          "name": "Wall 4, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -5.4,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              4,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-5-0",
+          "name": "Wall 5, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -4.050000000000001,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              5,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-6-0",
+          "name": "Wall 6, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -2.7,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              6,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-7-0",
+          "name": "Wall 7, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -1.35,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              7,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-8-0",
+          "name": "Wall 8, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            0,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              8,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-9-0",
+          "name": "Wall 9, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            1.35,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              9,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-10-0",
+          "name": "Wall 10, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            2.7,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              10,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-11-0",
+          "name": "Wall 11, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            4.050000000000001,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              11,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-12-0",
+          "name": "Wall 12, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            5.4,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              12,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-13-0",
+          "name": "Wall 13, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            6.75,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              13,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-14-0",
+          "name": "Wall 14, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            8.100000000000001,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              14,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-15-0",
+          "name": "Wall 15, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              15,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-0",
+          "name": "Wall 16, 0",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            -8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              0
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-1",
+          "name": "Wall 0, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              1
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-1",
+          "name": "Wall 16, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              1
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-2",
+          "name": "Wall 0, 2",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            -5.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              2
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-2",
+          "name": "Wall 16, 2",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            -5.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              2
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-3",
+          "name": "Wall 0, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              3
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-3",
+          "name": "Wall 16, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              3
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-4",
+          "name": "Wall 0, 4",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            -2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              4
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-4",
+          "name": "Wall 16, 4",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            -2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              4
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-5",
+          "name": "Wall 0, 5",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            -1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              5
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-5",
+          "name": "Wall 16, 5",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            -1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              5
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-6",
+          "name": "Wall 0, 6",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              6
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-6",
+          "name": "Wall 16, 6",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              6
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-7",
+          "name": "Wall 0, 7",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              7
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-7",
+          "name": "Wall 16, 7",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              7
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-8",
+          "name": "Wall 0, 8",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              8
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-8",
+          "name": "Wall 16, 8",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              8
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-9",
+          "name": "Wall 0, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              9
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-9",
+          "name": "Wall 16, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              9
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-10",
+          "name": "Wall 0, 10",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            5.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              10
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-10",
+          "name": "Wall 16, 10",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            5.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              10
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-11",
+          "name": "Wall 0, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              11
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-11",
+          "name": "Wall 16, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              11
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-0-12",
+          "name": "Wall 0, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -10.8,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              0,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-1-12",
+          "name": "Wall 1, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              1,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-2-12",
+          "name": "Wall 2, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -8.100000000000001,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              2,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-3-12",
+          "name": "Wall 3, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -6.75,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              3,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-4-12",
+          "name": "Wall 4, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -5.4,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              4,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-5-12",
+          "name": "Wall 5, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -4.050000000000001,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              5,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-6-12",
+          "name": "Wall 6, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -2.7,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              6,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-7-12",
+          "name": "Wall 7, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -1.35,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              7,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-8-12",
+          "name": "Wall 8, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            0,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              8,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-9-12",
+          "name": "Wall 9, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            1.35,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              9,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-10-12",
+          "name": "Wall 10, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            2.7,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              10,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-11-12",
+          "name": "Wall 11, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            4.050000000000001,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              11,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-12-12",
+          "name": "Wall 12, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            5.4,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              12,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-13-12",
+          "name": "Wall 13, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            6.75,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              13,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-14-12",
+          "name": "Wall 14, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            8.100000000000001,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              14,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-15-12",
+          "name": "Wall 15, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              15,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-16-12",
+          "name": "Wall 16, 12",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            10.8,
+            0.45,
+            8.100000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#426c7c",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              16,
+              12
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-4-3",
+          "name": "Wall 4, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -5.4,
+            0.45,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              4,
+              3
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-5-3",
+          "name": "Wall 5, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -4.050000000000001,
+            0.45,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              5,
+              3
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-6-3",
+          "name": "Wall 6, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -2.7,
+            0.45,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              6,
+              3
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-10-3",
+          "name": "Wall 10, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            2.7,
+            0.45,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              10,
+              3
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-11-3",
+          "name": "Wall 11, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            4.050000000000001,
+            0.45,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              11,
+              3
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-12-3",
+          "name": "Wall 12, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            5.4,
+            0.45,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              12,
+              3
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-4-9",
+          "name": "Wall 4, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -5.4,
+            0.45,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              4,
+              9
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-5-9",
+          "name": "Wall 5, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -4.050000000000001,
+            0.45,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              5,
+              9
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-6-9",
+          "name": "Wall 6, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -2.7,
+            0.45,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              6,
+              9
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-10-9",
+          "name": "Wall 10, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            2.7,
+            0.45,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              10,
+              9
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-11-9",
+          "name": "Wall 11, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            4.050000000000001,
+            0.45,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              11,
+              9
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-12-9",
+          "name": "Wall 12, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            5.4,
+            0.45,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              12,
+              9
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-4-5",
+          "name": "Wall 4, 5",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -5.4,
+            0.45,
+            -1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              4,
+              5
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-4-6",
+          "name": "Wall 4, 6",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -5.4,
+            0.45,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              4,
+              6
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-4-7",
+          "name": "Wall 4, 7",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -5.4,
+            0.45,
+            1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              4,
+              7
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-12-5",
+          "name": "Wall 12, 5",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            5.4,
+            0.45,
+            -1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              12,
+              5
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-12-6",
+          "name": "Wall 12, 6",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            5.4,
+            0.45,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              12,
+              6
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-wall-12-7",
+          "name": "Wall 12, 7",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            5.4,
+            0.45,
+            1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.35,
+            0.9,
+            1.35
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#315a6a",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "wall",
+            "grid": [
+              12,
+              7
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-1",
+          "name": "Safe outer path 1, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-2-1",
+          "name": "Safe outer path 2, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -8.100000000000001,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-3-1",
+          "name": "Safe outer path 3, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -6.75,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-4-1",
+          "name": "Safe outer path 4, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -5.4,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-5-1",
+          "name": "Safe outer path 5, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -4.050000000000001,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-6-1",
+          "name": "Safe outer path 6, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -2.7,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-7-1",
+          "name": "Safe outer path 7, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -1.35,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-8-1",
+          "name": "Safe outer path 8, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            0,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-9-1",
+          "name": "Safe outer path 9, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            1.35,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-10-1",
+          "name": "Safe outer path 10, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            2.7,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-11-1",
+          "name": "Safe outer path 11, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            4.050000000000001,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-12-1",
+          "name": "Safe outer path 12, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            5.4,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-13-1",
+          "name": "Safe outer path 13, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            6.75,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-14-1",
+          "name": "Safe outer path 14, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            8.100000000000001,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-1",
+          "name": "Safe outer path 15, 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-2",
+          "name": "Safe outer path 1, 2",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            -5.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-2",
+          "name": "Safe outer path 15, 2",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            -5.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-3",
+          "name": "Safe outer path 1, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-3",
+          "name": "Safe outer path 15, 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            -4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-4",
+          "name": "Safe outer path 1, 4",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            -2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-4",
+          "name": "Safe outer path 15, 4",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            -2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-5",
+          "name": "Safe outer path 1, 5",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            -1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-5",
+          "name": "Safe outer path 15, 5",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            -1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-6",
+          "name": "Safe outer path 1, 6",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-6",
+          "name": "Safe outer path 15, 6",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-7",
+          "name": "Safe outer path 1, 7",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-7",
+          "name": "Safe outer path 15, 7",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-8",
+          "name": "Safe outer path 1, 8",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-8",
+          "name": "Safe outer path 15, 8",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-9",
+          "name": "Safe outer path 1, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-9",
+          "name": "Safe outer path 15, 9",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            4.050000000000001
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-10",
+          "name": "Safe outer path 1, 10",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            5.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-10",
+          "name": "Safe outer path 15, 10",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            5.4
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-1-11",
+          "name": "Safe outer path 1, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-2-11",
+          "name": "Safe outer path 2, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -8.100000000000001,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-3-11",
+          "name": "Safe outer path 3, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -6.75,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-4-11",
+          "name": "Safe outer path 4, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -5.4,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-5-11",
+          "name": "Safe outer path 5, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -4.050000000000001,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-6-11",
+          "name": "Safe outer path 6, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -2.7,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-7-11",
+          "name": "Safe outer path 7, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -1.35,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-8-11",
+          "name": "Safe outer path 8, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            0,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-9-11",
+          "name": "Safe outer path 9, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            1.35,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-10-11",
+          "name": "Safe outer path 10, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            2.7,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-11-11",
+          "name": "Safe outer path 11, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            4.050000000000001,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-12-11",
+          "name": "Safe outer path 12, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            5.4,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-13-11",
+          "name": "Safe outer path 13, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            6.75,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-14-11",
+          "name": "Safe outer path 14, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            8.100000000000001,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-path-15-11",
+          "name": "Safe outer path 15, 11",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.105,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.161,
+            0.035,
+            1.161
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#275361",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-player",
+          "name": "Courier · keyboard or touch",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            0.38,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.62,
+            0.72,
+            0.62
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#fff0a6",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "player",
+            "spawn": [
+              1,
+              11
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-1",
+          "name": "Crystal 1",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            0.6,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.9,
+            0.7
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#72efef",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "crystal",
+            "grid": [
+              1,
+              1
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-pad-1",
+          "name": "Crystal pedestal 1",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -9.450000000000001,
+            -0.02,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.95,
+            0.12,
+            0.95
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#467785",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-2",
+          "name": "Crystal 2",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            -4.050000000000001,
+            0.6,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.9,
+            0.7
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#72efef",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "crystal",
+            "grid": [
+              5,
+              1
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-pad-2",
+          "name": "Crystal pedestal 2",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -4.050000000000001,
+            -0.02,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.95,
+            0.12,
+            0.95
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#467785",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-3",
+          "name": "Crystal 3",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            4.050000000000001,
+            0.6,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.9,
+            0.7
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#72efef",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "crystal",
+            "grid": [
+              11,
+              1
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-pad-3",
+          "name": "Crystal pedestal 3",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            4.050000000000001,
+            -0.02,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.95,
+            0.12,
+            0.95
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#467785",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-4",
+          "name": "Crystal 4",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            0.6,
+            -1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.9,
+            0.7
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#72efef",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "crystal",
+            "grid": [
+              15,
+              5
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-pad-4",
+          "name": "Crystal pedestal 4",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.02,
+            -1.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.95,
+            0.12,
+            0.95
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#467785",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-5",
+          "name": "Crystal 5",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            0.6,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.9,
+            0.7
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#72efef",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "crystal",
+            "grid": [
+              15,
+              11
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-pad-5",
+          "name": "Crystal pedestal 5",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            -0.02,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.95,
+            0.12,
+            0.95
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#467785",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-6",
+          "name": "Crystal 6",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            -1.35,
+            0.6,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.9,
+            0.7
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#72efef",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "crystal",
+            "grid": [
+              7,
+              11
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-crystal-pad-6",
+          "name": "Crystal pedestal 6",
+          "type": "Part",
+          "parent": null,
+          "position": [
+            -1.35,
+            -0.02,
+            6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.95,
+            0.12,
+            0.95
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#467785",
+            "opacity": 1,
+            "solid": false
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-exit",
+          "name": "Exit · opens after six crystals",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            9.450000000000001,
+            0.65,
+            -6.75
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            1.05,
+            1.05,
+            1.05
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#b891ff",
+            "opacity": 1,
+            "solid": false,
+            "gameRole": "exit",
+            "grid": [
+              15,
+              1
+            ]
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-guard-1",
+          "name": "Sentinel 1 · animated hazard",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            0,
+            0.45,
+            -2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.85,
+            0.85,
+            0.85
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#ff8f69",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "guard",
+            "range": 6.075,
+            "patrolSpeed": 0.65,
+            "phase": 0
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-guard-2",
+          "name": "Sentinel 2 · animated hazard",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            0,
+            0.45,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.85,
+            0.85,
+            0.85
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#ff8f69",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "guard",
+            "range": 3.375,
+            "patrolSpeed": 0.77,
+            "phase": 1.5
+          },
+          "components": {}
+        },
+        {
+          "id": "relay-guard-3",
+          "name": "Sentinel 3 · animated hazard",
+          "type": "Sphere",
+          "parent": null,
+          "position": [
+            0,
+            0.45,
+            2.7
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.85,
+            0.85,
+            0.85
+          ],
+          "visible": true,
+          "properties": {
+            "color": "#ff8f69",
+            "opacity": 1,
+            "solid": true,
+            "gameRole": "guard",
+            "range": 6.075,
+            "patrolSpeed": 0.89,
+            "phase": 3
+          },
+          "components": {}
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "relay-rules",
+      "name": "Game rules.json",
+      "kind": "resource",
+      "folder": "Game",
+      "mime": "application/json",
+      "data": "data:application/json,%7B%0A%20%20%22cell%22%3A%201.35%2C%0A%20%20%22speed%22%3A%204.5%2C%0A%20%20%22radius%22%3A%200.28%2C%0A%20%20%22seconds%22%3A%2090%2C%0A%20%20%22hearts%22%3A%203%2C%0A%20%20%22invulnerableSeconds%22%3A%201.6%0A%7D"
+    },
+    {
+      "id": "relay-guide",
+      "name": "HOW-TO-PLAY.md",
+      "kind": "resource",
+      "folder": "Game",
+      "mime": "text/plain",
+      "data": "data:text/plain,%23%20Crystal%20Relay%20%E2%80%94%20playable%20VoxelCraft%20Editor%20project%0A%0A**Import%20this%20file%3A%20%5B%60crystal-relay.vcproject.json%60%5D(crystal-relay.vcproject.json).**%0A%0AThis%20is%20an%20actual%20game%20project%20for%20**VoxelCraft%20Editor%20%E2%86%92%20Import%20project**%2C%20not%20a%20mod%20ZIP%20and%20not%20a%20voxel-world%20save.%20It%20needs%20no%20mods%2C%20external%20assets%2C%20downloads%20or%20compiler%20beyond%20VoxelCraft's%20existing%20browser%20engine.%20All%20arena%20objects%2C%20game%20code%2C%20rules%20and%20this%20guide%20are%20embedded%20in%20that%20single%20JSON%20file.%0A%0A%23%23%20Import%20and%20play%0A%0A1.%20Download%20%60crystal-relay.vcproject.json%60%20(use%20GitHub's%20**Download%20raw%20file**%2C%20not%20Save%20page%20on%20GitHub's%20HTML%20viewer).%0A2.%20Open%20VoxelCraft%2C%20then%20**VoxelCraft%20Editor**%20from%20the%20main%20menu.%0A3.%20Choose%20**Import%20project**%20and%20select%20that%20JSON%20file.%20The%20importer%20opens%20it%20and%20attempts%20to%20save%20a%20local%20copy%3B%20if%20storage%20is%20unavailable%2C%20you%20can%20still%20play%2Fexport%20it.%0A4.%20Press%20**%E2%96%B6%20Play**%20in%20the%20editor%20toolbar%20(on%20a%20narrow%20phone%2C%20swipe%20the%20toolbar%20sideways%20to%20reach%20Play).%0A5.%20Review%20the%20script%20permission%20prompt%20and%20choose%20**Confirm**%20if%20you%20trust%20this%20example's%20code.%20Imported%20code%20never%20starts%20just%20from%20uploading%20it.%0A6.%20Press%20**Start%20relay**%20on%20the%20game%20card%2C%20or%20press%20Enter.%0A%0A%23%23%23%20Goal%0A%0ACollect%20**all%20six%20cyan%20crystals**%2C%20avoid%20the%20**three%20orange%20moving%20sentinels**%2C%20then%20reach%20the%20**purple%20exit%20in%20the%20northeast%20corner**.%20It%20turns%20green%20when%20you%20have%20every%20crystal.%20You%20have%20**90%20seconds**%20and%20**three%20hearts**.%20Being%20caught%20returns%20you%20to%20the%20southwest%20spawn%20with%20one%20less%20heart%3B%20collected%20crystals%20stay%20collected.%20Three%20hits%20or%20running%20out%20of%20time%20loses%20the%20run.%0A%0AA%20win%20scores%20100%20per%20crystal%20%2B%2010%20per%20remaining%20whole%20second%20%2B%2050%20per%20remaining%20heart.%20The%20result%20screen%20shows%20your%20score%20and%20**Play%20again**%20starts%20a%20clean%20run.%20The%20quieter%20outer%20path%20is%20safer%20than%20cutting%20through%20the%20sentinels'%20patrols.%0A%0A%23%23%23%20Controls%0A%0A%7C%20Action%20%7C%20Desktop%20%7C%20Phone%20%2F%20tablet%20%7C%0A%7C%20---%20%7C%20---%20%7C%20---%20%7C%0A%7C%20Move%20%7C%20WASD%20or%20arrow%20keys%20%7C%20Hold%20the%20on-screen%20directional%20buttons%20%7C%0A%7C%20Start%20%2F%20play%20again%20%7C%20Enter%20or%20button%20%7C%20Start%20relay%20%2F%20Play%20again%20%7C%0A%7C%20Retry%20from%20scratch%20%7C%20R%20or%20Retry%20%7C%20Retry%20%7C%0A%7C%20Pause%20%2F%20resume%20%7C%20Game's%20Pause%20%2F%20Resume%20button%2C%20or%20editor%20toolbar%20%7C%20Game's%20Pause%20%2F%20Resume%20button%20%7C%0A%7C%20Stop%20and%20edit%20%7C%20Editor's%20Stop%20button%20%7C%20Swipe%20editor%20toolbar%20to%20Stop%20%7C%0A%0AThe%20minimap%20shows%20the%20entire%20arena%2C%20remaining%20crystals%2C%20sentinels%2C%20exit%20and%20courier.%20On%20smaller%20viewports%20the%20camera%20follows%20the%20courier%3B%20on%20a%20wide%20viewport%20it%20shows%20the%20arena.%20Touch%20controls%20support%20two%20simultaneous%20directions%20and%20release%20on%20cancellation%2C%20focus%20loss%20or%20backgrounding.%20There%20is%20no%20jumping%20and%20no%20need%20to%20capture%20the%20mouse.%20Portrait%20and%20landscape%20are%20supported%3B%20very%20short%20editor%20viewports%20can%20scroll%20the%20start%2Fresult%20card.%0A%0A%23%23%20Change%20the%20game%20in%20the%20editor%0A%0AStop%20play%20first.%20Explorer%20exposes%20every%20floor%20tile%2C%20wall%2C%20crystal%2C%20sentinel%2C%20courier%20and%20exit%20as%20real%20scene%20objects.%0A%0A-%20Move%20crystals%20or%20add%2Frearrange%20walls%20with%20the%20transform%20gizmos%2Fproperties.%0A-%20Sentinel%20custom%20properties%3A%20%60range%60%20(world%20units)%2C%20%60patrolSpeed%60%2C%20%60phase%60.%20%60gameRole%60%20identifies%20the%20behavior's%20objects.%0A-%20Edit%20**Scripts%20%E2%86%92%20Crystal%20Relay.js**%20to%20change%20gameplay.%0A-%20**Assets%20%E2%86%92%20Game%20rules.json%20%E2%86%92%20Preview**%20shows%20speed%2C%20player%20radius%2C%20time%20limit%2C%20hearts%20and%20cell%20size.%20To%20replace%20these%20values%20through%20the%20current%20asset%20tools%2C%20import%20a%20modified%20JSON%20and%20adjust%20the%20resource%20ID%20referenced%20at%20the%20top%20of%20the%20script.%20For%20source-controlled%20changes%2C%20edit%20%60rules%60%20in%20%60build-project.cjs%60%20and%20regenerate%20the%20import%20file.%0A-%20Imported%20project%2Fsource%20scene%20data%20is%20not%20overwritten%20by%20collecting%20gems%20or%20being%20caught.%20Stop%20restores%20the%20source%20arena%3B%20Retry%20resets%20only%20this%20run.%0A%0AThe%20collision%20and%20patrol%20rules%20are%20deliberately%20local%20to%20this%20example's%20script.%20They%20do%20not%20introduce%20a%20second%20engine-wide%20physics%20system%20or%20change%20the%20existing%20voxel%20game.%0A%0A%23%23%20Export%20a%20standalone%20browser%20game%0A%0AUse%20**Project%20%E2%86%92%20Build%20browser%20game%20ZIP**%2C%20confirm%2C%20then%20serve%20the%20ZIP's%20%60build%2F%60%20directory%20from%20a%20static%20HTTP%20server.%20For%20example%2C%20in%20the%20extracted%20directory%20run%20%60python3%20-m%20http.server%208000%20--directory%20build%60%20and%20visit%20%60http%3A%2F%2Flocalhost%3A8000%60.%20The%20game%20opens%20without%20the%20editor%20panels.%20Scripts%20still%20require%20approval.%20A%20build%20from%20the%20normal%20engine%20retains%20VoxelCraft's%20existing%20CDN%20dependencies%3B%20a%20build%20from%20the%20offline%20engine%20includes%20those%20libraries.%20No%20preinstalled%20mods%20or%20creator's%20local%20project%20database%20are%20needed.%0A%0A%23%23%20Source%20and%20reproducibility%0A%0A-%20%60game.js%60%3A%20exact%20readable%20source%20embedded%20as%20the%20project's%20script.%0A-%20%60build-project.cjs%60%3A%20deterministic%20scene%20and%20embedded-resource%20packager.%0A-%20%60crystal-relay.vcproject.json%60%3A%20ready-to-import%20deliverable%2C%20committed%20so%20no%20build%20step%20is%20needed%20to%20try%20it.%0A%0A%60%60%60sh%0Anode%20examples%2Fcrystal-relay-editor%2Fbuild-project.cjs%0Anode%20examples%2Fcrystal-relay-editor%2Fbuild-project.cjs%20--check%0Anode%20--test%20tests%2Feditor-example.test.cjs%0A%60%60%60%0A%0AThe%20example%20uses%20the%20current%20editor's%20published%20trusted%20scripting%20integration%20(%60api.scene%60%2C%20%60api.nodes%60%2C%20%60api.resource%60%2C%20%60api.log%60)%20and%20the%20discoverable%20%60engine%3Aeditor%60%20system%20for%20camera%2C%20UI%20mounting%20and%20pause%20state.%20It%20owns%20and%20removes%20its%20HUD%2C%20keyboard%2Fpointer%20listeners%20and%20camera%2Fgrid%20overrides%20when%20stopped.%20It%20never%20writes%20saves%2C%20installs%20extensions%2C%20fetches%20remote%20resources%20or%20accesses%20credentials.%20As%20with%20any%20JavaScript%20project%2C%20review%20its%20code%20before%20approving%20execution.%0A%0AAll%20art%20is%20procedural%20scene%20geometry.%20Repository%20MIT%20license%20applies.%20Tested%20using%20Chromium%20with%20touch%20emulation%2C%20not%20a%20physical%20Safari%2FiOS%20device.%0A%0A%23%23%23%20Optional%20instant%20local%20preview%0A%0AWith%20the%20existing%20author%20dependencies%20%60three%400.128.0%60%20and%20%60jszip%403.10.1%60%20installed%2C%20run%20%60node%20examples%2Fcrystal-relay-editor%2Fpreview.cjs%60%20and%20open%20port%20**3002**.%20It%20serves%20the%20same%20project%20through%20the%20engine's%20published-game%20startup%20using%20an%20in-memory%20offline%20shell.%20Approve%20scripts%20and%20choose%20Start%20relay.%20%60%2Fcrystal-relay.vcproject.json%60%20downloads%20the%20same%20ready-to-import%20source%20file.%20This%20preview%20helper%20writes%20no%20build%20output%20and%20is%20not%20required%20for%20importing%20or%20exporting%20the%20game.%0A"
+    }
+  ],
+  "scripts": [
+    {
+      "id": "relay-game-script",
+      "name": "Crystal Relay.js",
+      "runtime": "javascript",
+      "enabled": true,
+      "source": "// Crystal Relay: a complete scene-script example, not an engine modification.\n// This exact source is embedded in crystal-relay.vcproject.json by build-project.cjs.\n// Only the simulation's nodes are changed. Stop releases this UI and all listeners.\nconst editor = VoxelRuntime.systems[\"engine:editor\"];\nconst viewport = editor.el(\"ed-viewport\");\nconst resource = api.resource(\"relay-rules\");\nconst rules = JSON.parse(\n  decodeURIComponent(resource.data.split(\",\").slice(1).join(\",\")),\n);\nconst objects = api.scene.objects;\nconst find = (role) => objects.filter((o) => o.properties.gameRole === role);\nconst playerObject = find(\"player\")[0];\nconst player = api.nodes.get(playerObject.id);\nconst exitObject = find(\"exit\")[0];\nconst exit = api.nodes.get(exitObject.id);\nconst walls = find(\"wall\");\nconst gems = find(\"crystal\").map((o) => ({\n  object: o,\n  node: api.nodes.get(o.id),\n  collected: false,\n}));\nconst guards = find(\"guard\").map((o) => ({\n  object: o,\n  node: api.nodes.get(o.id),\n}));\nconst start = playerObject.position.slice();\nconst pressed = new Set();\nconst activePointers = new Map();\nconst listeners = [];\nlet ui,\n  time = 0,\n  remaining = rules.seconds,\n  health = rules.hearts;\nlet mode = \"ready\",\n  score = 0,\n  invulnerable = 0,\n  stopped = false;\nconst oldCamera = {\n  target: editor.view.target.clone(),\n  yaw: editor.view.yaw,\n  pitch: editor.view.pitch,\n  distance: editor.view.distance,\n  grid: editor.view.grid.visible,\n};\n\nfunction on(target, event, fn, options) {\n  target.addEventListener(event, fn, options);\n  listeners.push(() => target.removeEventListener(event, fn, options));\n}\nfunction held(direction) {\n  return (\n    pressed.has(direction) || [...activePointers.values()].includes(direction)\n  );\n}\nfunction renderStats() {\n  const collected = gems.filter((g) => g.collected).length;\n  ui.querySelector(\"[data-relay=crystals]\").textContent =\n    collected + \" / \" + gems.length;\n  ui.querySelector(\"[data-relay=timer]\").textContent =\n    Math.ceil(remaining) + \"s\";\n  ui.querySelector(\"[data-relay=health]\").textContent =\n    \"♥\".repeat(health) + \"♡\".repeat(rules.hearts - health);\n  ui.querySelector(\"[data-relay=hint]\").textContent =\n    collected === gems.length\n      ? \"Gate open! Reach the green exit.\"\n      : \"Collect every crystal. Avoid the orange sentinels.\";\n  ui.dataset.mode = mode;\n  ui.dataset.collected = collected;\n  ui.dataset.health = health;\n  ui.dataset.playerX = player.position.x.toFixed(4);\n  ui.dataset.playerZ = player.position.z.toFixed(4);\n  ui.dataset.remaining = remaining.toFixed(4);\n  ui.querySelector(\"[data-relay=pause]\").textContent =\n    editor.state === \"paused\" ? \"Resume\" : \"Pause\";\n  exit.material.color.set(collected === gems.length ? \"#63f5a1\" : \"#b891ff\");\n}\nfunction showCard(title, text, action) {\n  const card = ui.querySelector(\"[data-relay=card]\");\n  card.hidden = false;\n  card.querySelector(\"h1\").textContent = title;\n  card.querySelector(\"p\").textContent = text;\n  const button = card.querySelector(\"button\");\n  button.textContent = action;\n}\nfunction restart() {\n  time = 0;\n  remaining = rules.seconds;\n  health = rules.hearts;\n  score = 0;\n  invulnerable = 0;\n  player.position.set(...start);\n  player.visible = true;\n  for (const g of gems) {\n    g.collected = false;\n    g.node.visible = true;\n  }\n  for (const guard of guards)\n    guard.node.position.fromArray(guard.object.position);\n  pressed.clear();\n  activePointers.clear();\n  mode = \"running\";\n  ui.querySelector(\"[data-relay=card]\").hidden = true;\n  if (editor.state === \"paused\") {\n    editor.state = \"play\";\n    editor.renderTools();\n  }\n  renderStats();\n  api.log(\"Crystal Relay: new run. Collect six crystals and reach the gate.\");\n}\nfunction finish(won) {\n  mode = won ? \"won\" : \"lost\";\n  pressed.clear();\n  activePointers.clear();\n  score =\n    gems.filter((g) => g.collected).length * 100 +\n    (won ? Math.ceil(remaining) * 10 + health * 50 : 0);\n  showCard(\n    won\n      ? \"Relay complete!\"\n      : health === 0\n        ? \"Caught by the sentinels!\"\n        : \"Time is up!\",\n    (won\n      ? \"All six crystals delivered. \"\n      : \"Try the outer paths or time your run past a sentinel. \") +\n      \"Score: \" +\n      score +\n      \". \" +\n      (won\n        ? Math.ceil(remaining) + \" seconds to spare.\"\n        : \"Your next run starts fresh.\"),\n    \"Play again\",\n  );\n  renderStats();\n  api.log(\"Crystal Relay: \" + mode + \", score \" + score);\n}\nfunction blocked(x, z) {\n  const radius = rules.radius;\n  return walls.some((wall) => {\n    const dx = Math.max(Math.abs(x - wall.position[0]) - wall.scale[0] / 2, 0);\n    const dz = Math.max(Math.abs(z - wall.position[2]) - wall.scale[2] / 2, 0);\n    return dx * dx + dz * dz < radius * radius;\n  });\n}\nfunction move(dx, dz) {\n  // Game-specific circle/wall collision, substepped to avoid passing through walls.\n  // Native voxel Physics is deliberately not rebound to arbitrary scene meshes.\n  const steps = Math.max(\n    1,\n    Math.ceil(Math.hypot(dx, dz) / (rules.radius * 0.5)),\n  );\n  for (let i = 0; i < steps; i++) {\n    if (!blocked(player.position.x + dx / steps, player.position.z))\n      player.position.x += dx / steps;\n    if (!blocked(player.position.x, player.position.z + dz / steps))\n      player.position.z += dz / steps;\n  }\n}\nfunction minimap() {\n  const canvas = ui.querySelector(\"canvas\"),\n    ctx = canvas.getContext(\"2d\");\n  const width = 17,\n    height = 13,\n    unit = canvas.width / width;\n  ctx.clearRect(0, 0, canvas.width, canvas.height);\n  ctx.fillStyle = \"#102b38\";\n  ctx.fillRect(0, 0, canvas.width, canvas.height);\n  const cell = (x, z) => [\n    (x / rules.cell + 8) * unit,\n    (z / rules.cell + 6) * unit,\n  ];\n  ctx.fillStyle = \"#507783\";\n  for (const w of walls) {\n    const [x, z] = cell(w.position[0], w.position[2]);\n    ctx.fillRect(x - unit / 2, z - unit / 2, unit, unit);\n  }\n  const dot = (node, color, radius) => {\n    const [x, z] = cell(node.position.x, node.position.z);\n    ctx.beginPath();\n    ctx.arc(x, z, radius, 0, Math.PI * 2);\n    ctx.fillStyle = color;\n    ctx.fill();\n  };\n  for (const g of gems) if (!g.collected) dot(g.node, \"#76f1ed\", 2.5);\n  for (const guard of guards) dot(guard.node, \"#ff9670\", 2.5);\n  dot(exit, gems.every((g) => g.collected) ? \"#63f5a1\" : \"#b891ff\", 3);\n  dot(player, \"#fff6bd\", 3);\n}\nfunction camera(dt) {\n  const small = viewport.clientWidth < 700;\n  const target = new THREE.Vector3(\n    small ? player.position.x : 0,\n    0,\n    small ? player.position.z : 0,\n  );\n  editor.view.target.lerp(target, Math.min(1, dt * 9));\n  editor.view.yaw = 0;\n  editor.view.pitch = 1.35;\n  editor.view.distance = small\n    ? 12\n    : Math.max(\n        25,\n        24 / (2 * Math.tan((55 * Math.PI) / 360) * editor.view.camera.aspect) +\n          2,\n      );\n}\nexports.start = () => {\n  ui = document.createElement(\"section\");\n  ui.id = \"crystal-relay-game\";\n  ui.setAttribute(\"aria-label\", \"Crystal Relay game\");\n  ui.innerHTML = `<style>\n    #crystal-relay-game{position:absolute;inset:0;z-index:2;touch-action:none;overflow:hidden;color:#eef9fc;font:14px/1.4 system-ui,sans-serif;user-select:none}\n    #crystal-relay-game *{box-sizing:border-box}\n    #crystal-relay-game [hidden]{display:none!important}\n    #crystal-relay-game .relay-top{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}\n    #crystal-relay-game .relay-stats{background:#0a202dee;border:1px solid #487682;border-radius:12px;padding:10px 14px;box-shadow:0 4px 16px #0004}\n    #crystal-relay-game .relay-title{color:#8be8d9;font-size:10px;font-weight:800;letter-spacing:2px;margin-bottom:5px}\n    #crystal-relay-game .relay-values{display:flex;align-items:center;gap:15px;font-size:17px;font-weight:750}\n    #crystal-relay-game [data-relay=health]{color:#ffa17f;letter-spacing:2px}\n    #crystal-relay-game [data-relay=hint]{font-size:11px;color:#bed1d9;margin-top:5px;max-width:280px}\n    #crystal-relay-game canvas{width:102px;height:78px;image-rendering:pixelated;border-radius:8px;border:1px solid #487682;background:#102b38}\n    #crystal-relay-game .relay-card-wrap{position:absolute;inset:0;display:grid;place-items:center;padding:16px;pointer-events:none}\n    #crystal-relay-game .relay-card{pointer-events:auto;max-width:410px;padding:24px;border:1px solid #538c92;border-radius:16px;background:#102c39f5;box-shadow:0 16px 80px #0009;text-align:center;max-height:100%;overflow:auto}\n    #crystal-relay-game h1{font-size:clamp(23px,4vw,36px);line-height:1.1;letter-spacing:-1px;margin:8px 0 16px}\n    #crystal-relay-game p{color:#c6dce4;margin:0 0 14px;font-size:14px}\n    #crystal-relay-game .relay-card small{display:block;color:#91afb9;margin:10px 0;font-size:12px}\n    #crystal-relay-game button{pointer-events:auto;min-width:48px;min-height:48px;border:1px solid #7197a0;border-radius:10px;color:#effaff;background:#183b4be8;font:700 15px system-ui,sans-serif;touch-action:none;padding:10px 16px;cursor:pointer}\n    #crystal-relay-game button:focus-visible{outline:3px solid #fff1a6;outline-offset:2px}\n    #crystal-relay-game .relay-primary{background:#83e5cb;color:#113b36;border-color:#83e5cb;width:100%}\n    #crystal-relay-game .relay-pad{position:absolute;bottom:12px;left:12px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:4px}\n    #crystal-relay-game .relay-pad button{padding:0;font-size:21px;box-shadow:0 3px 14px #0004}\n    #crystal-relay-game [data-direction=up]{grid-column:2}\n    #crystal-relay-game [data-direction=left]{grid-column:1;grid-row:2}\n    #crystal-relay-game [data-direction=down]{grid-column:2;grid-row:2}\n    #crystal-relay-game [data-direction=right]{grid-column:3;grid-row:2}\n    #crystal-relay-game .relay-actions{position:absolute;bottom:12px;right:12px;display:flex;gap:6px}\n    #ed-viewport.crystal-relay-active>.ed-view-label,#ed-viewport.crystal-relay-active>.ed-view-controls{display:none!important}\n    @media(max-width:600px){#crystal-relay-game .relay-stats{padding:8px 10px}#crystal-relay-game .relay-values{font-size:14px;gap:10px}#crystal-relay-game canvas{width:85px;height:65px}#crystal-relay-game [data-relay=hint]{max-width:200px;font-size:10px}#crystal-relay-game .relay-actions{flex-direction:column}#crystal-relay-game .relay-card{padding:18px}#crystal-relay-game .relay-title{font-size:9px}}\n    @media(max-height:350px){#crystal-relay-game .relay-card{padding:12px;max-width:450px}#crystal-relay-game .relay-card h1{margin:2px 0 8px;font-size:23px}#crystal-relay-game .relay-card small{display:none}#crystal-relay-game .relay-card p{font-size:12px;margin:0 0 8px}}\n  </style>\n  <div class=\"relay-top\"><div class=\"relay-stats\"><div class=\"relay-title\">CRYSTAL RELAY</div><div class=\"relay-values\"><span>◆ <span data-relay=\"crystals\">0 / 6</span></span><span data-relay=\"timer\"></span><span data-relay=\"health\" aria-label=\"Health\"></span></div><div data-relay=\"hint\"></div></div><canvas width=\"119\" height=\"91\" aria-label=\"Arena minimap\"></canvas></div>\n  <div class=\"relay-card-wrap\"><div class=\"relay-card\" data-relay=\"card\"><div class=\"relay-title\">A VOXELCRAFT EDITOR GAME</div><h1>Crystal Relay</h1><p>Collect all six cyan crystals, dodge the orange sentinels, and reach the exit before time runs out. Three hearts. One relay.</p><small>WASD / arrow keys or hold the on-screen arrows.<br>R to retry · Enter to start · The minimap shows the whole arena.<br>On a phone, the camera follows your courier.</small><button class=\"relay-primary\" data-relay=\"start\">Start relay</button></div></div>\n  <div class=\"relay-pad\" aria-label=\"Movement controls\"><button data-direction=\"up\" aria-label=\"Move up\">↑</button><button data-direction=\"left\" aria-label=\"Move left\">←</button><button data-direction=\"down\" aria-label=\"Move down\">↓</button><button data-direction=\"right\" aria-label=\"Move right\">→</button></div>\n  <div class=\"relay-actions\"><button data-relay=\"pause\">Pause</button><button data-relay=\"restart\">Retry</button></div>`;\n  viewport.append(ui);\n  viewport.classList.add(\"crystal-relay-active\");\n  editor.view.grid.visible = false;\n  editor.view.target.set(0, 0, 0);\n  const keyDirection = {\n    KeyW: \"up\",\n    ArrowUp: \"up\",\n    KeyS: \"down\",\n    ArrowDown: \"down\",\n    KeyA: \"left\",\n    ArrowLeft: \"left\",\n    KeyD: \"right\",\n    ArrowRight: \"right\",\n  };\n  on(\n    window,\n    \"keydown\",\n    (event) => {\n      if (\n        /INPUT|TEXTAREA|SELECT/.test(event.target.tagName) ||\n        event.ctrlKey ||\n        event.metaKey ||\n        event.altKey ||\n        ![\"play\", \"paused\"].includes(editor.state)\n      )\n        return;\n      const direction = keyDirection[event.code];\n      if (direction) {\n        event.preventDefault();\n        event.stopImmediatePropagation();\n        pressed.add(direction);\n      } else if (event.code === \"Enter\" && mode !== \"running\") {\n        event.preventDefault();\n        restart();\n      } else if (event.code === \"KeyR\" && !event.repeat) {\n        event.preventDefault();\n        restart();\n      }\n    },\n    true,\n  );\n  on(\n    window,\n    \"keyup\",\n    (event) => {\n      const direction = keyDirection[event.code];\n      if (direction) {\n        pressed.delete(direction);\n        if ([\"play\", \"paused\"].includes(editor.state)) {\n          event.preventDefault();\n          event.stopImmediatePropagation();\n        }\n      }\n    },\n    true,\n  );\n  on(window, \"blur\", () => {\n    pressed.clear();\n    activePointers.clear();\n  });\n  on(document, \"visibilitychange\", () => {\n    if (document.hidden) {\n      pressed.clear();\n      activePointers.clear();\n    }\n  });\n  for (const button of ui.querySelectorAll(\"[data-direction]\")) {\n    on(button, \"pointerdown\", (event) => {\n      event.preventDefault();\n      button.setPointerCapture(event.pointerId);\n      activePointers.set(event.pointerId, button.dataset.direction);\n    });\n    const release = (event) => activePointers.delete(event.pointerId);\n    for (const event of [\"pointerup\", \"pointercancel\", \"lostpointercapture\"])\n      on(button, event, release);\n  }\n  on(ui.querySelector(\"[data-relay=start]\"), \"click\", restart);\n  on(ui.querySelector(\"[data-relay=restart]\"), \"click\", restart);\n  on(ui.querySelector(\"[data-relay=pause]\"), \"click\", () => {\n    editor.state = editor.state === \"paused\" ? \"play\" : \"paused\";\n    pressed.clear();\n    activePointers.clear();\n    editor.renderTools();\n    renderStats();\n  });\n  // All meshes are editor-owned preview nodes; disposal remains the engine's job.\n  for (const g of gems) {\n    g.node.geometry.dispose();\n    g.node.geometry = new THREE.OctahedronGeometry(0.5);\n  }\n  const ring = new THREE.Mesh(\n    new THREE.TorusGeometry(0.8, 0.08, 8, 32),\n    new THREE.MeshLambertMaterial({ color: \"#b891ff\" }),\n  );\n  exit.add(ring);\n  renderStats();\n  minimap();\n  camera(1);\n  api.log(\"Crystal Relay ready. Press Start relay or Enter.\");\n};\nexports.update = (dt) => {\n  if (stopped) return;\n  dt = Math.max(0, Math.min(0.1, dt));\n  if (mode === \"running\") {\n    time += dt;\n    remaining = Math.max(0, remaining - dt);\n    invulnerable = Math.max(0, invulnerable - dt);\n    let dx = Number(held(\"right\")) - Number(held(\"left\")),\n      dz = Number(held(\"down\")) - Number(held(\"up\"));\n    const length = Math.hypot(dx, dz) || 1;\n    move((dx / length) * rules.speed * dt, (dz / length) * rules.speed * dt);\n    for (const guard of guards) {\n      const p = guard.object.properties;\n      guard.node.position.x =\n        guard.object.position[0] +\n        Math.sin(time * p.patrolSpeed + p.phase) * p.range;\n      guard.node.rotation.y += dt * 2;\n      if (\n        invulnerable === 0 &&\n        Math.hypot(\n          player.position.x - guard.node.position.x,\n          player.position.z - guard.node.position.z,\n        ) < 0.7\n      ) {\n        health--;\n        invulnerable = rules.invulnerableSeconds;\n        player.position.set(...start);\n        api.log(\"Sentinel hit. \" + health + \" hearts left.\");\n      }\n    }\n    for (const g of gems)\n      if (\n        !g.collected &&\n        Math.hypot(\n          player.position.x - g.node.position.x,\n          player.position.z - g.node.position.z,\n        ) < 0.6\n      ) {\n        g.collected = true;\n        g.node.visible = false;\n        api.log(\n          \"Crystal collected (\" +\n            gems.filter((x) => x.collected).length +\n            \"/\" +\n            gems.length +\n            \").\",\n        );\n      }\n    if (health === 0 || remaining === 0) finish(false);\n    else if (\n      gems.every((g) => g.collected) &&\n      Math.hypot(\n        player.position.x - exit.position.x,\n        player.position.z - exit.position.z,\n      ) < 0.8\n    )\n      finish(true);\n  }\n  player.visible =\n    mode !== \"running\" ||\n    invulnerable <= 0 ||\n    Math.floor(invulnerable * 12) % 2 === 0;\n  for (const g of gems) {\n    g.node.rotation.y += dt;\n    g.node.position.y =\n      g.object.position[1] + Math.sin(time * 3 + g.object.position[0]) * 0.12;\n  }\n  exit.rotation.y += dt * 0.4;\n  renderStats();\n  minimap();\n  camera(dt);\n};\nexports.stop = () => {\n  stopped = true;\n  pressed.clear();\n  activePointers.clear();\n  listeners\n    .splice(0)\n    .reverse()\n    .forEach((off) => off());\n  ui?.remove();\n  viewport.classList.remove(\"crystal-relay-active\");\n  editor.view.target.copy(oldCamera.target);\n  editor.view.yaw = oldCamera.yaw;\n  editor.view.pitch = oldCamera.pitch;\n  editor.view.distance = oldCamera.distance;\n  editor.view.grid.visible = oldCamera.grid;\n  api.log(\"Crystal Relay stopped. Source scene unchanged.\");\n};\n"
+    }
+  ],
+  "resources": {
+    "description": "Collect six crystals, avoid sentinels and escape. A standalone editor project, not a voxel world or mod."
+  },
+  "extensions": []
+}
