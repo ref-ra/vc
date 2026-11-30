@@ -192,3 +192,11 @@ LD_LIBRARY_PATH=/tmp/al2023/lib node --test --test-concurrency=1 tests/*.test.cj
 ## License
 
 [MIT](LICENSE)
+
+### VoxelCraft Editor — project workspace (foundation)
+
+Choose **VoxelCraft Editor** from the main menu to create separate game projects. Includes local project persistence/import/export, multiple scenes, real 3D selection and move/rotate/scale editing, hierarchy/properties, undo/redo, project assets, adapter-backed JavaScript/compiled WASM scripts, isolated Play/Pause/Stop, and a browser-game ZIP build. Phones/tablets use touch navigation and switchable panel drawers instead of a shrunken desktop layout.
+
+This is an incremental foundation, not full Studio parity: simulation is script/component-driven with camera exploration; scene character/rigid-body physics, multiplayer testing, advanced animation/UI tools, debugger breakpoints and automatic mod bundling remain follow-ups. Existing voxel gameplay and mods retain their own systems and save formats. [Architecture, controls, extension integration, build restrictions and tests →](docs/EDITOR.md)
+
+Editor sources are under `runtime/editor/` and embedded into the standalone HTML by `node tools/sync-editor.cjs` (`--check` checks drift). For an optional local preview without CDN requests, install the existing exact `three@0.128.0` and `jszip@3.10.1` dependencies and run `node tools/preview-editor.cjs`.
