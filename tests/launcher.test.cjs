@@ -22,10 +22,10 @@ test('launcher has one creation entry and separate responsive setup/packs views'
     await page.locator('#worlds-new').click();await page.locator('#world-create-back').click();await visible(true,false,false);
   });
   await t.test('Packs has its own screen; settings and mods still open/close without losing launcher state',async()=>{
-    await page.locator('#launcher-packs').click();await visible(false,false,true);assert.equal(await page.locator('#launcher-packs').getAttribute('aria-current'),'page');assert.equal(await page.locator('#dropzone').isVisible(),true);
+    await page.locator('#launcher-packs').click();await visible(false,false,true);assert.equal(await page.locator('#launcher-packs').getAttribute('aria-current'),'page');assert.equal(await page.locator('#dropzone').isVisible(),false);assert.equal(await page.locator('#builtin-packs .builtin-card').count(),7);
     await page.locator('#launcher-pack-back').click();await visible(true,false,false);
     await page.locator('#btn-title-settings').click();assert.equal(await page.locator('#settings').isVisible(),true);await page.locator('#settings-close').click();await visible(true,false,false);
-    await page.locator('#btn-title-mods').click();assert.equal(await page.locator('#mods').isVisible(),true);await page.locator('#mods-close').click();await visible(true,false,false);
+    await page.locator('#btn-title-mods').click();assert.equal(await page.locator('#mods').isVisible(),true);assert.equal(await page.locator('#dropzone').isVisible(),true);await page.locator('#mods-close').click();await visible(true,false,false);
     await page.bringToFront();const picker=page.waitForEvent('filechooser');await page.locator('#world-import-pick').press('Enter');const chooser=await picker;assert.equal(await chooser.element().getAttribute('id'),'world-import');
   });
   await t.test('desktop/phone/landscape launcher and setup fit, controls remain reachable, reduced motion holds',async()=>{

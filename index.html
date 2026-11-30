@@ -425,6 +425,23 @@
   .layout-buttons .btn {flex:1;margin:0;padding:8px 5px;font-size:11px;min-width:0;}
   @media(max-height:450px){#layout-toolbar {width:340px;padding:12px;}#layout-status {font-size:9px;margin:6px 0;}.layout-buttons {margin-top:9px;}}
 
+
+  #chat-open {position:absolute;right:18px;top:95px;pointer-events:auto;color:#d5e7c2;background:#1c2019e8;} #chat-open small {opacity:.65;}
+  #builtin-tool-hud {position:absolute;left:12px;top:90px;white-space:pre-line;font:11px/1.7 monospace;background:#172019c9;color:#d7ebc5;padding:7px 10px;border-left:2px solid #95bf63;max-width:calc(100% - 120px);}
+  #chat {z-index:45;background:#070e0cc7;} #chat-panel {width:680px;max-width:100%;background:#1c2019;color:#d8e3ce;}
+  #chat-panel h2 {margin:4px 0;font-size:25px;} .chat-note {font-size:11px;line-height:1.7;opacity:.7;}
+  #chat-log {height:240px;max-height:32dvh;min-height:70px;overflow:auto;background:#11180f;padding:12px;border:1px solid #81966d44;font:12px/1.7 monospace;overscroll-behavior:contain;}
+  .chat-message {white-space:pre-wrap;overflow-wrap:anywhere;} .chat-message.player {color:#f0f3e6;} .chat-message.system {color:#afcd8f;} .chat-message.command {color:#8d9f87;} .chat-message.error {color:#e7ac91;}
+  #chat-quick,#chat-tools {display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;} #chat-tools .btn {font-size:10px;padding:8px;}
+  #chat-form {display:flex;gap:8px;margin-top:14px;} #chat-input {flex:1;min-width:0;width:100%;font-size:16px;padding:12px;background:#10170f;color:#e3efda;border:1px solid #718e54;border-radius:3px;}
+  .sr-only {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
+  #builtin-packs {text-align:left;} .pack-section-title {font-size:18px;color:#e1ebd5;margin:25px 0 16px;} .builtin-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;} .tools-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .builtin-card {padding:14px;border:1px solid #849a6550;background:#ffffff04;border-radius:4px;display:flex;align-items:flex-start;flex-direction:column;gap:10px;min-width:0;} .builtin-card.selected {border-color:#9ac765;background:#90b75e0e;}
+  .builtin-card h3 {margin:0;font-size:16px;color:#dde8cd;} .builtin-card p,.pack-notes {font-size:11px;line-height:1.8;color:#a3b393;margin:0;} .builtin-card .btn {margin-top:auto;white-space:normal;} .pack-tag {font:9px/1.5 monospace;letter-spacing:1px;color:#94b66d;} .pack-notes {margin:16px 0;}
+  .pack-swatch {width:100%;height:70px;border-radius:2px;background:linear-gradient(155deg,#7badbd 45%,#5f913f 46%,#334c26 70%,#877b59 71%);} .swatch-natural {filter:saturate(.9);} .swatch-amber {filter:sepia(.55) saturate(.85);} .swatch-slate {filter:grayscale(.6) hue-rotate(25deg);} .swatch-retro {background:repeating-linear-gradient(0deg,#0002 0px,#0002 2px,#0000 2px,#0000 5px),linear-gradient(155deg,#7badbd 45%,#5f913f 46%,#334c26 70%,#877b59 71%);}
+  #mods-panel #dropzone {padding:18px 12px;margin:12px 0;} #mods-panel #packstatus {color:#bfd7a4;}
+  @media(max-width:600px){.builtin-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.tools-grid{grid-template-columns:1fr;}#chat-panel{padding:16px;}#builtin-tool-hud{top:115px;max-width:calc(100% - 24px);font-size:10px;}}
+
 </style>
 </head>
 <body>
@@ -437,6 +454,8 @@
     <div id="water-tint"></div>
     <div id="fire-overlay" class="hidden"></div>
     <div id="damage-flash"></div>
+    <button id="chat-open" class="btn small hidden" aria-label="Open local chat">Chat <small>T / ↵</small></button>
+    <div id="builtin-tool-hud" class="hidden"></div>
     <div id="crosshair"></div>
     <div id="debug"></div>
     <div id="mode"></div>
@@ -452,6 +471,7 @@
     <div id="touch-top">
       <button class="touch-btn" id="touch-inventory" aria-label="Open inventory">Bag</button>
       <button class="touch-btn" id="touch-view">View</button>
+      <button class="touch-btn" id="touch-chat" aria-label="Open local chat">Chat</button>
       <button class="touch-btn" id="touch-pause" aria-label="Pause game">Menu</button>
     </div>
     <div id="touch-stick" role="group" aria-label="Movement joystick"><div id="touch-knob"></div></div>
@@ -477,6 +497,7 @@
       <h1>Game Menu</h1>
       <div class="row">
         <button class="btn primary" id="btn-resume">Back to Game</button>
+        <button class="btn" id="pause-chat">Chat &amp; commands</button>
         <button class="btn" id="btn-settings">Settings</button>
         <button class="btn" id="btn-mods">Mods</button>
         <button class="btn" id="btn-save">Save World</button>
@@ -492,7 +513,7 @@
         <label>Render distance <input type="range" id="rd-slider" min="2" max="12" value="6"> <span id="rd-val">6</span></label>
       </div>
       <div class="row">
-        <label>Resource pack (.zip): <input type="file" id="pack-file-2" accept=".zip"></label>
+        <button class="btn small" id="pause-textures">Manage textures in Mods</button>
         <button class="btn small" id="btn-unload-pack">Use procedural textures</button>
         <span id="packstatus2" class="warn"></span>
       </div>
@@ -511,7 +532,7 @@
         <div><kbd>1-9</kbd> / <kbd>Scroll</kbd> select hotbar slot<br><kbd>X</kbd> swap hands · <kbd>V</kbd> use offhand<br>Armor/offhand slots in inventory · Shift-click armor to equip</div>
         <div><kbd>E</kbd> inventory &nbsp; <kbd>Q</kbd> drop item &nbsp; <kbd>F</kbd> pick block (creative)</div>
         <div><kbd>G</kbd> toggle creative/survival &nbsp; <kbd>F3</kbd> debug info</div>
-        <div><kbd>T</kbd> skip to morning &nbsp; <kbd>R</kbd> toggle weather</div>
+        <div><kbd>T</kbd> / <kbd>Enter</kbd> chat · <kbd>/</kbd> commands &nbsp; <kbd>R</kbd> toggle weather</div>
         <div><kbd>Esc</kbd> pause / release mouse</div>
         <div>Right-click <b>crafting table</b>, <b>furnace</b>, <b>chest</b>, <b>door</b>, <b>lever</b> to use</div>
         <div><b>Hoe</b> on dirt → farmland; <b>seeds</b> on farmland; <b>shears</b> on sheep</div>
@@ -592,11 +613,24 @@
     </div>
   </div>
 
-  <!-- ZIP mods: independent from texture/resource-pack imports. -->
+  <div id="chat" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chat-title">
+    <div class="panel" id="chat-panel">
+      <div class="settings-heading"><div><p class="eyebrow">YOUR WORLD · LOCAL ONLY</p><h2 id="chat-title">Chat &amp; commands</h2></div><button id="chat-close" class="btn small">Back to game</button></div>
+      <p class="chat-note">Messages stay in this session. No multiplayer or AI bot. World pauses while typing.</p>
+      <div id="chat-log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+      <div id="chat-quick" aria-label="Quick commands"><button class="btn small" data-chat-command="/time set day">Day</button><button class="btn small" data-chat-command="/time set night">Night</button><button class="btn small" data-chat-command="/weather rain">Rain</button><button class="btn small" data-chat-command="/weather clear">Clear</button><button class="btn small" data-chat-command="/help">Help</button></div>
+      <div id="chat-tools"><button class="btn small" id="chat-pin">Mark waypoint</button><button class="btn small" id="chat-ruler-a">Mark A</button><button class="btn small" id="chat-ruler-b">Mark B</button><button class="btn small" id="chat-ruler-clear">Clear ruler</button></div>
+      <form id="chat-form"><label class="sr-only" for="chat-input">Message or command</label><input id="chat-input" type="text" maxlength="256" placeholder="Message or /help" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button type="submit" class="btn">Send</button></form>
+    </div>
+  </div>
+  <!-- Mods includes separate texture and executable-code importers. -->
   <div id="mods" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mods-title">
     <div class="panel" id="mods-panel" tabindex="-1">
       <div class="mod-topbar"><div><p class="eyebrow">BUILD BEYOND THE BLOCKS</p><h1 id="mods-title">Your mods <span id="mods-count"></span></h1></div><button class="btn small" id="mods-close">Done</button></div>
       <p class="mod-lead">New worlds. New rules. Your kind of game.</p>
+      <section class="mod-card" aria-labelledby="texture-import-title"><h2 id="texture-import-title">Texture packs</h2><p class="mod-muted">Minecraft Java resource-pack textures only. No executable mod approval needed. Missing textures keep their procedural artwork.</p>
+          <div id="dropzone">Drop a Minecraft Java resource pack (.zip) here<button class="btn" id="launcher-pack-pick" type="button">Choose resource pack</button><input type="file" id="pack-file" accept=".zip" class="hidden"><div id="packstatus">No pack loaded — using procedural textures.</div></div>
+      <button class="btn small" id="mods-texture-reset">Restore procedural textures</button></section>
       <div id="mods-drop">
         <div><strong>Drop mod ZIPs here</strong><p>Not a texture pack. Packages use mod.json + JavaScript.</p></div>
         <button class="btn mod-primary" id="mods-pick">Import mod ZIPs</button>
@@ -725,8 +759,8 @@ exports.activate = ctx =&gt; {
           <div class="setup-actions"><button class="btn" id="world-create-cancel">Cancel</button><button class="btn primary" id="btn-play">Launch world →</button></div>
         </section>
         <section id="launcher-pack-view" class="hidden" aria-labelledby="launcher-pack-title">
-          <header class="setup-heading"><button class="back-link" id="launcher-pack-back">← Back to worlds</button><h1 id="launcher-pack-title" tabindex="-1">A different look.</h1><p>Give the blocks a fresh coat of pixels.</p></header>
-          <div id="dropzone">Drop a Minecraft Java resource pack (.zip) here<button class="btn" id="launcher-pack-pick" type="button">Choose resource pack</button><input type="file" id="pack-file" accept=".zip" class="hidden"><div id="packstatus">No pack loaded — using procedural textures.</div></div>
+          <header class="setup-heading"><button class="back-link" id="launcher-pack-back">← Back to worlds</button><h1 id="launcher-pack-title" tabindex="-1">Make it your own.</h1><p>Ready-to-use visual styles and practical tools. No ZIP imports needed.</p></header>
+          <div id="builtin-packs"></div>
           <p class="pack-notes">Supports 16×, 32× and 64× textures. Missing textures keep their built-in art. You can also change packs from the pause menu.<br>Texture packs change the look. For gameplay additions, open Mods instead.<br>OptiFine, CTM and texture animation metadata are not supported.</p>
         </section>
         <footer class="launcher-footer"><span>LOCAL SAVES · Export backups to keep your adventures safe.</span><span>BUILT BLOCK BY BLOCK.</span></footer>
@@ -1866,6 +1900,7 @@ class World {
     this.seed = 0;
   }
   reset(seed) {
+    Events.emit('worldReset');
     WorkerIntegration.reset();
     this.epoch = (this.epoch || 0) + 1; ChunkManager.urgent.clear();
     for (const c of this.chunks.values()) if (typeof ChunkManager !== 'undefined') ChunkManager.disposeMesh(c);
@@ -3092,6 +3127,7 @@ const Mesher = {
     if (g) { c.mesh = new THREE.Mesh(g, this.material); c.mesh.layers.enable(1); c.mesh.position.set(c.cx * 16, 0, c.cz * 16); c.mesh.matrixAutoUpdate = false; c.mesh.updateMatrix(); ChunkManager.scene.add(c.mesh); }
     if (wg) { c.waterMesh = new THREE.Mesh(wg, this.waterMaterial); c.waterMesh.position.set(c.cx * 16, 0, c.cz * 16); c.waterMesh.matrixAutoUpdate = false; c.waterMesh.updateMatrix(); c.waterMesh.layers.set(2); ChunkManager.scene.add(c.waterMesh); }
     if (gg) { c.glassMesh = new THREE.Mesh(gg, this.glassMaterial); c.glassMesh.position.set(c.cx * 16, 0, c.cz * 16); c.glassMesh.layers.set(2); c.glassMesh.matrixAutoUpdate = false; c.glassMesh.updateMatrix(); ChunkManager.scene.add(c.glassMesh); }
+    c.visualWaitAt=undefined;
     c.meshRevision = token.revision;
     c.meshed = true; c.dirty = false; Events.emit('chunkMeshed', c);
     return true;
@@ -4032,7 +4068,7 @@ const ChunkManager = {
       if(distance>rd+2){if(c.generationTask)c.generationTask.cancel();c.generationTask=null;c.baseReady=null;}
       else if(c.generationTask)c.generationTask.setPriority(distance<=2?'high':'low',distance);
       if(distance>rd){if(c.meshTask)c.meshTask.cancel();c.meshTask=null;c.meshReady=null;}
-      else if(c.meshTask)c.meshTask.setPriority(distance<=2?'high':'normal',distance);
+      else if(c.meshTask)c.meshTask.setPriority(distance<=2&&!c.meshed?'critical':distance<=2?'high':'normal',distance);
     }
     this.needsScan = false;
   },
@@ -4055,7 +4091,10 @@ const ChunkManager = {
       const c=this.genQueue[i];if(c.state!==CH_EMPTY||world.chunks.get(c.key)!==c||c.generationTask||c.baseReady)continue;
       WorkerIntegration.generation(c,Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz)));if(c.generationTask)outstanding++;
     }
-    while(this.genHead<this.genQueue.length&&performance.now()-t0<budgetMs){
+    // Moving players need lighting progress too, even while terrain is ready
+    // to commit. Don't let decoration consume every active-play frame budget.
+    const generationBudget=Game.ready?budgetMs*.55:budgetMs;
+    while(this.genHead<this.genQueue.length&&performance.now()-t0<generationBudget){
       const c=this.genQueue[this.genHead];
       if(c.state!==CH_EMPTY||world.chunks.get(c.key)!==c){this.genHead++;continue;}
       if(!c.baseReady)break;
@@ -4076,10 +4115,24 @@ const ChunkManager = {
       const byDist = (a, b) => dist2(a.cx, 0, a.cz, pcx, 0, pcz) - dist2(b.cx, 0, b.cz, pcx, 0, pcz);
       light.sort(byDist); mesh.sort(byDist);
       let meshOutstanding=0;for(const c of world.chunks.values())if(c.meshTask||c.meshReady)meshOutstanding++;
+      // A bounded first-visibility watchdog. Worker work can be queued behind
+      // stale/far jobs after a fast move or repeatedly invalidated by lighting.
+      // Reuse the native edit mesher for at most ONE overdue nearby chunk/frame;
+      // never publish a stale worker snapshot or rebuild already-visible chunks.
+      let repaired=false;
       const dispatchStart=performance.now();let dispatched=0;
       for (const c of mesh) {
         if (dispatched&&performance.now()-dispatchStart>=Math.max(1,budgetMs*.25)) break;
         if (!this.neighborsAtLeast(c, CH_LIT)) continue;
+        if(Game.ready&&!c.meshed&&Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz))<=1){
+          if(c.visualWaitAt===undefined)c.visualWaitAt=performance.now();
+          if(!repaired&&performance.now()-c.visualWaitAt>=300){
+            const wasOutstanding=!!(c.meshTask||c.meshReady);
+            if(Mesher.buildChunk(c)){this.stats.meshed++;this.visualRepairs=(this.visualRepairs||0)+1;repaired=true;}
+            if(wasOutstanding)meshOutstanding--;
+            continue;
+          }
+        }
         if(c.meshReady){if(WorkerIntegration.publish(c))this.stats.meshed++;meshOutstanding--;}
         else if(!c.meshTask&&meshOutstanding<Math.max(2,EngineWorkers.limit*2)){WorkerIntegration.mesh(c,Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz)));if(c.meshTask){meshOutstanding++;dispatched++;}}
       }
@@ -4824,12 +4877,12 @@ const Settings = {
       const file = e.target.files[0]; if (!file) return;
       try {
         if (file.size > 65536) throw new Error('Shader exceeds 64 KB');
-        Graphics.loadGrade(await file.text()); this.value.post = true; this.value.preset = 'Custom'; this.apply(); this.persist();
+        Graphics.loadGrade(await file.text()); BuiltinPacks.customShader(); this.value.post = true; this.value.preset = 'Custom'; this.apply(); this.persist();
         $('shader-status').textContent = 'Loaded ' + file.name;
       } catch (err) { $('shader-status').textContent = 'Shader rejected: ' + err.message; }
       e.target.value = '';
     };
-    $('shader-reset').onclick = () => { Graphics.loadGrade(Graphics.defaultGrade); $('shader-status').textContent = 'Built-in grading restored'; };
+    $('shader-reset').onclick = () => { BuiltinPacks.selectShader('default'); $('shader-status').textContent = 'Built-in grading restored'; };
     this.apply();
   },
   persist() { try { localStorage.setItem(this.key, JSON.stringify(this.value)); } catch (_) {} },
@@ -4893,7 +4946,7 @@ const Graphics = {
     if (size && !this.shadowTarget) {
       this.shadowDirty = true; this.shadowTarget = new THREE.WebGLRenderTarget(size, size, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true }); this.elapsed = 100;
     }
-    if (!s.post && !s.bloom && (!s.water || s.waterQuality<2) && this.postTarget) { this.postTarget.dispose(); this.postTarget = null; }
+    if (!s.post && !BuiltinPacks.hasShader() && !s.bloom && (!s.water || s.waterQuality<2) && this.postTarget) { this.postTarget.dispose(); this.postTarget = null; }
     for (const m of [Mesher.material, Mesher.waterMaterial, Mesher.glassMaterial]) {
       m.uniforms.uEffects.value = s.effects ? 1 : 0;
       m.uniforms.uWater.value = s.water && m === Mesher.waterMaterial && s.waterQuality>0 ? 1 : 0;
@@ -4923,6 +4976,7 @@ const Graphics = {
   render(dt) {
     const renderer = Game.renderer, scene = Game.scene, camera = Game.camera, s = Settings.value;
     ChunkManager.flushEdits();
+    ActorLighting.update();
     VoxelRuntime.render('beforeRender',dt);
     renderer.info.autoReset = false; renderer.info.reset();
     this.time += (Game.paused?0:dt); this.elapsed += dt;
@@ -4949,7 +5003,7 @@ const Graphics = {
     }
     Sky.dome.material.uniforms.uTime.value = this.time;
     Environment.capture();
-    const composite=s.post || s.bloom>0 || (Environment.submerged && s.water && s.waterQuality>1);
+    const composite=s.post || BuiltinPacks.hasShader() || s.bloom>0 || (Environment.submerged && s.water && s.waterQuality>1);
     if (!composite) { renderer.render(scene, camera); VoxelRuntime.render('afterRender',dt);return; }
     const w = renderer.domElement.width, h = renderer.domElement.height;
     if (!this.postTarget) this.postTarget = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -4959,7 +5013,7 @@ const Graphics = {
     this.quad.material.uniforms.uScene.value = this.postTarget.texture; this.quad.material.uniforms.uTime.value = this.time;
     this.quad.material.uniforms.uBloom.value=Environment.bloom(this.postTarget.texture);
     this.quad.material.uniforms.uBloomStrength.value=s.bloom;
-    this.quad.material.uniforms.uGrade.value=s.post?1:0;
+    this.quad.material.uniforms.uGrade.value=s.post||BuiltinPacks.hasShader()?1:0;
     this.quad.material.uniforms.uUnderwater.value=Environment.submerged&&s.water&&s.waterQuality>1?1:0;
     renderer.render(this.postScene, this.postCamera);
     VoxelRuntime.render('afterRender',dt);
@@ -5045,7 +5099,7 @@ const TouchControls = {
     document.querySelectorAll('.touch-btn.held').forEach(b => b.classList.remove('held'));
   },
   sync() {
-    const visible = !ControlLayout.editing && this.enabled && Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead;
+    const visible = !ControlLayout.editing && !Chat.opened && this.enabled && Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead;
     if (visible === this.visible) return;
     this.visible = visible; document.body.classList.toggle('playing', visible);
     if (!visible) Input.reset();
@@ -5138,7 +5192,7 @@ const Input = {
   init(canvas) {
     this.canvas = canvas;BrowserShell.init();
     window.addEventListener('keydown', (e) => {
-      if(ControlLayout.editing)return;
+      if(ControlLayout.editing||Chat.opened)return;
       if(ModUI.isOpen()){if(e.code==='Escape'){e.preventDefault();ModUI.close();}return;}
       if (e.code !== 'Escape' && e.target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable)) return;
       if (!this.keys[e.code]) Events.emit('keypress', e.code, e);
@@ -5159,7 +5213,7 @@ const Input = {
       if (!this.locked) { this.reset(); Events.emit('unlock'); }
     });
   },
-  active() { return !ControlLayout.editing && Game.running && Game.ready && !Game.paused && !ModUI.isOpen() && !Screens.isOpen() && !player.dead && (this.locked || TouchControls.enabled); },
+  active() { return !ControlLayout.editing && !Chat.opened && Game.running && Game.ready && !Game.paused && !ModUI.isOpen() && !Screens.isOpen() && !player.dead && (this.locked || TouchControls.enabled); },
   reset() { this.keys = {}; this.buttons = [false, false, false]; this.dx = this.dy = this.wheel = 0; TouchControls.reset(); },
   lock() { if (TouchControls.enabled || this.locked || !this.canvas) return; try { const r = this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not allowed outside a user gesture */ } },
   unlock() { this.reset(); if (this.locked) document.exitPointerLock(); },
@@ -5357,7 +5411,7 @@ const Player = {
     else if (code === 'KeyF') Interaction.pickBlock();
     else if (code === 'KeyX') this.swapHands();
     else if (code === 'KeyG') Game.toggleMode();
-    else if (code === 'KeyT') { Sky.time = 1000; HUD.message('Time set to morning'); }
+    else if (code === 'KeyT') Chat.open();
     else if (code === 'KeyR') Weather.toggle();
     else if (code === 'F5') Avatar.toggle();
     else if (code === 'F3') HUD.debug = !HUD.debug;
@@ -6110,7 +6164,7 @@ const Entities = {
   spawnTNT(x, y, z, fuse = 80) {
     const e = { kind: 'tnt', x, y, z, vx: (rng.next() - 0.5) * 0.4, vy: 4, vz: (rng.next() - 0.5) * 0.4, w: 0.49, h: 0.98, fuse, age: 0, onGround: false, stepHeight: 0 };
     const b = this.builder; b.reset();
-    const def = Blocks.byName.tnt, cl = [[15, 15, 3], [15, 15, 3], [15, 15, 3], [15, 15, 3]];
+    const def = Blocks.byName.tnt, light=[world.getSky(floor(x),floor(y),floor(z)),world.getBlockLight(floor(x),floor(y),floor(z)),3], cl = [light,light,light,light];
     for (let f = 0; f < 6; f++) Mesher.emitFace(b, f, 0.01, 0, 0.01, 0.99, 0.98, 0.99, def.tiles[f], cl, WHITE_RGB, FACE_SHADE[f], null, false);
     const tg = b.toGeometry(); tg.translate(-0.5, 0, -0.5);
     e.mesh = new THREE.Mesh(tg, Mesher.material);
@@ -6559,8 +6613,8 @@ const Mobs = {
       m.lightTimer -= dt;
       if (m.lightTimer <= 0 || m.hurtTimer > 0) {
         m.lightTimer = 0.25;
-        const l = clamp(world.getLightLevel(floor(m.x), floor(m.y + 0.5), floor(m.z), Sky.dayFactor) / 15, 0.12, 1);
-        const br = 0.15 + 0.85 * l, red = m.hurtTimer > 0 ? 1 : 0;
+        // Base color and damage tint only; ActorLighting occludes scene sky light.
+        const br = 1, red = m.hurtTimer > 0 ? 1 : 0;
         m.mesh.traverse(o => { if (o.isMesh) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach((mt, i) => { const b = o.userData.baseColors[i]; mt.color.setRGB(Math.min(1, b.r * br + red * 0.6), b.g * br * (1 - red * 0.6), b.b * br * (1 - red * 0.6)); }); } });
       }
     }
@@ -7477,7 +7531,8 @@ const Menus = {
       catch (e) { console.error(e); packStatus('Failed to read pack: ' + e.message); }
     };
     $('pack-file').addEventListener('change', (e) => loadPack(e.target.files[0]));
-    $('pack-file-2').addEventListener('change', (e) => loadPack(e.target.files[0]));
+    $('pause-textures').onclick=()=>{ModUI.open();$('texture-import-title').scrollIntoView({block:'start'});};
+    $('mods-texture-reset').onclick = () => $('btn-unload-pack').click();
     $('btn-unload-pack').addEventListener('click', () => { ResourcePack.unload(); packStatus('No pack loaded — using procedural textures.'); });
     const dz = $('dropzone');
     ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('over'); }));
@@ -7545,7 +7600,7 @@ const Game = {
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
     Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); AudioSystem.init();
     WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
-    ModUI.init();
+    ModUI.init(); Chat.init(); BuiltinPacks.init();
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
     window.addEventListener('pageshow',e=>{if(e.persisted&&EngineWorkers.closed)WorkerIntegration.init();});
     HUD.debug = false;
@@ -7639,7 +7694,7 @@ const Game = {
     if (document.hidden) { this.last = now; return; }
     if (this.running && this.ready && !this.paused && Settings.value.fpsLimit > 0 && now - this.last < 1000 / Settings.value.fpsLimit - 0.5) return;
     this.frameMs = now - this.last;
-    TouchControls.sync();
+    TouchControls.sync(); Chat.sync();
     RenderQuality.update(this.frameMs);WorkerIntegration.tune(this.frameMs);
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
     if (this.running) {
@@ -7691,9 +7746,241 @@ const Game = {
     if ((!this.running || this.paused) && now - (this.lastRender || 0) < 1000) return;
     this.lastRender = now;
     AudioSystem.update(dt);
+    BuiltinPacks.update(dt);
     Graphics.render(dt);
   }
 };
+/* GAME_FEATURES_BEGIN */
+/* Native game features, not imported mods. Embedded by sync-game-features.cjs. */
+const ActorLighting = {
+  states: new WeakMap(),
+  attach(root) {
+    let state = this.states.get(root);
+    if (state) return state;
+    state = { light: { value: new THREE.Vector3() } };
+    this.states.set(root, state);
+    root.traverse(o => {
+      for (const mat of (Array.isArray(o.material) ? o.material : [o.material])) {
+        if (!mat?.isMeshLambertMaterial || mat.userData.voxelLighting) continue;
+        mat.userData.voxelLighting = state;
+        const previousCompile=mat.onBeforeCompile.bind(mat),previousKey=mat.customProgramCacheKey();
+        mat.onBeforeCompile = (shader, renderer) => {
+          previousCompile(shader, renderer);
+          shader.uniforms.uActorLight = state.light;
+          let lighting = THREE.ShaderChunk.lights_lambert_vertex;
+          lighting = lighting.replace('getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );\ndirectLight.color *= uActorLight.y;');
+          // Only ambient/sky/directional lighting is occluded. Real point lights
+          // (held torch and registered emitters) keep their own falloff/normals.
+          lighting = lighting.replace('#if NUM_POINT_LIGHTS > 0', 'vIndirectFront *= uActorLight.x;\n#ifdef DOUBLE_SIDED\nvIndirectBack *= uActorLight.x;\n#endif\n#if NUM_POINT_LIGHTS > 0');
+          lighting = lighting.replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], geometry )', '(getHemisphereLightIrradiance( hemisphereLights[ i ], geometry ) * uActorLight.x)').replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], backGeometry )', '(getHemisphereLightIrradiance( hemisphereLights[ i ], backGeometry ) * uActorLight.x)');
+          lighting += '\nvIndirectFront += vec3(PI * uActorLight.z);\n#ifdef DOUBLE_SIDED\nvIndirectBack += vec3(PI * uActorLight.z);\n#endif\n';
+          shader.vertexShader = 'uniform vec3 uActorLight;\n' + shader.vertexShader.replace('#include <lights_lambert_vertex>', lighting);
+        };
+        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v1';
+        mat.needsUpdate = true;
+      }
+    });
+    return state;
+  },
+  sample(root, x, y, z) {
+    if (!root) return;
+    const state = this.attach(root), bx = floor(x), by = clamp(floor(y), 0, CHUNK_H - 1), bz = floor(z);
+    const sky = world.getSky(bx, by, bz) / 15, block = world.getBlockLight(bx, by, bz) / 15;
+    const day = clamp(Sky.dayFactor, 0, 1);
+    state.light.value.set(sky * (.045 + .955 * day), sky * day, .012 + .86 * (block * block * .55 + block * .45));
+    return state.light.value;
+  },
+  update() {
+    if (!Game.running) return;
+    this.sample(Avatar.root, player.x, player.y + 1.2, player.z);
+    this.sample(Avatar.hand, player.x, player.y + player.eyeHeight, player.z);
+    for (const m of Mobs.list) if (!m.removed) this.sample(m.mesh, m.x, m.y + (m.h || 1) * .65, m.z);
+    for (const e of Entities.list) if (!e.dead && e.mesh) {
+      this.sample(e.mesh, e.x, e.y + .2, e.z);
+      if (e.kind === 'tnt') {
+        const sky=world.getSky(floor(e.x),floor(e.y+.3),floor(e.z)),block=world.getBlockLight(floor(e.x),floor(e.y+.3),floor(e.z)),key=sky*16+block;
+        if(e.lightKey!==key){e.lightKey=key;const a=e.mesh.geometry.getAttribute('light');if(a){for(let i=0;i<a.count;i++)a.setXY(i,sky/15,block/15);a.needsUpdate=true;}}
+      }
+    }
+  }
+};
+
+const BuiltinPacks = {
+  KEY: 'voxelcraft_builtin_packs_v1', initialized: false, style: 'default', explorer: false, ruler: false,
+  waypoints: {}, marks: [], lastWorld: '', elapsed: 0,
+  shaders: {
+    default: { name: 'Original', tag: 'NO EXTRA PASS', description: 'Your existing graphics settings and built-in grading.', source: null },
+    natural: { name: 'Natural', tag: 'CLEAN LIGHT', description: 'Neutral color, gentle saturation and no vignette. Darkness stays dark.', source: 'vec4 shade(vec2 uv, vec4 color){vec3 c=color.rgb;float l=dot(c,vec3(.2126,.7152,.0722));return vec4(clamp(mix(vec3(l),c,1.04),0.,1.),color.a);}' },
+    amber: { name: 'Amber film', tag: 'WARM CINEMA', description: 'Warm highlights, restrained teal shadows and a soft filmic shoulder.', source: 'vec4 shade(vec2 uv,vec4 color){vec3 c=color.rgb;float l=dot(c,vec3(.2126,.7152,.0722));c*=mix(vec3(.91,.98,1.04),vec3(1.10,1.03,.90),smoothstep(.15,.8,l));c=c/(.92+c*.16);c*=1.-.12*smoothstep(.25,.8,distance(uv,vec2(.5)));return vec4(clamp(c,0.,1.),color.a);}' },
+    slate: { name: 'Silver skies', tag: 'COOL & QUIET', description: 'Cool blue-gray atmosphere and reduced saturation, without fullbright.', source: 'vec4 shade(vec2 uv,vec4 color){vec3 c=color.rgb;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.68)*vec3(.90,.97,1.04);return vec4(clamp(c,0.,1.),color.a);}' },
+    retro: { name: 'Pocket retro', tag: 'LIMITED PALETTE', description: 'A restrained 24-step palette with subtle ordered pixel dithering.', source: 'vec4 shade(vec2 uv,vec4 color){vec3 c=color.rgb;float d=(mod(floor(gl_FragCoord.x)+mod(floor(gl_FragCoord.y),2.)*2.,4.)-1.5)/192.;c=floor(clamp(c+d,0.,1.)*24.+.5)/24.;return vec4(c,color.a);}' }
+  },
+  init() {
+    try { const s = JSON.parse(localStorage.getItem(this.KEY)); if (s) {
+      if (Object.hasOwn(this.shaders, s.style)) this.style = s.style;
+      this.explorer = s.explorer === true; this.ruler = s.ruler === true;
+      if (s.waypoints && typeof s.waypoints === 'object') for (const [id, p] of Object.entries(s.waypoints).slice(-8)) if (id.length <= 128 && p && [p.x,p.y,p.z].every(Number.isFinite) && Math.abs(p.x) < 524288 && Math.abs(p.z) < 524288 && typeof p.dimension === 'string') this.waypoints[id] = p;
+    }} catch {}
+    this.initialized = true; this.selectShader(this.style, false);
+    $('builtin-packs').addEventListener('click', e => {
+      const shader = e.target.closest('[data-builtin-shader]'); if (shader) this.selectShader(shader.dataset.builtinShader);
+      const tool = e.target.closest('[data-builtin-tool]'); if (tool) this.toggle(tool.dataset.builtinTool);
+    });
+    $('chat-pin').onclick = () => Chat.run('/waypoint set');
+    $('chat-ruler-a').onclick = () => Chat.run('/ruler a');
+    $('chat-ruler-b').onclick = () => Chat.run('/ruler b');
+    $('chat-ruler-clear').onclick = () => Chat.run('/ruler clear');
+    Events.on('worldReset', () => this.resetWorld());
+    this.render();
+  },
+  persist() { try { localStorage.setItem(this.KEY, JSON.stringify({ style: this.style, explorer: this.explorer, ruler: this.ruler, waypoints: this.waypoints })); } catch {} },
+  hasShader() { return Object.hasOwn(this.shaders, this.style) && this.style !== 'default'; },
+  selectShader(id, save = true) {
+    if (!Object.hasOwn(this.shaders, id)) throw Error('Unknown built-in shader style.');
+    Graphics.loadGrade(this.shaders[id].source || Graphics.defaultGrade);
+    this.style = id; Game.lastRender = 0; if (save) this.persist(); if (this.initialized) this.render();
+    Graphics.configure();
+  },
+  customShader() { this.style = 'custom'; this.persist(); this.render(); },
+  toggle(id) {
+    if (!['explorer', 'ruler'].includes(id)) return;
+    this[id] = !this[id]; if (id === 'ruler' && !this.ruler) this.clearRuler();
+    this.persist(); this.render(); this.update(1);
+  },
+  render() {
+    const root = $('builtin-packs'); if (!root) return; root.replaceChildren();
+    const node = (tag, cls, text) => { const el = document.createElement(tag); el.className = cls; if (text) el.textContent = text; return el; };
+    const heading = node('h2', 'pack-section-title', 'Shader styles'); root.append(heading);
+    const grid = node('div', 'builtin-grid'); root.append(grid);
+    for (const [id, s] of Object.entries(this.shaders)) {
+      const card = node('article', 'builtin-card ' + (id === this.style ? 'selected' : ''));
+      const swatch = node('div', 'pack-swatch swatch-' + id); swatch.setAttribute('aria-hidden', 'true');
+      card.append(swatch, node('small', 'pack-tag', s.tag), node('h3', '', s.name), node('p', '', s.description));
+      const button = node('button', 'btn small', id === this.style ? 'Selected' : 'Use style'); button.dataset.builtinShader = id; button.setAttribute('aria-pressed', String(id === this.style)); card.append(button); grid.append(card);
+    }
+    root.append(node('p', 'pack-notes', 'Built-in GLSL color styles, not downloaded shader executables or extra shadow systems. Styles add one full-screen pass. Quality, clouds and lighting remain controlled in Settings. Custom shader uploads remain in Settings.'));
+    root.append(node('h2', 'pack-section-title', 'Useful built-in tools'));
+    const tools = node('div', 'builtin-grid tools-grid'); root.append(tools);
+    for (const [id, name, description] of [['explorer','Trail compass','Live coordinates, heading and a per-world waypoint. Open Chat → Mark waypoint or /waypoint set.'],['ruler','Builder ruler','Aim at a block and mark A / B in Chat. See distance, box dimensions and volume. Read-only: never changes blocks.']]) {
+      const card = node('article', 'builtin-card tool-card'); card.append(node('small','pack-tag','READY TO USE · NO IMPORT'),node('h3','',name),node('p','',description));
+      const button = node('button','btn small',this[id]?'Enabled · turn off':'Enable tool'); button.dataset.builtinTool=id;button.setAttribute('aria-pressed',String(this[id]));card.append(button);tools.append(card);
+    }
+    $('chat-pin').disabled = !this.explorer; for (const id of ['chat-ruler-a','chat-ruler-b','chat-ruler-clear']) $(id).disabled = !this.ruler;
+    Viewport.fitPanels();
+  },
+  resetWorld() { this.clearRuler(); this.lastWorld = ''; },
+  clearRuler() { this.marks = []; if (this.outline) { Resources.disposeTree(this.outline); this.outline = null; } },
+  mark(which) {
+    if (!this.ruler) throw Error('Enable Builder ruler in Packs first.');
+    if (which === 'clear') { this.clearRuler(); return 'Ruler cleared.'; }
+    if (!['a','b'].includes(which)) throw Error('Use /ruler a, /ruler b or /ruler clear.');
+    const t = Interaction.target; if (!t) throw Error('Aim at a block before opening Chat.');
+    this.marks[which === 'a' ? 0 : 1] = {x:t.x,y:t.y,z:t.z}; this.drawRuler();
+    return 'Ruler ' + which.toUpperCase() + ': ' + [t.x,t.y,t.z].join(', ');
+  },
+  drawRuler() {
+    if (this.outline) { Resources.disposeTree(this.outline); this.outline = null; }
+    const [a,b] = this.marks; if (!a || !b) return;
+    const geometry = new THREE.BoxGeometry(1,1,1), edges = new THREE.EdgesGeometry(geometry); geometry.dispose();
+    this.outline = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({color:0xa9d871,transparent:true,opacity:.8,depthWrite:false}));
+    this.outline.position.set((a.x+b.x+1)/2,(a.y+b.y+1)/2,(a.z+b.z+1)/2);this.outline.scale.set(Math.abs(a.x-b.x)+1,Math.abs(a.y-b.y)+1,Math.abs(a.z-b.z)+1);Game.scene.add(this.outline);
+  },
+  waypoint(action) {
+    if (!this.explorer) throw Error('Enable Trail compass in Packs first.');
+    const id = Game.worldInfo.id;
+    if (action === 'clear') { delete this.waypoints[id]; this.persist(); return 'Waypoint cleared.'; }
+    if (action !== 'set') throw Error('Use /waypoint set or /waypoint clear.');
+    this.waypoints[id] = {x:player.x,y:player.y,z:player.z,dimension:VoxelRuntime.dimensions.active};
+    const keys = Object.keys(this.waypoints); while(keys.length>8)delete this.waypoints[keys.shift()];this.persist();return 'Waypoint marked at your current position.';
+  },
+  update(dt) {
+    this.elapsed += dt; if (this.elapsed < .1) return; this.elapsed = 0;
+    const visible = Game.running && Game.ready && !player.dead;
+    const identity = (Game.worldInfo?.id || '') + ':' + VoxelRuntime.dimensions.active;
+    if (identity !== this.lastWorld) { this.clearRuler(); this.lastWorld = identity; }
+    const lines = [];
+    if (visible && this.explorer) {
+      const degrees = ((player.yaw*180/Math.PI)%360+360)%360, facing=['N','W','S','E'][Math.round(degrees/90)%4];
+      lines.push('TRAIL · '+facing+'  '+[player.x,player.y,player.z].map(v=>v.toFixed(1)).join(' / '));
+      const p=this.waypoints[Game.worldInfo?.id]; if(p)lines.push(p.dimension===VoxelRuntime.dimensions.active?'Waypoint · '+Math.hypot(player.x-p.x,player.y-p.y,player.z-p.z).toFixed(1)+' m away':'Waypoint · '+p.dimension);
+    }
+    if (visible && this.ruler) { const [a,b]=this.marks; if(a&&b){const sizes=[Math.abs(a.x-b.x)+1,Math.abs(a.y-b.y)+1,Math.abs(a.z-b.z)+1];lines.push('RULER · '+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z).toFixed(2)+' m · '+sizes.join(' × ')+' · '+sizes.reduce((v,n)=>v*n,1).toLocaleString()+' blocks');}else lines.push('RULER · '+(a?'A marked. Aim at B → Chat.':'Aim at a block → Chat → Mark A.')); }
+    $('builtin-tool-hud').textContent=lines.join('\n');$('builtin-tool-hud').classList.toggle('hidden',!lines.length);
+    if(this.outline)this.outline.visible=visible&&this.ruler;
+  }
+};
+
+const Chat = {
+  opened:false,messages:[],history:[],historyIndex:0,resume:false,
+  init() {
+    $('pause-chat').onclick=$('chat-open').onclick=$('touch-chat').onclick=()=>this.open();$('chat-close').onclick=()=>this.close();
+    $('chat-form').onsubmit=e=>{e.preventDefault();this.submit();};
+    for(const b of $('chat-quick').querySelectorAll('[data-chat-command]'))b.onclick=()=>this.run(b.dataset.chatCommand);
+    window.addEventListener('keydown',e=>{
+      if(this.opened){
+        if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.close();return;}
+        if(e.key==='Enter'&&!e.isComposing&&e.target===$('chat-input')){e.preventDefault();this.submit();}
+        if(['ArrowUp','ArrowDown'].includes(e.key)&&e.target===$('chat-input')&&this.history.length){e.preventDefault();this.historyIndex=clamp(this.historyIndex+(e.key==='ArrowUp'?-1:1),0,this.history.length);$('chat-input').value=this.history[this.historyIndex]||'';}
+        if(e.key==='Tab'){const controls=[...$('chat-panel').querySelectorAll('button:not(:disabled),input,[tabindex="0"]')].filter(x=>x.getClientRects().length);const first=controls[0],last=controls[controls.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+        e.stopImmediatePropagation();return;
+      }
+      if(e.ctrlKey||e.metaKey||e.altKey||BrowserShell.editable(e.target)||e.target?.tagName==='SELECT'||!Game.running||!Game.ready||Game.paused||player.dead||Screens.isOpen()||ModUI.isOpen()||ControlLayout.editing)return;
+      if(['KeyT','Enter','Slash'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();this.open(e.code==='Slash'?'/':'');}
+    },true);
+    Events.on('worldReset',()=>{this.close(false);this.messages=[];this.render();});
+    this.add('system','Local single-player chat. T / Enter opens chat; / opens commands. Try /help.');
+  },
+  sync() { $('chat-open').classList.toggle('hidden',TouchControls.enabled||!Game.running||!Game.ready||Game.paused||player.dead||Screens.isOpen()); },
+  open(prefill='') {
+    if(!Game.running||!Game.ready||player.dead||ModUI.isOpen()||ControlLayout.editing||Screens.isOpen())return;
+    this.previousFocus=document.activeElement;this.resume=!Game.paused;$('chat-close').textContent=this.resume?'Back to game':'Back to menu';this.opened=true;Game.paused=true;Game.lastRender=0;
+    if(Input.locked)Screens.suppressUnlock=true;Input.unlock();$('chat').classList.remove('hidden');$('chat-input').value=prefill;this.historyIndex=this.history.length;
+    this.render();TouchControls.sync();Viewport.fitPanels();$('chat-input').focus({preventScroll:true});
+  },
+  close(resume=true) {
+    if(!this.opened)return;this.opened=false;$('chat').classList.add('hidden');$('chat-input').blur();Input.reset();
+    if(resume&&this.resume&&Game.running&&Game.ready&&!player.dead){Game.paused=false;Game.last=performance.now();Input.lock();}
+    if(resume&&!this.resume)this.previousFocus?.focus?.({preventScroll:true});
+    this.resume=false;TouchControls.sync();this.sync();
+  },
+  add(kind,text) { this.messages.push({kind,text:String(text).slice(0,1600)});if(this.messages.length>120)this.messages.shift();this.render(); },
+  render() {const log=$('chat-log');if(!log)return;log.replaceChildren();for(const m of this.messages){const line=document.createElement('div');line.className='chat-message '+m.kind;line.textContent=(m.kind==='player'?'You › ':'')+m.text;log.append(line);}log.scrollTop=log.scrollHeight;},
+  submit(){const input=$('chat-input'),text=input.value.trim().slice(0,256);if(!text)return;input.value='';this.run(text);input.focus();},
+  run(text) {
+    text=String(text).trim().slice(0,256);if(!text)return;
+    if(!Game.running||!Game.ready||player.dead){this.add('error','Start a playable world first.');return;}
+    this.history.push(text);if(this.history.length>50)this.history.shift();this.historyIndex=this.history.length;
+    if(text[0]!=='/'){this.add('player',text);Events.emit('chat',{text,local:true});return;}
+    this.add('command',text);
+    try{this.add('system',this.command(text));Game.lastRender=0;Sky.update(0,Game.camera,Game.scene);BuiltinPacks.update(1);}
+    catch(e){this.add('error',e.message||String(e));}
+  },
+  command(text) {
+    const [raw,...args]=text.slice(1).toLowerCase().split(/\s+/),cmd=({day:'day',night:'night',rain:'rain',clear:'clear'})[raw]||raw;
+    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|clear · /seed · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|natural|amber|slate|retro. Chat is local only; no server or AI bot.';
+    if(cmd==='seed'){if(args.length)throw Error('Use /seed.');return 'Seed: '+Game.seed;}
+    if(cmd==='time'||cmd==='day'||cmd==='night'){
+      let value=cmd==='time'?(args[0]==='set'?args[1]:args[0]):cmd;
+      if(cmd==='time'&&(args[0]==='set'?args.length!==2:args.length!==1)||cmd!=='time'&&args.length)throw Error('Use /time set day|night|noon|sunrise|0–23999.');
+      const times={day:6000,noon:6000,night:18000,sunrise:0};
+      const n=Object.hasOwn(times,value)?times[value]:/^\d{1,5}$/.test(value||'')?Number(value):NaN;
+      if(!Number.isInteger(n)||n<0||n>=DAY_LENGTH)throw Error('Time must be day, night, noon, sunrise or an integer from 0 to 23999.');Sky.time=n;return 'Time set to '+value+'.';
+    }
+    if(cmd==='weather'||cmd==='rain'||cmd==='clear'){
+      const value=cmd==='weather'?args[0]:cmd;if((cmd==='weather'?args.length!==1:args.length!==0)||!['rain','clear'].includes(value))throw Error('Use /weather rain or /weather clear.');
+      if(VoxelRuntime.dimensions.active!=='engine:overworld')throw Error('This dimension has no native weather.');
+      Weather.raining=value==='rain';Weather.timer=6000;return Weather.raining?'Storm front approaching. Clouds gather before rain begins.':'Weather clearing. Rain fades before the clouds disperse.';
+    }
+    if(cmd==='gamemode'){if(args.length!==1||!['creative','survival'].includes(args[0]))throw Error('Use /gamemode creative or /gamemode survival.');Game.mode=args[0];if(Game.mode==='survival')player.flying=false;HUD.refreshHotbar();return 'Game mode: '+Game.mode;}
+    if(cmd==='shader'){if(args.length!==1)throw Error('Use /shader default|natural|amber|slate|retro.');BuiltinPacks.selectShader(args[0]);return 'Shader style: '+BuiltinPacks.shaders[args[0]].name;}
+    if(cmd==='ruler'){if(args.length!==1)throw Error('Use /ruler a|b|clear.');return BuiltinPacks.mark(args[0]);}
+    if(cmd==='waypoint'){if(args.length!==1)throw Error('Use /waypoint set or /waypoint clear.');return BuiltinPacks.waypoint(args[0]);}
+    throw Error('Unknown command. Type /help.');
+  }
+};
+
+/* GAME_FEATURES_END */
+
 /* Runtime extensions are trusted main-realm code, not a security sandbox. */
 const RuntimeUtil = {
   id(value) { if(typeof value!=='string'||!/^[a-zA-Z][a-zA-Z0-9_.-]*:[a-zA-Z][a-zA-Z0-9_.-]*$/.test(value)||value.length>160)throw new Error('Expected namespaced runtime id');return value; },
