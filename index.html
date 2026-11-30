@@ -397,6 +397,34 @@
   @media(max-width:600px){#start{padding:10px;}#start>.world-hub{display:block;border-radius:4px;}.launcher-rail{padding:13px 14px 0;gap:0;border-right:0;border-bottom:1px solid #435135;}.launcher-brand{padding:0 0 11px;}.brand-name{font-size:13px;}.brand-name small{display:none;}.brand-mark{width:22px;height:24px;}.launcher-nav{flex-direction:row;gap:4px;}.launcher-nav .btn{justify-content:center;gap:5px;padding:10px 5px;font-size:10px;border-radius:3px 3px 0 0;}.launcher-nav svg{width:13px;height:13px;}.launcher-nav .btn[aria-current=page]{box-shadow:inset 0 -2px #86d546;}.launcher-rail-bottom{display:none;}.launcher-main{padding:17px;}.launcher-topline{margin-bottom:13px;}.launcher-kicker{font-size:8px;letter-spacing:1.2px;}.edition-tag{font-size:8px;}.launcher-hero{height:215px;}.hero-copy{padding:24px 17px;}.eyebrow{font-size:8px;letter-spacing:1.4px;}#title-logo{font-size:34px;}#title-sub{font-size:11px;margin:12px 0 18px;}.library-heading{margin-top:22px;gap:8px;align-items:flex-start;}.library-heading h2{font-size:16px;padding-top:7px;}.library-actions{gap:5px;}.library-actions .btn{font-size:10px;padding:7px 9px;}.library-actions #world-import-pick{font-size:0!important;}.library-actions #world-import-pick::after{content:'Import';font-size:10px;}.world-card{padding:10px;}.world-icon{width:39px;height:39px;}.world-empty{padding:23px 10px;}.launcher-footer{font-size:8px;}.launcher-footer span:last-child{display:none;}.create-grid{gap:17px 12px;}.create-grid label{grid-column:1/-1;}.setup-heading h1{font-size:25px;}.setup-heading{margin-bottom:20px;}.setup-actions .primary{flex:1;min-width:0;}.setup-hint{font-size:9px;}.setup-actions{margin-top:22px;}}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
 
+
+  .world-rules {margin:23px 0 0;padding:17px;border:1px solid #485a33;border-radius:3px;display:grid;gap:15px;}
+  .world-rules legend {font-size:11px;color:#aac67e;padding:0 8px;}
+  .world-rules label {display:flex;align-items:flex-start;gap:10px;color:#e4edcf;font-size:12px;cursor:pointer;}
+  .world-rules input {width:18px;height:18px;flex:none;margin:1px 0;}
+  .world-rules small {display:block;font-size:10px;color:#8eaa71;line-height:1.6;margin-top:3px;}
+  .layout-measuring #touch-controls {display:block!important;visibility:hidden;pointer-events:none;}
+  .custom-touch-layout #touch-top,.custom-touch-layout #touch-actions {display:contents;position:static;transform:none;margin:0;}
+  .custom-touch-layout #touch-stick {transform:none;margin:0;}
+  .custom-touch-layout #touch-knob,.layout-knob {position:absolute;width:40%;height:40%;left:30%;top:30%;border-radius:50%;background:#c7e8a16e;border:2px solid #dfefbba8;}
+  #layout-editor {position:absolute;inset:0;z-index:65;background:radial-gradient(ellipse at center,#31432544,#101b13e8),repeating-linear-gradient(0deg,transparent 0 23px,#a5cb7518 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,#a5cb7518 23px 24px);touch-action:none;overflow:hidden;background-color:#101b13;}
+  #layout-preview {position:absolute;inset:0;pointer-events:none;}
+  .layout-handle {pointer-events:auto;touch-action:none!important;cursor:move!important;opacity:.8;}
+  .layout-handle.selected {outline:2px solid #ffcf63;outline-offset:3px;opacity:1;box-shadow:0 0 18px #ffca492f;}
+  [data-layout-control=stick] {border-radius:50%;border:2px solid #b9de89;background:#2d4b2977;}
+  #layout-toolbar {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;max-width:calc(100% - 24px);padding:17px;background:#202b19f5;border:2px solid #708f48;border-bottom:4px solid #101a09;border-radius:4px;box-shadow:0 8px 40px #0009;pointer-events:auto;}
+  #layout-toolbar h2 {margin:0;font-size:16px;color:#ebf5d7;}
+  #layout-toolbar h2 small {font:9px monospace;text-transform:uppercase;color:#a6bf7f;float:right;margin-top:5px;}
+  #layout-status {font-size:10px;line-height:1.7;color:#b9ca9d;margin:10px 0;}
+  .layout-options {display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;}
+  .layout-options label {font-size:10px;color:#c4d7a3;}
+  .layout-options select {width:100%;font-size:12px;min-height:37px;margin-top:6px;}
+  .layout-options input {width:100%;margin:16px 0 0;}
+  .layout-options output {float:right;}
+  .layout-buttons {display:flex;gap:7px;margin-top:14px;}
+  .layout-buttons .btn {flex:1;margin:0;padding:8px 5px;font-size:11px;min-width:0;}
+  @media(max-height:450px){#layout-toolbar {width:340px;padding:12px;}#layout-status {font-size:9px;margin:6px 0;}.layout-buttons {margin-top:9px;}}
+
 </style>
 </head>
 <body>
@@ -552,8 +580,9 @@
           <label>Side inset <output></output><input data-setting="controlX" type="range" min="0" max="60" step="2"></label>
           <label>Vertical offset <output></output><input data-setting="controlY" type="range" min="-24" max="90" step="2"></label>
         </div>
+        <button class="btn small primary" id="settings-edit-layout">Edit mobile control layout</button>
         <button class="btn small" id="settings-reset-controls">Reset touch layout &amp; sensitivity</button>
-        <p class="setting-note">Size and offsets adjust both control clusters; oversized layouts are constrained on narrow screens. F5 switches camera; third-person aim still originates at the player's eye.</p>
+        <p class="setting-note">Edit layout to drag and resize each control independently, then Save. Portrait and landscape have separate saved layouts. Size/offset sliders adjust the default clusters; Reset clears custom layouts too. F5 switches camera; third-person aim still originates at the player's eye.</p>
       </details>
       <details><summary>Audio</summary><div class="setting-grid">
         <label>Master <output></output><input data-setting="volume" type="range" min="0" max="1" step="0.05"></label>
@@ -691,6 +720,7 @@ exports.activate = ctx =&gt; {
  <path fill="#395f2b" d="M853 112h17V91h20v21h-16v21h-21zM913 148h16v-21h18v23h-17v21h-17zM565 165h13v-19h15v25h-15v13h-13z"/>
  <path fill="#203b1e" d="M0 321h120v-12h156v12h226v-9h151v9h168v-10h179v19H0z"/>
  </svg></div><h3 id="setup-preview-title">The great outdoors</h3><p id="setup-preview-desc">Rolling hills, deep caves and new biomes over every horizon.</p><div class="preview-spec">DETERMINISTIC TERRAIN<br>ENDLESS EXPLORATION</div></aside></div>
+          <fieldset class="world-rules"><legend>World features</legend><label><input type="checkbox" id="world-structures" checked><span>Generate structures<small>Rare ruins, cabins, camps, underground discoveries and more.</small></span></label><label><input type="checkbox" id="world-hostiles" checked><span>Hostile mob spawning<small>Nighttime monsters, dark caves, dungeon spawners and the Nether. Disable for peaceful exploration.</small></span></label></fieldset>
           <p class="setup-hint" id="setup-mode-hint">Gather resources, craft your gear and survive the night. Your adventure starts here.</p>
           <div class="setup-actions"><button class="btn" id="world-create-cancel">Cancel</button><button class="btn primary" id="btn-play">Launch world →</button></div>
         </section>
@@ -704,6 +734,11 @@ exports.activate = ctx =&gt; {
       <div id="world-confirm" class="hidden" role="dialog" aria-modal="true" aria-labelledby="world-confirm-title"><h3 id="world-confirm-title">Manage world</h3><input id="world-rename" maxlength="80" aria-label="World name"><p id="world-confirm-text"></p><div class="row"><button id="world-confirm-ok" class="btn">Confirm</button><button id="world-confirm-cancel" class="btn">Cancel</button></div></div>
     </div>
   </div>
+
+  <section id="layout-editor" class="hidden" role="dialog" aria-modal="true" aria-label="Edit mobile control layout">
+    <div id="layout-preview"></div>
+    <div id="layout-toolbar"><h2>Edit controls <small id="layout-orientation"></small></h2><p id="layout-status" role="status"></p><div class="layout-options"><label>Control<select id="layout-control"></select></label><label>Size <output id="layout-size-value">100%</output><input id="layout-size" type="range" min="0.6" max="1.8" step="0.05"></label></div><div class="layout-buttons"><button id="layout-cancel" class="btn">Cancel</button><button id="layout-reset" class="btn">Reset</button><button id="layout-save" class="btn primary">Save layout</button></div></div>
+  </section>
 
   <!-- Loading overlay -->
   <div id="loading" class="overlay hidden">
@@ -2062,7 +2097,7 @@ const Terrain = {
     this.finishGeneration(c,cols);
   },
   finishGeneration(c,cols) {
-    c.state=CH_GENERATED; world.applyPending(c); if(this.worldType!=='flat')this.decorateChunk(c,cols);
+    c.state=CH_GENERATED; world.applyPending(c);this.decorateChunk(c,cols);
   },
   *generateBaseSteps(c) {
     const bl = c.blocks, meta = c.meta, ox = c.cx * CHUNK_W, oz = c.cz * CHUNK_W;
@@ -2180,6 +2215,7 @@ const Terrain = {
 
   // ---- Decoration: trees, plants, structures ----
   decorateChunk(c, cols) {
+    if(this.worldType==='flat'){Structures.decorate(c,cols);c.recomputeHeights();return;}
     const r = this.chunkRand(c.cx, c.cz, 'deco');
     const ox = c.cx * CHUNK_W, oz = c.cz * CHUNK_W, bl = c.blocks;
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
@@ -2198,11 +2234,7 @@ const Terrain = {
         else if (p < bio.cactusP + bio.deadBushP) bl[bidx(x, h + 1, z)] = B.dead_bush;
       }
     }
-    // Structures
-    const sr = this.chunkRand(c.cx, c.cz, 'struct');
-    if (sr.chance(0.04)) this.placeDungeon(c, sr);
-    if (sr.chance(0.012)) this.placeRuinedPortal(c, cols, sr);
-    // STUB: villages, mineshafts and strongholds would hook in here (placeVillage / placeMineshaft).
+    Structures.decorate(c,cols);
     c.recomputeHeights();
   },
   placeTree(x, y, z, biome, r) {
@@ -2255,7 +2287,7 @@ const Terrain = {
   },
   placeRuinedPortal(c, cols, r) {
     const lx = 4 + r.int(8), lz = 4 + r.int(8), s = cols[lx * 16 + lz];
-    if (s.h <= SEA_LEVEL + 1) return;
+    if (s.h <= SEA_LEVEL + 1 && this.worldType!=='flat') return;
     const ox = c.cx * 16 + lx, oz = c.cz * 16 + lz, y = s.h + 1;
     for (let dx = -1; dx <= 2; dx++) for (let dy = 0; dy < 5; dy++) {
       const frame = dx === -1 || dx === 2 || dy === 0 || dy === 4;
@@ -2288,6 +2320,52 @@ const Terrain = {
     return [0.5, 80, 0.5];
   }
 };
+/* ---- Rare, seeded overworld discoveries; bounded to their owning chunk ---- */
+const Structures = {
+  kinds:['dungeon','portal','cabin','watchtower','well','camp','stone_circle','shrine','obelisk','waystation','cellar','mineshaft','arch','cache'],
+  candidate(seed,cx,cz){
+    if(Math.abs(cx)<4&&Math.abs(cz)<4)return null; // keep the origin clearing untouched
+    const rx=Math.floor(cx/12),rz=Math.floor(cz/12),r=new Rand(hashString(seed+':discovery:'+rx+':'+rz));
+    const tx=rx*12+2+r.int(8),tz=rz*12+2+r.int(8);if(cx!==tx||cz!==tz||!r.chance(.72))return null;
+    return {kind:this.kinds[r.int(this.kinds.length)],seed:hashString(seed+':site:'+cx+':'+cz)};
+  },
+  decorate(c,cols){
+    if(Game.worldInfo?.rules?.structures===false||VoxelRuntime.dimensions.active!=='engine:overworld')return false;
+    const site=this.candidate(Terrain.seed,c.cx,c.cz);if(!site)return false;const r=new Rand(site.seed);
+    if(site.kind==='dungeon'){Terrain.placeDungeon(c,r);return true;}
+    if(site.kind==='portal'){Terrain.placeRuinedPortal(c,cols,r);return true;}
+    const samples=[[3,3],[12,3],[3,12],[12,12],[8,8]].map(([x,z])=>cols[x*16+z]);
+    if(samples.some(s=>!s||s.h<SEA_LEVEL||s.h>103)||Math.max(...samples.map(s=>s.h))-Math.min(...samples.map(s=>s.h))>3)return false;
+    return this.build(site.kind,c,Math.max(...samples.map(s=>s.h))+1,r);
+  },
+  build(kind,c,y,r){
+    const underground=kind==='cellar'||kind==='mineshaft';if(underground)y=Math.max(9,y-18);
+    if(y<2||y+13>=CHUNK_H||!this.kinds.includes(kind))return false;
+    const ox=c.cx*16+8,oz=c.cz*16+8,put=(x,h,z,id,meta=0)=>{if(!Number.isInteger(id)||!Blocks.byId[id])throw Error('Unknown structure block');if(Math.abs(x)>6||Math.abs(z)>6||h+y<1||h+y>=127)throw Error('Structure exceeded footprint');world.setBlockGen(ox+x,y+h,oz+z,id,meta);};
+    const box=(x0,h0,z0,x1,h1,z1,id)=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(let h=h0;h<=h1;h++)put(x,h,z,id);};
+    const floorPad=(rad=3,block=B.cobblestone)=>{for(let x=-rad;x<=rad;x++)for(let z=-rad;z<=rad;z++){put(x,-1,z,block);for(let h=-2;h>=-4;h--){if(world.isSolid(ox+x,y+h,oz+z))break;put(x,h,z,block);}}};
+    const loot=(x,h,z,rich=false)=>{put(x,h,z,B.chest);world.setTileGen(ox+x,y+h,oz+z,{type:'chest',slots:Terrain.lootChest(r,rich?'portal':'discovery')});};
+    const post=(x,z,h=4,block=B.oak_log)=>box(x,0,z,x,h-1,z,block);
+    const room=(wall=B.oak_planks,roof=B.spruce_planks)=>{floorPad();box(-3,0,-3,3,3,3,wall);box(-2,0,-2,2,3,2,AIR);box(-3,4,-3,3,4,3,roof);box(0,0,-3,0,1,-3,AIR);put(-3,2,0,B.glass);put(3,2,0,B.glass);};
+    switch(kind){
+      case 'cabin':room();put(-2,0,1,B.crafting_table);put(-2,0,2,B.furnace);loot(2,0,2);put(0,3,0,B.glowstone);break;
+      case 'waystation':room(B.cobblestone,B.oak_planks);box(-2,0,1,2,0,1,B.oak_planks);put(-2,1,2,B.crafting_table);loot(2,0,2);break;
+      case 'watchtower':floorPad(2);for(const x of [-2,2])for(const z of [-2,2])post(x,z,8);box(-2,4,-2,2,4,2,B.oak_planks);box(-2,8,-2,2,8,2,B.oak_planks);box(-2,9,-2,2,9,2,B.oak_log);box(-1,9,-1,1,9,1,AIR);for(let h=0;h<8;h++){const [x,z]=[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]][h];box(x,h+1,z,x,h+2,z,AIR);put(x,h,z,B.oak_planks);}loot(1,9,1);break;
+      case 'well':floorPad(2,B.stone_bricks);box(-1,-3,-1,1,-1,1,B.cobblestone);put(0,-2,0,B.water);put(0,-1,0,B.water);for(const x of [-1,1])for(const z of [-1,1])post(x,z,3,B.oak_log);box(-2,3,-2,2,3,2,B.oak_planks);break;
+      case 'camp':floorPad(3,B.dirt);for(let z=-2;z<=2;z++){for(const x of [-2,2])put(x,0,z,B.white_wool);for(const x of [-1,1])put(x,1,z,B.white_wool);put(0,2,z,B.white_wool);}put(0,0,-2,AIR);put(0,0,2,AIR);put(4,0,0,B.crafting_table);loot(4,0,2);break;
+      case 'stone_circle':floorPad(4,B.mossy_cobblestone);for(const[x,z]of [[-3,-3],[0,-4],[3,-3],[-4,0],[4,0],[-3,3],[0,4],[3,3]])post(x,z,2+r.int(3),r.chance(.5)?B.stone_bricks:B.mossy_cobblestone);put(0,0,0,B.chiseled_stone_bricks||B.stone_bricks);loot(0,-1,1);break;
+      case 'shrine':floorPad(3,B.stone_bricks);for(const x of [-2,2])for(const z of [-2,2])post(x,z,4,B.stone_bricks);box(-3,4,-3,3,4,3,B.stone_bricks);put(0,3,0,B.glowstone);put(0,0,1,B.gold_block);loot(0,0,2);break;
+      case 'obelisk':floorPad(3,B.sandstone);box(-2,0,-2,2,0,2,B.sandstone);box(-1,1,-1,1,5,1,B.sandstone);post(0,0,9,B.sandstone);put(0,9,0,B.glowstone);loot(2,0,2);break;
+      case 'arch':floorPad(4,B.cobblestone);for(const x of [-3,3]){box(x,0,0,x,3,0,B.stone_bricks);put(x,4,0,B.mossy_cobblestone);}box(-2,5,0,2,5,0,B.stone_bricks);put(-2,4,0,B.stone_bricks);put(2,4,0,B.stone_bricks);loot(4,0,1);break;
+      case 'cache':floorPad(2);box(-2,0,-2,2,1,2,B.mossy_cobblestone);box(-1,0,-1,1,1,1,AIR);loot(0,0,0);for(const[x,z]of [[-2,-2],[2,-2],[-2,2]])post(x,z,3,B.stone_bricks);break;
+      case 'cellar':room(B.stone_bricks,B.mossy_cobblestone);box(-2,0,1,-2,2,2,B.bookshelf);put(2,0,1,B.furnace);loot(2,0,2);put(0,3,0,B.glowstone);break;
+      case 'mineshaft':box(-5,-1,-2,5,4,2,B.stone);box(-5,0,-1,5,3,1,AIR);for(const x of [-4,0,4]){for(const z of [-1,1])post(x,z,3);box(x,3,-1,x,3,1,B.oak_planks);}box(-5,-1,-1,5,-1,1,B.oak_planks);put(-3,2,0,B.glowstone);loot(4,0,0);break;
+      default:return false;
+    }
+    c.recomputeHeights();return true;
+  }
+};
+
 /* ============================================================================
    8. LIGHTING ENGINE — sky light + block light, BFS propagation
    ----------------------------------------------------------------------------
@@ -3837,7 +3915,7 @@ const Avatar = {
     this.root = new THREE.Group(); this.root.visible = false; Game.scene.add(this.root); this.root.scale.setScalar(0.9);
     const box = (...args) => Mobs.box(...args);
     this.body = box(this.root, 8, 12, 4, 0, 18, 0, '#376e80');
-    this.head = box(this.root, 8, 8, 8, 0, 28, 0, '#bf8c68', { face: Mobs.faceTexture('player', '#bf8c68') });
+    this.head = box(this.root, 8, 8, 8, 0, 28, 0, '#bf8c68', { face: Mobs.faceTexture('player', '#bf8c68'),neck:true });
     this.legs = [-2, 2].map(x => box(this.root, 4, 12, 4, x, 12, 0, '#30405c', { pivotTop: true }));
     this.arms = [-6, 6].map(x => box(this.root, 4, 12, 4, x, 24, 0, '#bf8c68', { pivotTop: true }));
     this.hand = new THREE.Group(); this.hand.visible = false; Game.camera.add(this.hand); Game.scene.add(Game.camera);
@@ -3854,6 +3932,7 @@ const Avatar = {
     const plate=(slot,parent,w,h,d,x,y,z)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial());mesh.position.set(x,y,z);parent.add(mesh);mesh.visible=false;this.armorParts[slot].push(mesh);};
     // Open-face helmet: crown, sides and back, never a solid cube over the face.
     plate(0,this.head,.55,.12,.55,0,.23,0);plate(0,this.head,.065,.42,.55,-.26,-.02,0);plate(0,this.head,.065,.42,.55,.26,-.02,0);plate(0,this.head,.5,.42,.06,0,-.02,.26);
+    for(const mesh of this.armorParts[0])mesh.position.y+=.25;
     plate(1,this.body,.55,.77,.3,0,0,0);
     this.arms.forEach(a=>plate(1,a,.29,.3,.29,0,-.15,0));
     plate(2,this.body,.54,.19,.3,0,-.31,0);
@@ -3862,7 +3941,7 @@ const Avatar = {
     $('touch-view').onclick = () => this.toggle();
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   },
-  resetMotion(){this.bodyYaw=player.yaw;this.poseTime=0;this.crouch=0;this.swim=0;this.phase=0;this.lookPitch=player.pitch;this.lastPosition=null;this.distance=4.2;},
+  resetMotion(){this.bodyYaw=player.yaw;this.poseTime=0;this.crouch=0;this.swim=0;this.phase=0;this.lookPitch=player.pitch;this.gaitSpeed=0;this.lastPosition=null;this.distance=4.2;},
   updateArmor(){
     this.armorParts.forEach((parts,i)=>{const stack=player.equipment[i],armor=stack&&Items.get(stack.name)?.armor;
       for(const mesh of parts){mesh.visible=!!armor;if(armor&&mesh.userData.armorColor!==armor.color){mesh.userData.armorColor=armor.color;mesh.material.color.set(armor.color);}}
@@ -3882,7 +3961,9 @@ const Avatar = {
     const p = player, third = Settings.value.thirdPerson, active = Game.running && Game.ready && !p.dead;
     const frame=Game.paused?0:Math.min(dt,.1),speed=Math.hypot(p.vx,p.vz),blend=1-Math.exp(-14*frame);
     this.poseTime+=frame;
-    if(!Game.paused)this.phase+=speed*frame*4;
+    const forward=-Math.sin(p.yaw)*p.vx-Math.cos(p.yaw)*p.vz;
+    this.gaitSpeed=Motion.damp(this.gaitSpeed||0,speed,9,frame);
+    if(!Game.paused)this.phase+=speed*frame*4*(forward<-.05?-1:1);
     // Reset interpolation after teleports/world transitions, not ordinary steps.
     if(!this.lastPosition||Math.hypot(p.x-this.lastPosition[0],p.y-this.lastPosition[1],p.z-this.lastPosition[2])>3){this.bodyYaw=p.yaw;p.visualStep=0;}
     this.lastPosition=[p.x,p.y,p.z];
@@ -3892,18 +3973,18 @@ const Avatar = {
     this.crouch=Motion.damp(this.crouch,p.sneaking&&!p.inWater?.25:0,14,frame);
     this.swim=Motion.damp(this.swim,p.swimming?1:0,8,frame);
     this.lookPitch=Motion.damp(this.lookPitch,p.pitch,18,frame);
-    const crouch=this.crouch,swing=Math.sin(this.phase)*Math.min(speed/4,1)*.65,step=Motion.step(p,frame);
+    const crouch=this.crouch,swing=Math.sin(this.phase)*Math.min(this.gaitSpeed/4,1)*.65,step=Motion.step(p,frame);
     const breathe=this.reducedMotion?0:Math.sin(this.poseTime*2.3)*.008;
     this.root.position.set(p.x,p.y-step-crouch*.4+this.swim*.9,p.z);this.root.rotation.set(this.swim*(-Math.PI/2+p.pitch),this.bodyYaw,0,'YXZ');
-    this.head.rotation.set(this.lookPitch*(1-this.swim),headYaw,0);this.head.position.y=28/16-crouch+breathe;
+    this.head.rotation.set(this.lookPitch*(1-this.swim),headYaw,0);this.head.position.y=24/16-crouch+breathe;this.head.position.z=-crouch*.35;
     this.body.rotation.x=crouch;this.body.position.y=18/16-crouch*.5+breathe*.5;
     for(let i=0;i<2;i++){
       const sign=i?1:-1,leg=p.inWater?Math.sin(this.phase+i*Math.PI)*.4:p.onGround?swing*sign:clamp(-p.vy*.035,-.35,.45)*sign;
       this.legs[i].rotation.x=lerp(this.legs[i].rotation.x,leg,blend);
       this.arms[i].position.y=1.5-crouch+breathe;
-      let arm=p.inWater?-1.3+Math.sin(this.phase+i*Math.PI)*.65:swing*-sign;
-      if(i===1&&Input.buttons[0]&&Input.active())arm=-1-Math.sin(this.poseTime*18)*.4;
-      if(i===0&&player.offhand[0])arm-=.3;
+      let arm=p.inWater?1.3+Math.sin(this.phase+i*Math.PI)*.65:swing*-sign;
+      if(i===1&&Input.buttons[0]&&Input.active())arm=1+Math.sin(this.poseTime*12)*.3;
+      if(i===0&&player.offhand[0])arm+=.3;
       this.arms[i].rotation.x=lerp(this.arms[i].rotation.x,arm,blend);
       this.arms[i].rotation.z=Motion.damp(this.arms[i].rotation.z,sign*(.035+Math.sin(this.poseTime*1.8)*.018),8,frame);
     }
@@ -4067,7 +4148,7 @@ const Viewport = {
         this.w = w; this.h = h; this.ratio = ratio;
       }
     }
-    this.fitPanels();
+    this.fitPanels();if(ControlLayout.initialized)ControlLayout.resize();
     $('scale-status').textContent = Math.round(RenderQuality.scale * 100) + '% · ' + RenderQuality.ratio().toFixed(2) + '× pixels';
   },
   fitPanels() {
@@ -4344,7 +4425,7 @@ const Settings = {
     $('settings-close').onclick = () => { $('settings').classList.add('hidden'); Viewport.fitPanels(); };
     $('btn-settings').onclick = $('btn-title-settings').onclick = () => this.open();
     $('settings-reset-controls').onclick = () => {
-      Object.assign(this.value, { sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0 }); this.apply(); this.persist();
+      Object.assign(this.value, { sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0 });ControlLayout.resetAll();this.apply(); this.persist();
     };
     $('shader-file').onchange = async e => {
       const file = e.target.files[0]; if (!file) return;
@@ -4570,12 +4651,64 @@ const TouchControls = {
     document.querySelectorAll('.touch-btn.held').forEach(b => b.classList.remove('held'));
   },
   sync() {
-    const visible = this.enabled && Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead;
+    const visible = !ControlLayout.editing && this.enabled && Game.running && Game.ready && !Game.paused && !Screens.isOpen() && !player.dead;
     if (visible === this.visible) return;
     this.visible = visible; document.body.classList.toggle('playing', visible);
     if (!visible) Input.reset();
     else Viewport.fitPanels();
   }
+};
+
+/* ---- Touch layout editor: independent controls, orientation-specific profiles ---- */
+const ControlLayout = {
+  KEY:'voxelcraft_touch_layout_v1',profiles:{portrait:{},landscape:{}},editing:false,selected:'stick',drag:null,
+  controls(){return [['stick',$('touch-stick'),'Joystick'],...Array.from(document.querySelectorAll('#touch-top button,#touch-actions button')).map((el,i)=>[el.id||'action-'+(el.dataset.mouse!==undefined?'mouse'+el.dataset.mouse:el.dataset.key||i),el,el.textContent.trim()])];},
+  orientation(){return Viewport.w>Viewport.h?'landscape':'portrait';},
+  valid(value){if(!value||typeof value!=='object'||Array.isArray(value))return false;const ids=new Set(this.controls().map(c=>c[0]));return ['portrait','landscape'].every(o=>value[o]&&typeof value[o]==='object'&&!Array.isArray(value[o])&&Object.keys(value[o]).length<=16&&Object.entries(value[o]).every(([id,p])=>ids.has(id)&&p&&[p.x,p.y,p.scale].every(Number.isFinite)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&p.scale>=.6&&p.scale<=1.8));},
+  init(){
+    this.initialized=true;
+    try{const raw=localStorage.getItem(this.KEY);if(raw){const p=JSON.parse(raw);if(this.valid(p))this.profiles=p;}}catch{}
+    $('settings-edit-layout').onclick=()=>this.open();
+    $('layout-save').onclick=()=>this.save();$('layout-cancel').onclick=()=>this.close();
+    $('layout-reset').onclick=()=>{this.draft={};this.render();this.message('Default layout restored for '+this.editOrientation+'. Save to keep it.');};
+    $('layout-control').onchange=e=>{this.selected=e.target.value;this.render();};
+    $('layout-size').oninput=e=>{const id=this.selected,p=this.draft[id]||this.defaultPosition(id);this.draft[id]={...p,scale:+e.target.value};this.render();};
+    $('layout-editor').addEventListener('pointerdown',e=>{
+      const el=e.target.closest('[data-layout-control]');if(!el)return;e.preventDefault();this.selected=el.dataset.layoutControl;
+      const p=this.draft[this.selected]||this.defaultPosition(this.selected);this.drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:parseFloat(el.style.left),top:parseFloat(el.style.top),scale:p.scale};el.setPointerCapture(e.pointerId);this.renderSelection();
+    });
+    $('layout-editor').addEventListener('pointermove',e=>{if(!this.drag||e.pointerId!==this.drag.id)return;e.preventDefault();const d=this.drag,b=this.rect(this.selected,{x:0,y:0,scale:d.scale}),w=Viewport.w-b.w-16,h=Viewport.h-b.h-16;this.draft[this.selected]={x:w?clamp((d.left+e.clientX-d.x-8)/w,0,1):0,y:h?clamp((d.top+e.clientY-d.y-8)/h,0,1):0,scale:d.scale};this.positionPreview();});
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])$('layout-editor').addEventListener(type,e=>{if(this.drag?.id===e.pointerId){this.drag=null;this.renderSelection();}});
+    document.addEventListener('keydown',e=>{if(!this.editing)return;if(e.key==='Tab'){const items=[...$('layout-editor').querySelectorAll('button,select,input,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length),first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.close();return;}const el=e.target.closest('[data-layout-control]');if(el&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const id=el.dataset.layoutControl,p=this.draft[id]||this.defaultPosition(id),r=this.rect(id,p),step=e.shiftKey?10:2;this.draft[id]={...p,x:clamp(p.x+({ArrowLeft:-step,ArrowRight:step}[e.key]||0)/Math.max(1,Viewport.w-r.w),0,1),y:clamp(p.y+({ArrowUp:-step,ArrowDown:step}[e.key]||0)/Math.max(1,Viewport.h-r.h),0,1)};this.positionPreview();}},true);
+    this.apply();
+  },
+  defaults(){
+    const root=$('touch-controls');root.classList.remove('custom-touch-layout');for(const[,el]of this.controls())el.style.cssText='';
+    document.body.classList.add('layout-measuring');const base=$('app').getBoundingClientRect(),out={};
+    for(const[id,el]of this.controls()){const r=el.getBoundingClientRect();out[id]={left:r.left-base.left,top:r.top-base.top,w:r.width,h:r.height};}
+    document.body.classList.remove('layout-measuring');return out;
+  },
+  defaultPosition(id){const b=this.base[id];return {x:clamp((b.left-8)/Math.max(1,Viewport.w-b.w-16),0,1),y:clamp((b.top-8)/Math.max(1,Viewport.h-b.h-16),0,1),scale:1};},
+  rect(id,p){const b=this.base[id],w=clamp(b.w*p.scale,44,Math.min(220,Viewport.w-16)),h=clamp(b.h*p.scale,44,Math.min(220,Viewport.h-16));return {w,h,left:8+p.x*Math.max(0,Viewport.w-w-16),top:8+p.y*Math.max(0,Viewport.h-h-16)};},
+  place(el,r){Object.assign(el.style,{position:'absolute',left:r.left+'px',top:r.top+'px',width:r.w+'px',height:r.h+'px',right:'auto',bottom:'auto',margin:'0',transform:'none',minWidth:'0',minHeight:'0'});},
+  apply(){
+    if(!Viewport.w)return;this.base=this.defaults();const profile=this.profiles[this.orientation()];if(!Object.keys(profile).length)return;
+    $('touch-controls').classList.add('custom-touch-layout');for(const[id,el]of this.controls())this.place(el,this.rect(id,profile[id]||this.defaultPosition(id)));
+  },
+  resize(){if(!this.editing){this.apply();return;}if(this.editOrientation!==this.orientation()){this.profilesDraft[this.editOrientation]=this.draft;this.editOrientation=this.orientation();this.draft=structuredClone(this.profilesDraft[this.editOrientation]);}this.base=this.defaults();this.render();},
+  open(){
+    Input.reset();if(Game.running)Game.paused=true;this.previousFocus=document.activeElement;this.profilesDraft=structuredClone(this.profiles);this.editOrientation=this.orientation();this.draft=structuredClone(this.profilesDraft[this.editOrientation]);this.editing=true;this.base=this.defaults();
+    $('layout-editor').classList.remove('hidden');$('layout-control').replaceChildren();for(const[id,,name]of this.controls()){const o=document.createElement('option');o.value=id;o.textContent=name;$('layout-control').append(o);}this.message('Drag a control to move it. Select one to resize. Portrait and landscape save separately.');this.render();$('layout-control').focus();
+  },
+  render(){
+    const root=$('layout-preview');root.replaceChildren();for(const[id,el,name]of this.controls()){const clone=el.cloneNode(true);clone.removeAttribute('id');for(const child of clone.querySelectorAll('[id]'))child.removeAttribute('id');clone.classList.add('layout-handle');clone.dataset.layoutControl=id;clone.setAttribute('aria-label','Move '+name);clone.tabIndex=0;if(id==='stick'){clone.replaceChildren();const knob=document.createElement('div');knob.className='layout-knob';clone.append(knob);}root.append(clone);}this.positionPreview();this.renderSelection();
+  },
+  positionPreview(){for(const el of $('layout-preview').children){const id=el.dataset.layoutControl;this.place(el,this.rect(id,this.draft[id]||this.defaultPosition(id)));}},
+  renderSelection(){for(const el of $('layout-preview').children)el.classList.toggle('selected',el.dataset.layoutControl===this.selected);$('layout-control').value=this.selected;$('layout-size').value=(this.draft[this.selected]||this.defaultPosition(this.selected)).scale;$('layout-size-value').textContent=Math.round(+$('layout-size').value*100)+'%';$('layout-orientation').textContent=this.editOrientation;},
+  message(text){$('layout-status').textContent=text;},
+  save(){this.profilesDraft[this.editOrientation]=this.draft;try{localStorage.setItem(this.KEY,JSON.stringify(this.profilesDraft));this.profiles=this.profilesDraft;this.close();HUD.message('Touch layout saved for this browser.');}catch(e){this.message('Could not save layout: '+e.message+'. Keep editing or cancel.');}},
+  close(){this.editing=false;this.drag=null;$('layout-editor').classList.add('hidden');Input.reset();this.apply();this.previousFocus?.focus?.();},
+  resetAll(){this.profiles={portrait:{},landscape:{}};try{localStorage.removeItem(this.KEY);}catch{}this.apply();}
 };
 
 /* ---- Browser shell: suppress webpage defaults without breaking game UI ---- */
@@ -4611,6 +4744,7 @@ const Input = {
   init(canvas) {
     this.canvas = canvas;BrowserShell.init();
     window.addEventListener('keydown', (e) => {
+      if(ControlLayout.editing)return;
       if(ModUI.isOpen()){if(e.code==='Escape'){e.preventDefault();ModUI.close();}return;}
       if (e.code !== 'Escape' && e.target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable)) return;
       if (!this.keys[e.code]) Events.emit('keypress', e.code, e);
@@ -4631,7 +4765,7 @@ const Input = {
       if (!this.locked) { this.reset(); Events.emit('unlock'); }
     });
   },
-  active() { return Game.running && Game.ready && !Game.paused && !ModUI.isOpen() && !Screens.isOpen() && !player.dead && (this.locked || TouchControls.enabled); },
+  active() { return !ControlLayout.editing && Game.running && Game.ready && !Game.paused && !ModUI.isOpen() && !Screens.isOpen() && !player.dead && (this.locked || TouchControls.enabled); },
   reset() { this.keys = {}; this.buttons = [false, false, false]; this.dx = this.dy = this.wheel = 0; TouchControls.reset(); },
   lock() { if (TouchControls.enabled || this.locked || !this.canvas) return; try { const r = this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not allowed outside a user gesture */ } },
   unlock() { this.reset(); if (this.locked) document.exitPointerLock(); },
@@ -5761,7 +5895,8 @@ const Mobs = {
     else mat = new THREE.MeshLambertMaterial({ color });
     const mesh = new THREE.Mesh(geo, mat);
     const pivot = new THREE.Group();
-    pivot.position.set(x / 16, y / 16, z / 16);
+    pivot.position.set(x / 16, (y-(opts.neck?h/2:0)) / 16, z / 16);
+    if(opts.neck)mesh.position.y=h/32;
     if (opts.pivotTop) mesh.position.y = -h / 32; else if (opts.pivotBottom) mesh.position.y = h / 32;
     pivot.add(mesh); parent.add(pivot);
     pivot.userData.mesh = mesh;
@@ -5774,27 +5909,27 @@ const Mobs = {
       const legH = t === 'pig' ? 6 : 12, body = t === 'pig' ? '#f0a5a5' : t === 'cow' ? '#4a2f1f' : (m.sheared ? '#e2c8b8' : WOOL_COLORS[m.color]);
       const skin = t === 'pig' ? '#f0a5a5' : t === 'cow' ? '#4a2f1f' : '#c8b8a8';
       parts.body = this.box(g, 10, 8, 16, 0, legH + 4, 0, body);
-      parts.head = this.box(g, 8, 8, 8, 0, legH + 6, -10, t === 'sheep' ? WOOL_COLORS[m.color] : skin, { face: face(skin) });
+      parts.head = this.box(g, 8, 8, 8, 0, legH + 6, -10, t === 'sheep' ? WOOL_COLORS[m.color] : skin, { face: face(skin),neck:true });
       for (const [lx, lz] of [[-3, -5], [3, -5], [-3, 5], [3, 5]]) parts.legs.push(this.box(g, 4, legH, 4, lx, legH, lz, skin, { pivotTop: true }));
-      if (t === 'cow') { this.box(parts.head, 1, 3, 1, -4, 4, 0, '#e8e8e8'); this.box(parts.head, 1, 3, 1, 4, 4, 0, '#e8e8e8'); }
+      if (t === 'cow') { this.box(parts.head, 1, 3, 1, -4, 8, 0, '#e8e8e8'); this.box(parts.head, 1, 3, 1, 4, 8, 0, '#e8e8e8'); }
     } else if (t === 'chicken') {
       parts.body = this.box(g, 6, 6, 8, 0, 8, 0, '#f4f4f4');
-      parts.head = this.box(g, 4, 6, 3, 0, 13, -4, '#f4f4f4', { face: face('#f4f4f4') });
+      parts.head = this.box(g, 4, 6, 3, 0, 13, -4, '#f4f4f4', { face: face('#f4f4f4'),neck:true });
       for (const lx of [-1.5, 1.5]) parts.legs.push(this.box(g, 1, 5, 1, lx, 5, 0, '#f0c020', { pivotTop: true }));
       for (const lx of [-3.5, 3.5]) parts.arms.push(this.box(g, 1, 4, 6, lx, 10, 0, '#e8e8e8', { pivotTop: true }));
     } else if (t === 'creeper') {
       parts.body = this.box(g, 8, 12, 4, 0, 12, 0, '#4aa64a');
-      parts.head = this.box(g, 8, 8, 8, 0, 22, 0, '#4aa64a', { face: face('#4aa64a') });
+      parts.head = this.box(g, 8, 8, 8, 0, 22, 0, '#4aa64a', { face: face('#4aa64a'),neck:true });
       for (const [lx, lz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) parts.legs.push(this.box(g, 4, 6, 4, lx, 6, lz, '#3f8f3f', { pivotTop: true }));
     } else {
       const skin = t === 'zombie' ? '#3f7a3f' : '#c8c8c8', shirt = t === 'zombie' ? '#2c6a8c' : '#c8c8c8', pants = t === 'zombie' ? '#3a2f8a' : '#c8c8c8';
       const lw = t === 'skeleton' ? 2 : 4;
       parts.body = this.box(g, 8, 12, lw, 0, 18, 0, shirt);
-      parts.head = this.box(g, 8, 8, 8, 0, 28, 0, skin, { face: face(skin) });
+      parts.head = this.box(g, 8, 8, 8, 0, 28, 0, skin, { face: face(skin),neck:true });
       for (const lx of [-2, 2]) parts.legs.push(this.box(g, lw, 12, lw, lx, 12, 0, pants, { pivotTop: true }));
       for (const lx of [-6, 6]) parts.arms.push(this.box(g, lw, 12, lw, lx, 22, 0, skin, { pivotTop: true }));
-      if (t === 'zombie') for (const a of parts.arms) a.rotation.x = -Math.PI / 2;
-      if (t === 'skeleton') { const bow = this.box(parts.arms[1], 1, 10, 2, 0, -8, -4, '#8a6a3a'); bow.rotation.x = 0.4; parts.arms[1].rotation.x = -Math.PI / 2 + 0.3; }
+      if (t === 'zombie') for (const a of parts.arms) a.rotation.x = Math.PI / 2;
+      if (t === 'skeleton') { const bow = this.box(parts.arms[1], 1, 10, 2, 0, -8, -4, '#8a6a3a'); bow.rotation.x = 0.4; parts.arms[1].rotation.x = Math.PI / 2 - 0.3; }
     }
     // Health bar sprite
     const cv = document.createElement('canvas'); cv.width = 32; cv.height = 4;
@@ -5830,7 +5965,8 @@ const Mobs = {
   },
   spawnTick() {
     const p = player; if (!Game.running) return;
-    if(Nether.active()){if(this.list.length<10&&Scheduler.tick%80===0){const x=floor(p.x)+rng.irange(-20,20),z=floor(p.z)+rng.irange(-20,20);for(let y=40;y<75;y++)if(this.canStand(x,y,z,MOB_TYPES.zombie)&&Math.hypot(x-p.x,z-p.z)>10){this.spawnMob(rng.chance(.65)?'zombie':'skeleton',x+.5,y,z+.5);break;}}return;}
+    const hostilesEnabled=Game.worldInfo?.rules?.hostiles!==false;
+    if(Nether.active()){if(hostilesEnabled&&this.list.length<10&&Scheduler.tick%80===0){const x=floor(p.x)+rng.irange(-20,20),z=floor(p.z)+rng.irange(-20,20);for(let y=40;y<75;y++)if(this.canStand(x,y,z,MOB_TYPES.zombie)&&Math.hypot(x-p.x,z-p.z)>10){this.spawnMob(rng.chance(.65)?'zombie':'skeleton',x+.5,y,z+.5);break;}}return;}
     let passive = 0, hostile = 0;
     for (const m of this.list) if (!m.dead) { if (m.def.passive) passive++; else hostile++; }
     const rd = ChunkManager.renderDistance;
@@ -5851,7 +5987,7 @@ const Mobs = {
       }
     }
     // Hostile spawning in darkness
-    if (hostile < 26 && Scheduler.tick % 2 === 0) {
+    if (hostilesEnabled && hostile < 26 && Scheduler.tick % 2 === 0) {
       const x = floor(p.x) + rng.irange(-48, 48), z = floor(p.z) + rng.irange(-48, 48);
       const c = world.chunkAt(x, z);
       if (c && c.state >= CH_LIT) {
@@ -5868,6 +6004,7 @@ const Mobs = {
       }
     }
     // Monster spawners
+    if(!hostilesEnabled)return;
     for (const c of world.chunks.values()) {
       if (!c.tiles.size || Math.abs(c.cx - ChunkManager.pcx) > 2 || Math.abs(c.cz - ChunkManager.pcz) > 2) continue;
       for (const [i, t] of c.tiles) if (t.type === 'spawner') {
@@ -5892,6 +6029,10 @@ const Mobs = {
       if (dist > 110 || (d.hostile && dist > 40 && rng.chance(1 / 1200))) { this.remove(m); continue; }
       if (m.attackCooldown > 0) m.attackCooldown--;
       if (m.stateTimer > 0) m.stateTimer -= TICK_DT;
+      m.lookTimer=Math.max(0,(m.lookTimer||0)-TICK_DT);m.lookCooldown=Math.max(0,(m.lookCooldown||0)-TICK_DT);
+      if(d.passive&&m.lookCooldown<=0&&dist<7&&dist>1&&Math.abs(Motion.delta(m.yaw,Math.atan2(-(p.x-m.x),-(p.z-m.z))))<1.3&&this.lineOfSight(m)){
+        m.lookTimer=rng.range(.6,1.5);m.lookCooldown=rng.range(4,8);m.lookAt={x:p.x,y:p.y+p.eyeHeight,z:p.z};
+      }
       // Burn in daylight
       if (d.burns && !Nether.active() && day > 0.6 && world.getSky(floor(m.x), floor(m.y + m.h), floor(m.z)) === 15 && world.getBlock(floor(m.x), floor(m.y), floor(m.z)) !== B.water) m.fire = Math.max(m.fire, 30);
       const feet = world.getDef(floor(m.x), floor(m.y), floor(m.z));
@@ -5902,7 +6043,7 @@ const Mobs = {
       // Behaviour
       const canSeePlayer = !p.dead && !Player.isCreative() && dist < 24 && this.lineOfSight(m);
       if (d.hostile && canSeePlayer) {
-        m.state = 'chase';
+        m.state = 'chase';m.lastSeen={x:p.x,z:p.z,time:3};
         const dx = p.x - m.x, dz = p.z - m.z, hd = Math.hypot(dx, dz) || 1;
         m.yaw = Math.atan2(-dx, -dz);
         if (d.ranged) {
@@ -5916,12 +6057,18 @@ const Mobs = {
           m.moveX = dx / hd; m.moveZ = dz / hd;
           if (hd < 1.8 && Math.abs(p.y - m.y) < 2 && m.attackCooldown <= 0) { m.attackCooldown = 20; Player.damage(d.damage, 'was slain by a ' + d.name, [dx / hd * 6, 3, dz / hd * 6]); }
         }
+      } else if(d.hostile&&m.lastSeen&&m.lastSeen.time>0){
+        m.lastSeen.time-=TICK_DT;m.fuse=-1;
+        const dx=m.lastSeen.x-m.x,dz=m.lastSeen.z-m.z,l=Math.hypot(dx,dz);m.state='investigate';
+        if(l>1){m.moveX=dx/l;m.moveZ=dz/l;m.yaw=Math.atan2(-dx,-dz);}else{m.moveX=m.moveZ=0;m.lastSeen.time=0;m.stateTimer=1;}
       } else if (m.state === 'flee' && m.stateTimer > 0) {
         const dx = m.x - m.fleeFrom[0], dz = m.z - m.fleeFrom[2], hd = Math.hypot(dx, dz) || 1;
         m.moveX = dx / hd; m.moveZ = dz / hd; m.yaw = Math.atan2(-m.moveX, -m.moveZ);
+      } else if(m.state==='graze'&&m.stateTimer>0){m.moveX=m.moveZ=0;
       } else if (m.stateTimer <= 0) {
-        if (m.state === 'wander' || m.state === 'chase' || m.state === 'flee' || m.state === 'follow') { m.state = 'idle'; m.stateTimer = rng.range(1, 4); m.moveX = m.moveZ = 0; }
-        else { m.state = 'wander'; m.stateTimer = rng.range(2, 5); const a = rng.next() * Math.PI * 2; m.moveX = Math.sin(a); m.moveZ = Math.cos(a); m.yaw = Math.atan2(-m.moveX, -m.moveZ); }
+        if (m.state === 'wander' || m.state === 'chase' || m.state === 'flee' || m.state === 'follow' || m.state === 'investigate' || m.state === 'graze') { m.state = 'idle'; m.stateTimer = rng.range(1, 4); m.moveX = m.moveZ = 0; }
+        else if(d.passive&&rng.chance(.3)&&world.getBlock(floor(m.x),floor(m.y)-1,floor(m.z))===B.grass_block){m.state='graze';m.stateTimer=rng.range(1.8,3.2);m.moveX=m.moveZ=0;}
+        else { m.state = 'wander'; m.stateTimer = rng.range(2, 5); const a = m.yaw+rng.range(-1.4,1.4); m.moveX = -Math.sin(a); m.moveZ = -Math.cos(a); }
       }
       // Avoid walking into water / off cliffs while wandering
       if (m.state === 'wander') {
@@ -5935,16 +6082,27 @@ const Mobs = {
       if(d.passive&&dist<10&&[held,off].some(s=>s&&food.includes(s.name))&&this.lineOfSight(m)&&m.state!=='flee'){
         const dx=p.x-m.x,dz=p.z-m.z,l=Math.hypot(dx,dz)||1;m.state='follow';m.stateTimer=.3;m.moveX=l>2?dx/l:0;m.moveZ=l>2?dz/l:0;m.yaw=Math.atan2(-dx,-dz);
       }
-      // Steer around a wall when jumping cannot clear it; fixed local probes,
-      // not a whole-world pathfinder or expensive per-frame search.
-      if((m.hitX||m.hitZ)&&m.onGround&&Math.hypot(m.moveX,m.moveZ)>.1&&!Physics.canAutoJump(m,m.moveX,m.moveZ)){
-        const x=m.moveX,z=m.moveZ,side=(m.age%40<20)?1:-1;m.moveX=-z*side;m.moveZ=x*side;m.yaw=Math.atan2(-m.moveX,-m.moveZ);
+      // Local obstacle/hazard steering with persistent side preference avoids tick-to-tick jitter.
+      if(Math.hypot(m.moveX,m.moveZ)>.1){
+        if(!this.safeAhead(m,m.moveX,m.moveZ)||((m.hitX||m.hitZ)&&m.onGround&&!Physics.canAutoJump(m,m.moveX,m.moveZ))){
+          const angle=Math.atan2(m.moveZ,m.moveX),side=m.steerSide||(m.steerSide=rng.chance(.5)?1:-1);let found=false;
+          for(const offset of [.65,1.15,1.7,2.3]){const a=angle+offset*side,x=Math.cos(a),z=Math.sin(a);if(this.safeAhead(m,x,z)&&!world.isSolid(floor(m.x+x),floor(m.y+1),floor(m.z+z))){m.moveX=x;m.moveZ=z;m.yaw=Math.atan2(-x,-z);found=true;break;}}
+          if(!found){m.moveX=m.moveZ=0;m.state='idle';m.stateTimer=.6;}
+        }
       }
+      // Loose herds without crowding: wandering animals can rejoin a nearby peer.
+      if(d.passive&&m.state==='wander'&&m.age%60===0){const peer=this.list.find(o=>o!==m&&!o.dead&&o.type===m.type&&dist2(m.x,m.y,m.z,o.x,o.y,o.z)>64&&dist2(m.x,m.y,m.z,o.x,o.y,o.z)<196);if(peer){const dx=peer.x-m.x,dz=peer.z-m.z,l=Math.hypot(dx,dz);if(this.safeAhead(m,dx/l,dz/l)){m.moveX=dx/l;m.moveZ=dz/l;m.yaw=Math.atan2(-dx,-dz);}}}
       // Sheep regrow wool by "eating grass"
       if (m.type === 'sheep' && m.sheared && --m.regrow <= 0) { m.sheared = false; this.rebuild(m); }
       // Passive mobs look at nearby player
       // Idle attention is animated independently of locomotion/body heading below.
     }
+  },
+  safeAhead(m,dx,dz){
+    const x=floor(m.x+dx),z=floor(m.z+dz),y=floor(m.y),feet=world.getBlock(x,y,z),below=world.getDef(x,y-1,z);
+    if(feet===B.lava||feet===B.fire||below.id===B.lava||below.id===B.fire)return false;
+    if(!world.isLoaded(x,z))return false;
+    return below.solid||world.isSolid(x,y-2,z)||(feet===B.water&&world.getBlock(floor(m.x),floor(m.y),floor(m.z))===B.water);
   },
   lineOfSight(m) { const ox = m.x, oy = m.y + m.h - 0.3, oz = m.z, dx = player.x - ox, dy = player.y + 1 - oy, dz = player.z - oz, l = Math.hypot(dx, dy, dz); return !Interaction.raycast(ox, oy, oz, dx / l, dy / l, dz / l, l); },
   rebuild(m) { Resources.disposeTree(m.mesh); this.buildModel(m); this.scene.add(m.mesh); },
@@ -5978,23 +6136,27 @@ const Mobs = {
       if (m.onGround || inWater) m.fallStart = m.y; else if (m.fallStart === undefined || m.y > m.fallStart) m.fallStart = m.y;
       // Separate smooth body/head headings: idle glances, attention, breathing,
       // and distance-driven gait without changing authoritative AI/attack bounds.
-      const hs=Math.hypot(m.vx,m.vz),blend=1-Math.exp(-12*dt);
+      const hs=Math.hypot(m.vx,m.vz),blend=1-Math.exp(-9*dt);
+      m.gaitSpeed=Motion.damp(m.gaitSpeed||0,hs,8,dt);
       m.walkPhase+=hs*dt*4;m.poseTime=(m.poseTime||0)+dt;
       if(m.bodyYaw===undefined)m.bodyYaw=m.yaw;
-      const pd=Math.hypot(player.x-m.x,player.z-m.z),attention=!player.dead&&pd<8;
-      const look=attention?Math.atan2(-(player.x-m.x),-(player.z-m.z)):m.yaw+Math.sin(m.poseTime*.7)*.35;
+      const pd=Math.hypot(player.x-m.x,player.z-m.z),attention=!player.dead&&pd>1&&pd<24&&(m.state==='chase'||m.state==='follow'||m.lookTimer>0);
+      const target=attention&&m.def.passive&&m.state!=='follow'&&m.lookAt?m.lookAt:{x:player.x,y:player.y+player.eyeHeight,z:player.z};
+      const look=attention?Math.atan2(-(target.x-m.x),-(target.z-m.z)):m.yaw+Math.sin(m.poseTime*.7)*.35;
       let bodyTarget=m.yaw;
-      if(hs<.2&&attention)bodyTarget=look-clamp(Motion.delta(m.bodyYaw,look),-.7,.7);
+      // A curious glance moves the head, not the whole idle body.
+
       m.bodyYaw=Motion.angle(m.bodyYaw,bodyTarget,hs>.2?7:3.5,dt);
       const neck=clamp(Motion.delta(m.bodyYaw,look),-.95,.95);
       m.parts.head.rotation.y=Motion.angle(m.parts.head.rotation.y,neck,10,dt);
-      const pitch=attention?clamp(Math.atan2(player.y+player.eyeHeight-(m.y+m.h*.85),Math.max(.2,pd)),-.55,.55):Math.sin(m.poseTime*.9)*.06;
+      m.graze=Motion.damp(m.graze||0,m.state==='graze'?1:0,5,dt);
+      const pitch=m.graze>.1?-m.graze*.7:attention?clamp(Math.atan2(target.y-(m.y+m.h*.85),Math.max(.2,pd)),-.55,.55):Math.sin(m.poseTime*.9)*.06;
       m.parts.head.rotation.x=Motion.damp(m.parts.head.rotation.x,pitch,8,dt);
-      const breath=Math.sin(m.poseTime*2.2)*.009,swing=Math.sin(m.walkPhase)*Math.min(1,hs)*.7;
-      m.parts.head.position.y=m.parts.head.userData.restY+breath;
+      const breath=Math.sin(m.poseTime*2.2)*.009,swing=Math.sin(m.walkPhase)*Math.min(1,m.gaitSpeed)*.6;
+      m.parts.head.position.y=m.parts.head.userData.restY+breath-m.graze*.06;
       m.parts.body.position.y=m.parts.body.userData.restY+breath*.45;
       m.parts.legs.forEach((l,i)=>{l.rotation.x=lerp(l.rotation.x,(inWater?.35:swing)*(i%2?-1:1)*(i>=2?-1:1),blend);});
-      m.parts.arms.forEach((a,i)=>{const target=m.type==='zombie'?-1.35+Math.sin(m.poseTime*2+i)*.06:m.type==='skeleton'?(i? -1.25:-.3):swing*(i%2?1:-1)*.8+Math.sin(m.poseTime*1.7+i)*.025;a.rotation.x=lerp(a.rotation.x,target,blend);});
+      m.parts.arms.forEach((a,i)=>{const target=m.type==='chicken'?(inWater||!m.onGround?Math.sin(m.poseTime*14+i*Math.PI)*.65:Math.sin(m.poseTime*2+i)*.035):m.type==='zombie'?1.35+Math.sin(m.poseTime*2+i)*.06:m.type==='skeleton'?(i?1.25:.3):swing*(i%2?1:-1)*.8+Math.sin(m.poseTime*1.7+i)*.025;a.rotation.x=lerp(a.rotation.x,target,blend);});
       m.mesh.position.set(m.x,m.y-Motion.step(m,dt),m.z);m.mesh.rotation.y=m.bodyYaw;
       if (m.fuse >= 0) { const s = 1 + (30 - m.fuse) / 30 * 0.25; m.mesh.scale.set(s, s, s); }
       // Hurt flash & lighting
@@ -6681,6 +6843,7 @@ const Save = {
     const finite = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
     need(data&&typeof data==='object','Unsupported world format');
     if(data.worldInfo!==undefined){const w=data.worldInfo;need(w&&typeof w.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(w.id)&&typeof w.name==='string'&&w.name.length<=80&&['infinite','flat'].includes(w.type)&&Number.isFinite(w.created)&&typeof w.seed==='string'&&w.seed.length<=512,'Invalid world metadata');}
+    if(data.worldInfo?.rules!==undefined)need(data.worldInfo.rules&&typeof data.worldInfo.rules.structures==='boolean'&&typeof data.worldInfo.rules.hostiles==='boolean','Invalid world rules');
     if(data.nether!==undefined)Nether.validate(data.nether);
     if(data.mobs!==undefined){need(Array.isArray(data.mobs)&&data.mobs.length<=128,'Invalid saved mobs');for(const m of data.mobs)need(m&&MOB_TYPES[m.type]&&[m.x,m.y,m.z,m.health].every(Number.isFinite)&&Math.abs(m.x)<524000&&Math.abs(m.z)<524000&&Math.abs(m.y)<1000000&&m.health>0&&m.health<=MOB_TYPES[m.type].health&&(!m.color||WOOL_COLORS[m.color]),'Invalid saved mob');}
     need(data && data.version === 1 && (typeof data.seed === 'string' || typeof data.seed === 'number') && String(data.seed).length <= 512, 'Unsupported world format');
@@ -6823,7 +6986,7 @@ const Worlds = {
   async raw(id){return this.db?this.request('data','get',id):this.memory.get(id)?.raw;},
   async play(id){
     if(this.busy)return false;this.busy=true;
-    try{const raw=await this.raw(id);if(!raw)throw Error('World data is missing');const data=await Save.prepareLoad(raw);if(!data)return false;const meta=this.items.find(w=>w.id===id);data.worldInfo={id:meta.id,name:meta.name,type:meta.type,created:meta.created,seed:meta.seed};if(!Save.apply(data))return false;return true;}
+    try{const raw=await this.raw(id);if(!raw)throw Error('World data is missing');const data=await Save.prepareLoad(raw);if(!data)return false;const meta=this.items.find(w=>w.id===id);data.worldInfo={id:meta.id,name:meta.name,type:meta.type,rules:meta.rules,created:meta.created,seed:meta.seed};if(!Save.apply(data))return false;return true;}
     catch(e){this.status('Could not open world: '+e.message,true);return false;}finally{this.busy=false;}
   },
   async latest(){await this.ready;const w=[...this.items].sort((a,b)=>b.updated-a.updated)[0];if(w)return this.play(w.id);const d=await Save.loadData();if(d)return Save.apply(d);this.status('No saved worlds yet. Choose New world to start your first adventure.');},
@@ -6887,7 +7050,7 @@ const Menus = {
       await Worlds.ready;
       const seed=$('seed-input').value.trim()||String(Math.floor(Math.random()*1e9));
       Game.mode=$('mode-select').value;Settings.setDistance(parseInt($('rd-input').value)||Settings.value.distance);$('rd-slider').value=ChunkManager.renderDistance;$('rd-val').textContent=ChunkManager.renderDistance;
-      Game.start(seed,null,{name:$('world-name').value.trim()||'My new world',type:$('world-type').value});
+      Game.start(seed,null,{name:$('world-name').value.trim()||'My new world',type:$('world-type').value,rules:{structures:$('world-structures').checked,hostiles:$('world-hostiles').checked}});
     });
     $('btn-continue').addEventListener('click', () => Worlds.latest());
     $('btn-continue').disabled = !Save.hasSave();
@@ -6935,7 +7098,7 @@ const Game = {
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
     window.addEventListener('pageshow',e=>{if(e.persisted&&EngineWorkers.closed)WorkerIntegration.init();});
     HUD.debug = false;
-    Viewport.update();
+    Viewport.update();ControlLayout.init();
     this.last = performance.now();
     requestAnimationFrame((t) => this.loop(t));
     console.log('Voxelcraft ready. Blocks: ' + Blocks.byId.length + ', items: ' + Items.list.length + ', atlas ' + Atlas.size + 'px');
@@ -6948,7 +7111,7 @@ const Game = {
     VoxelRuntime.beforeStart();
     Interaction.targetRuntime=null;
     if (Screens.isOpen()) Screens.close();
-    this.seed = String(seed);this.worldInfo=data?.worldInfo?{...data.worldInfo}:{id:Worlds.id(),name:options.name||'My world',type:options.type==='flat'?'flat':'infinite',created:Date.now(),seed:this.seed};
+    this.seed = String(seed);this.worldInfo=data?.worldInfo?{...data.worldInfo}:{id:Worlds.id(),name:options.name||'My world',type:options.type==='flat'?'flat':'infinite',rules:{structures:options.rules?.structures!==false,hostiles:options.rules?.hostiles!==false},created:Date.now(),seed:this.seed};
     Nether.reset(data?.nether);
     world.reset(this.seed); Terrain.init(this.seed,this.worldInfo.type); Scheduler.clear(); Entities.clear(); Mobs.clear(); Particles.clear();
     ChunkManager.needsScan = true; ChunkManager.pcx = 1e9; ChunkManager.stats = { generated: 0, meshed: 0, loaded: 0 };
@@ -7431,7 +7594,7 @@ class RuntimeHost {
 const VoxelRuntime=new RuntimeHost();
 Object.defineProperty(window,'VoxelRuntime',{value:VoxelRuntime,writable:false,configurable:false,enumerable:true});
 // Bootstrap lexical engine ownership once. Further registrations are automatic.
-for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,Input,AudioSystem,Save,Worlds,Nether,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack}))VoxelRuntime.registerSystem('engine:'+id,value);
+for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,Input,AudioSystem,Save,Worlds,Nether,Structures,ControlLayout,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack}))VoxelRuntime.registerSystem('engine:'+id,value);
 class NetherDimension extends RuntimeDimension {constructor(options){super(options);this.spawn=[.5,50,3.5];this.terrainTask='engine.nether';}}
 VoxelRuntime.classes.register('engine:NetherDimension',NetherDimension,{metadata:{native:true}});
 for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});
@@ -7767,7 +7930,7 @@ window.addEventListener('beforeunload', () => { if (Game.running && Game.ready) 
    ----------------------------------------------------------------------------
    // Nether: native obsidian ignition/travel/return and worker terrain are implemented; unique bosses/fortresses remain future work.
    // STUB: The End (end portal, obsidian pillars, Ender Dragon boss).
-   // STUB: Villages, mineshafts, strongholds (hook: Terrain.decorateChunk).
+   // STUB: Full villages and strongholds; small abandoned mine galleries are implemented.
    // STUB: Villagers + trading UI.
    // STUB: Enchanting table, brewing stand, potions/effects.
    // STUB: Redstone repeaters, pistons, buttons, pressure plates, comparators (Redstone.updateConsumer).

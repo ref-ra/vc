@@ -60,3 +60,7 @@ Browser toolbar zoom, OS accessibility magnification and browser settings which 
 `tests/worlds.test.cjs` exercises real browser UI creation, two independent saves, rename/search/HTML-safe names/export/delete, reload, import-as-copy, old-save migration and IndexedDB/Worker denial. It checks actual flat worker terrain, both portal orientations through flint-and-steel use, invalid/broken frames, dwell-triggered travel, Nether terrain/return-frame validity, save/load while inside, equipment/world identity retention, overworld edits on return, food following and wall-blocked melee. Shared flat/Nether terrain outputs are compared with direct cooperative execution; malformed metadata/portals/mobs/null saves are rejected. Mobile portrait/landscape panels, reduced-motion CSS, disabled UI audio and shader/page errors are covered.
 
 The full suite also retains the previous equipment/jump/swimming, runtime, worker, resource-pack, ZIP-importer, Pocket Realm, live Nexus portal/gun and Odyssey Moon landing/EVA regressions. Headless software Chromium checks behavior and pixels, not real-device FPS, physical mobile Safari or prolonged storage/memory soak. Back up saves before upgrading.
+
+## Mobile layout / world-feature / living-pose update
+
+See [Controls and living worlds](CONTROLS-AND-LIVING-WORLDS.md) for the independent drag/resize editor, persistent per-world creation switches, fourteen rare structure types and native animation/AI follow-up. Full sequential regression after this update: **120/120 passed** in software Chromium.
