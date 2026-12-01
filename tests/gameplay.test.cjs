@@ -83,6 +83,40 @@ test('gameplay: smooth traversal, living poses, swimming and equipment',{timeout
       Game.paused=true;clearArea();return {breathable,stable,sink,directed,bankExit,delta,surface};
     });for(const k of ['breathable','stable','sink','directed','bankExit'])assert.equal(r[k],true,JSON.stringify(r));assert.ok(r.delta<.15,JSON.stringify(r));
   });
+  await t.test('actual compact swim collision crosses a one-block-wide/high tunnel and restores standing only with clearance',async()=>{
+    const r=await page.evaluate(()=>{
+      clearArea();resetActor(.5,70,.5);player.onGround=false;
+      for(let x=-1;x<=8;x++){
+        world.setBlock(x,70,0,B.water,0,SET_NO_NOTIFY);
+        for(let z=-1;z<=1;z++)if(z!==0)world.setBlock(x,70,z,B.stone,0,SET_NO_NOTIFY);
+        if(x>=2&&x<=5)world.setBlock(x,71,0,B.stone,0,SET_NO_NOTIFY);
+      }
+      Input.keys.KeyW=Input.keys.ControlLeft=true;
+      let collision=false;for(let i=0;i<180&&player.x<3;i++){Player.update(1/60);collision ||= Physics.intersects(player);}
+      const entered=player.x>2.6&&player.h===.6&&player.eyeHeight<.5&&player.swimming;
+      Input.keys.ControlLeft=false;player.sprinting=false;
+      for(let i=0;i<10;i++)Player.update(1/60);
+      const locked=player.h===.6&&!Physics.intersects(player);
+      for(let i=0;i<300&&player.x<6.5;i++){Player.update(1/60);collision ||= Physics.intersects(player);}
+      Input.reset();for(let i=0;i<30;i++)Player.update(1/60);
+      const standing=player.x>6.3&&player.h===1.8&&!player.lowPose&&player.eyeHeight>1.5;
+      const x=player.x;Game.paused=true;clearArea();return {entered,locked,standing,collision,x};
+    });for(const k of ['entered','locked','standing'])assert.equal(r[k],true,JSON.stringify(r));assert.equal(r.collision,false,JSON.stringify(r));
+  });
+  await t.test('unsupported snow layers fall with their metadata after placement and support removal; supported layers stay',async()=>{
+    const r=await page.evaluate(()=>{
+      clearArea();Scheduler.clear();
+      world.setBlock(0,73,0,B.stone);world.setBlock(0,74,0,B.snow,3);
+      for(let i=0;i<6;i++)Scheduler.run(runScheduledTick);
+      const supported=world.getBlock(0,74,0)===B.snow;
+      world.setBlock(0,73,0,AIR);
+      for(let i=0;i<14;i++)Scheduler.run(runScheduledTick);
+      const fallen=world.getBlock(0,70,0)===B.snow&&world.getBlock(0,74,0)===AIR&&world.getMeta(0,70,0)===3;
+      world.setBlock(1,75,0,B.snow,2);for(let i=0;i<16;i++)Scheduler.run(runScheduledTick);
+      const placed=world.getBlock(1,70,0)===B.snow&&world.getMeta(1,70,0)===2;
+      Scheduler.clear();Game.paused=true;clearArea();return {supported,fallen,placed};
+    });for(const [k,v]of Object.entries(r))assert.equal(v,true,k+JSON.stringify(r));
+  });
   await t.test('armor recipes, restricted slots, shift equip, damage reduction, bypass and breakage',async()=>{
     const r=await page.evaluate(()=>{
       resetActor();player.inventory[0]={name:'iron_chestplate',count:1};Screens.open('inventory');Screens.onSlot('inv',0,0,true);const quick=player.equipment[1]?.name==='iron_chestplate';
@@ -145,4 +179,15 @@ test('gameplay: smooth traversal, living poses, swimming and equipment',{timeout
     await page.mouse.up();assert.equal(await page.evaluate(()=>Input.keys.KeyV),false);assert.equal(await page.evaluate(()=>player.offhand[0].count),1);
     assert.deepEqual(errors,[]);
   });
+  await t.test('compact stance survives save/load; old saves still default to standing and invalid stances are rejected',async()=>{
+    const r=await page.evaluate(()=>{
+      Game.loop=()=>{};player.lowPose=true;player.h=.6;player.eyeHeight=.4;
+      const data=Save.serialize();Save.validate(data);Game.start(data.seed,data);
+      const compact=player.lowPose&&player.h===.6&&player.eyeHeight===.4;
+      data.player.lowPose='yes';let rejected=false;try{Save.validate(data);}catch{rejected=true;}
+      delete data.player.lowPose;Save.validate(data);Game.start(data.seed,data);
+      const legacy=!player.lowPose&&player.h===1.8;Game.stop();EngineWorkers.shutdown();return {compact,rejected,legacy};
+    });for(const [k,v]of Object.entries(r))assert.equal(v,true,k);
+  });
+
 });

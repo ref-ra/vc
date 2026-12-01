@@ -221,6 +221,18 @@ test(
         );
       },
     );
+    await t.test('prefetched geometry is hidden outside radius and becomes visible in the same boundary-crossing update',async()=>{
+      const r=await page.evaluate(async()=>{
+        const rd=ChunkManager.renderDistance,cx=ChunkManager.pcx,cz=ChunkManager.pcz,start=performance.now();
+        const ring=()=>[...world.chunks.values()].filter(c=>Math.max(Math.abs(c.cx-cx),Math.abs(c.cz-cz))<=rd+1);
+        while(performance.now()-start<15000){ChunkManager.update(player.x,player.z,4);if(ring().every(c=>c.meshed&&!c.dirty)&&ring().length===(2*rd+3)**2)break;await new Promise(r=>setTimeout(r,8));}
+        const edge=ring().filter(c=>c.cx===cx+rd+1&&Math.abs(c.cz-cz)<=rd),before=edge.map(c=>c.mesh);
+        const warmed=edge.length===rd*2+1&&edge.every(c=>c.meshed&&c.mesh&&!c.mesh.visible);
+        player.x=(cx+1)*16+.5;player.z=cz*16+.5;
+        const t=performance.now();ChunkManager.update(player.x,player.z,0);const ms=performance.now()-t;
+        return {warmed,instant:edge.every((c,i)=>c.mesh===before[i]&&c.mesh.visible),ms,edge:edge.length};
+      });assert.equal(r.warmed,true,JSON.stringify(r));assert.equal(r.instant,true,JSON.stringify(r));t.diagnostic(JSON.stringify(r));
+    });
     await t.test(
       "moving into new chunks refills the visible area without permanently invisible loaded chunks",
       async () => {
@@ -499,6 +511,49 @@ test(
         assert.deepEqual(errors, []);
       },
     );
+    await t.test('cloud pixels darken at night in clear and stormy weather, including highlights at every cloud quality',async()=>{
+      const r=await page.evaluate(()=>{
+        const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(80,1,.1,300),dome=Sky.dome,parent=dome.parent;
+        camera.lookAt(0,.55,-1);scene.add(dome);
+        const target=new THREE.WebGLRenderTarget(48,48),pixels=new Uint8Array(48*48*4),renderer=Game.renderer,results=[];
+        const sample=(time,rain,quality)=>{
+          Sky.time=time;Weather.amount=Weather.coverage=rain;Sky.update(0,Game.camera,Game.scene);
+          const u=dome.material.uniforms;u.uRain.value=rain;u.uClouds.value=quality;u.uCloudCamera.value.set(0,65,0);
+          renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.readRenderTargetPixels(target,0,0,48,48,pixels);renderer.setRenderTarget(null);
+          let max=0,sum=0;for(let i=0;i<pixels.length;i+=4){const l=(pixels[i]+pixels[i+1]+pixels[i+2])/3;sum+=l;max=Math.max(max,l);}return {mean:sum/(48*48),max};
+        };
+        try{for(const rain of [0,1])for(const quality of [1,2,3])results.push({rain,quality,day:sample(6000,rain,quality),night:sample(18000,rain,quality)});return results;}
+        finally{parent.add(dome);target.dispose();}
+      });
+      for(const x of r){assert.ok(x.day.mean>40,JSON.stringify(x));assert.ok(x.night.mean<x.day.mean*.2,JSON.stringify(x));assert.ok(x.night.max<35,JSON.stringify(x));}
+      t.diagnostic(JSON.stringify(r));
+    });
+    await t.test('shadow receiver has no flat-ground stripes and the light-space origin stays texel-snapped',async()=>{
+      const r=await page.evaluate(()=>{
+        Game.stop();Game.running=Game.ready=true;Game.paused=true;world.reset('shadow-receiver');ChunkManager.urgent.clear();
+        ChunkManager.pcx=ChunkManager.pcz=0;ChunkManager.needsScan=false;ChunkManager.genQueue=[];
+        for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){const c=new Chunk(x,z);c.state=CH_LIT;c.sky.fill(15);world.chunks.set(c.key,c);}
+        const c=world.getChunk(0,0);for(let x=0;x<16;x++)for(let z=0;z<16;z++)c.blocks[bidx(x,63,z)]=B.stone;c.recomputeHeights();Mesher.buildChunk(c);
+        player.x=player.z=8;player.y=64;Avatar.root.visible=Avatar.hand.visible=false;Sky.group.visible=false;
+        Game.camera.position.set(8,84,8.01);Game.camera.lookAt(8,64,8);Game.camera.updateMatrixWorld();
+        Settings.value.shadow=512;Settings.value.post=false;Settings.value.bloom=0;Settings.value.water=false;Settings.value.effects=false;Weather.amount=Weather.coverage=0;Graphics.configure();
+        const renderer=Game.renderer,target=new THREE.WebGLRenderTarget(64,64),a=new Uint8Array(64*64*4),b=new Uint8Array(a.length),results=[];
+        const sample=(strength,out)=>{Mesher.material.uniforms.uShadowStrength.value=strength;renderer.setRenderTarget(target);renderer.render(Game.scene,Game.camera);renderer.readRenderTargetPixels(target,0,0,64,64,out);renderer.setRenderTarget(null);};
+        try{
+          for(const time of [1200,3000,6000,9000,10800]){
+            Sky.time=time;Mesher.setSkyBrightness(1);Graphics.shadowDirty=true;Graphics.elapsed=1;Graphics.render(0);
+            sample(0,a);sample(1,b);let diff=0,max=0;for(let i=0;i<a.length;i+=4){const d=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);diff+=d;max=Math.max(max,d);}
+            const origin=new THREE.Vector3().applyMatrix4(Graphics.shadowMatrix),fraction=v=>Math.abs(v-Math.round(v));
+            results.push({time,mean:diff/(64*64*3),max,snap:Math.max(fraction(origin.x*512),fraction(origin.y*512))});
+          }
+          for(let y=64;y<68;y++)c.blocks[bidx(8,y,8)]=B.stone;c.recomputeHeights();ChunkManager.invalidate(c);Mesher.buildChunk(c);
+          Sky.time=3000;Graphics.shadowDirty=true;Graphics.elapsed=1;Graphics.render(0);sample(0,a);sample(1,b);
+          let cast=0;for(let i=0;i<a.length;i+=4)cast+=Math.max(0,a[i]-b[i])+Math.max(0,a[i+1]-b[i+1])+Math.max(0,a[i+2]-b[i+2]);
+          return {flat:results,cast:cast/(64*64*3)};
+        }finally{target.dispose();}
+      });for(const x of r.flat){assert.ok(x.mean<1.5,JSON.stringify(x));assert.ok(x.snap<.0001,JSON.stringify(x));}assert.ok(r.cast>.1,JSON.stringify(r));t.diagnostic(JSON.stringify(r));
+      assert.deepEqual(errors,[]);
+    });
     await page.evaluate(() => EngineWorkers.shutdown());
   },
 );

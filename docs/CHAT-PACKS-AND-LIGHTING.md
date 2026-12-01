@@ -51,6 +51,8 @@ These tools are native functional add-ons, with no ZIP import or executable-code
 
 ## Lighting correction
 
+**Follow-up:** the original attenuation below was superseded by explicit voxel irradiance using the same brightness curve as terrain; night sky intensity also follows actual weather/daylight brightness. [Radius, swimming and lighting follow-up](RADIUS-SWIMMING-AND-LIGHTING.md) documents the current behavior and pixel tests.
+
 Native mobs previously multiplied their base colors by `.15 + .85 * light` with a minimum light value, while Lambert materials still received unoccluded scene hemisphere/directional light. Player body, armor, hands, sleeves and arrows had the same scene-sky occlusion problem. This was not an observed mob emissive assignment.
 
 `ActorLighting` attaches a shared-per-actor voxel light uniform to native Lambert materials. Its Three r128 shader integration attenuates ambient/probe/hemisphere/directional **sky** terms using sampled voxel sky and day factor. Block light contributes a separate local term with a small darkness floor. Real scene point/spot lights keep their existing normal response and distance falloff, including held torches and registered local emitters. Existing material compile callbacks/cache keys are preserved, and mob base color/hurt tint no longer applies a second world-light floor. Sampling happens before all normal scene passes, including refraction capture.

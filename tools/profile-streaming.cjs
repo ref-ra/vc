@@ -10,6 +10,7 @@ const args = process.argv.slice(2);
 const option = (name, fallback) =>
   args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
 const radius = Math.max(2, Math.min(12, Number(option("--radius", 6)) || 6));
+const walk = args.includes("--walk");
 const rendered = args.includes("--render"),
   fallback = args.includes("--no-workers");
 const htmlPath = path.resolve(
@@ -51,7 +52,7 @@ const htmlPath = path.resolve(
     await page.goto("http://127.0.0.1:" + server.address().port);
     await page.waitForFunction(() => Avatar.root && EngineWorkers);
     const result = await page.evaluate(
-      async ({ radius, rendered }) => {
+      async ({ radius, rendered, walk }) => {
         if (!rendered) Game.loop = () => {};
         Settings.value.distance = radius;
         ChunkManager.setRenderDistance(radius);
@@ -88,19 +89,42 @@ const htmlPath = path.resolve(
           if (ChunkManager.progress() === 1) break;
           await new Promise((r) => setTimeout(r, 8));
         }
+        const fullMs=performance.now()-start,coldStats={...ChunkManager.stats};
+        let crossing;
+        if(walk){
+          Game.ready=true;
+          const idle=performance.now();
+          while(performance.now()-idle<2000){
+            if(!rendered)ChunkManager.update(player.x,player.z,4);
+            await new Promise(r=>setTimeout(r,8));
+          }
+          const cx=ChunkManager.pcx,cz=ChunkManager.pcz,edge=[];
+          for(let z=cz-radius;z<=cz+radius;z++)edge.push(world.getChunk(cx+radius+1,z));
+          const prefetched=edge.filter(c=>c?.meshed&&c.mesh&&!c.mesh.visible).length;
+          player.x=(cx+1)*16+.5;player.z=cz*16+.5;
+          const t=performance.now();ChunkManager.update(player.x,player.z,0);
+          const immediate=edge.filter(c=>c?.meshed&&c.mesh?.visible).length;
+          const complete=()=>edge.every(c=>c?.meshed&&c.mesh?.visible);
+          while(!complete()&&performance.now()-t<15000){
+            if(!rendered)ChunkManager.update(player.x,player.z,4);
+            await new Promise(r=>setTimeout(r,8));
+          }
+          crossing={idleMs:2000,prefetched,immediate,total:edge.length,visibleMs:performance.now()-t,complete:complete()};
+        }
         return {
-          fullMs: performance.now() - start,
+          fullMs,
           firstMs,
           nearReadyMs,
           progress: ChunkManager.progress(),
-          stats: ChunkManager.stats,
+          stats: coldStats,
+          ...(crossing?{crossing}:{}),
           mainStageMs: stages,
           slowMainStages: slow,
           stale: WorkerIntegration.staleResults,
           workers: EngineWorkers.snapshot(),
         };
       },
-      { radius, rendered },
+      { radius, rendered, walk },
     );
     console.log(
       JSON.stringify(
@@ -109,6 +133,7 @@ const htmlPath = path.resolve(
           radius,
           rendered,
           fallback,
+          walk,
           note: "Software Chromium, not physical-device FPS. CPU-only mode includes snapshots, scheduling and publication but no world GPU render.",
           ...result,
         },

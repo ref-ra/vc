@@ -1169,7 +1169,7 @@ Blocks.define('bookshelf', { tex: { top: 'oak_planks', bottom: 'oak_planks', sid
 Blocks.define('farmland', { model: 'box', box: [0, 0, 0, 16, 15, 16], tex: { top: 'farmland', side: 'dirt', bottom: 'dirt' }, hardness: 0.6, tool: 'shovel', drops: 'dirt', transparent: true, opaque: false, cullSame: false,
   variants: (m) => m >= 1 ? { top: 'farmland_moist', side: 'dirt', bottom: 'dirt' } : null });
 Blocks.define('dirt_path', { model: 'box', box: [0, 0, 0, 16, 15, 16], tex: { top: 'dirt_path_top', side: 'dirt_path_side', bottom: 'dirt' }, hardness: 0.65, tool: 'shovel', drops: 'dirt', transparent: true, opaque: false, cullSame: false });
-Blocks.define('snow', { model: 'layer', box: [0, 0, 0, 16, 2, 16], solid: false, transparent: true, replaceable: true, hardness: 0.1, tool: 'shovel', drops: 'snowball', icon: 'cube', displayName: 'Snow Layer' });
+Blocks.define('snow', { gravity: true, model: 'layer', box: [0, 0, 0, 16, 2, 16], solid: false, transparent: true, replaceable: true, hardness: 0.1, tool: 'shovel', drops: 'snowball', icon: 'cube', displayName: 'Snow Layer' });
 Blocks.define('snow_block', { tex: 'snow', hardness: 0.2, tool: 'shovel', drops: dropCount('snowball', 4, 4) });
 Blocks.define('ice', { hardness: 0.5, tool: 'pickaxe', transparent: true, opacity: 1, drops: dropNothing });
 Blocks.define('cactus', { model: 'box', box: [1, 0, 1, 15, 16, 15], tex: { top: 'cactus_top', bottom: 'cactus_bottom', side: 'cactus_side' }, hardness: 0.4, transparent: true, opaque: false, cullSame: false, damage: 1, needsSupport: 'below' });
@@ -2626,14 +2626,18 @@ varying vec2 vUv; varying vec4 vData; varying vec4 vTintEmission; varying vec3 v
 #define vTint vTintEmission.rgb
 #include <fog_pars_fragment>
 float viewDepth(float d) { return (uCameraClip.x*uCameraClip.y)/(uCameraClip.y-d*(uCameraClip.y-uCameraClip.x)); }
-float terrainShadow() {
+float terrainShadow(vec3 normal) {
   if (uShadowStrength < 0.001) return 1.0;
   vec3 q = vShadow.xyz / vShadow.w;
   if (q.x <= 0.01 || q.x >= 0.99 || q.y <= 0.01 || q.y >= 0.99 || q.z <= 0.0 || q.z >= 1.0) return 1.0;
+  float texelWorld=80.0*uShadowTexel;
+  float incidence=clamp(dot(normal,normalize(uSunDir)),0.0,1.0);
+  float slope=sqrt(max(0.0,1.0-incidence*incidence))/max(incidence,0.08);
+  float bias=clamp((0.018+texelWorld*(0.5+slope))/219.5,0.00015,0.012);
   float shade = 0.0;
   for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) {
     vec2 offset = (vec2(float(x), float(y)) - 0.5) * uShadowTexel;
-    shade += step(q.z - 0.0018, unpackRGBAToDepth(texture2D(uShadowMap, q.xy + offset))) * 0.25;
+    shade += step(q.z - bias, unpackRGBAToDepth(texture2D(uShadowMap, q.xy + offset))) * 0.25;
   }
   float fade = smoothstep(0.0, 0.08, min(min(q.x, 1.0-q.x), min(q.y, 1.0-q.y)));
   return mix(1.0, shade, uShadowStrength * fade);
@@ -2654,7 +2658,7 @@ void main() {
   vec3 base=tex.rgb*vTint, col=base*br;
   col=mix(col,col*uNightTint,(1.0-uSkyBright)*(1.0-smoothstep(sky,sky+0.05,vData.z)));
   float alpha=tex.a;
-  if(uShadowStrength>0.001) col*=mix(1.0,0.57+0.43*terrainShadow(),smoothstep(0.05,0.6,sky)*(1.0-smoothstep(sky,sky+0.1,vData.z)));
+  if(uShadowStrength>0.001) col*=mix(1.0,0.57+0.43*terrainShadow(n),smoothstep(0.05,0.6,sky)*(1.0-smoothstep(sky,sky+0.1,vData.z)));
   if(uEffects>0.5) {
     col*=mix(vec3(0.82,0.89,1.06),vec3(1.05,1.015,0.94),uSkyBright);
   }
@@ -2820,7 +2824,7 @@ const Mesher = {
         ...Environment.uniforms(),
         uEffects: { value: 0 }, uWater: { value: 0 }, uTime: { value: 0 }, uShadowStrength: { value: 0 }, uShadowTexel: { value: 1 },
         uShadowMatrix: { value: new THREE.Matrix4() }, uShadowMap: { value: null }, uHorizon: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
-        uAtlas: { value: null }, uTiles: { value: 1 }, uSkyBright: { value: 1 }, uAmbientFloor:{value:.035}, uAlphaTest: { value: alphaTest }, uNightTint: { value: new THREE.Vector3(0.62, 0.7, 1.0) }
+        uAtlas: { value: null }, uTiles: { value: 1 }, uSkyBright: { value: 1 }, uAmbientFloor:{value:.002}, uAlphaTest: { value: alphaTest }, uNightTint: { value: new THREE.Vector3(0.62, 0.7, 1.0) }
       }]),
       vertexShader: CHUNK_VERT, fragmentShader: this.advanced?CHUNK_FRAG:CHUNK_FALLBACK_FRAG, fog: true, transparent, depthWrite: true, side: THREE.FrontSide
     });
@@ -2833,7 +2837,7 @@ const Mesher = {
   updateAtlas() {
     for (const m of [this.material, this.waterMaterial, this.glassMaterial]) { m.uniforms.uAtlas.value = Atlas.texture; m.uniforms.uTiles.value = Atlas.tilesPerRow; }
   },
-  setSkyBrightness(v) { for(const m of [this.material,this.waterMaterial,this.glassMaterial])m.uniforms.uAmbientFloor.value=Nether.active()?.24:.035;this.material.uniforms.uSkyBright.value = v; this.waterMaterial.uniforms.uSkyBright.value = v; this.glassMaterial.uniforms.uSkyBright.value = v; },
+  setSkyBrightness(v) { for(const m of [this.material,this.waterMaterial,this.glassMaterial])m.uniforms.uAmbientFloor.value=Nether.active()?.08:.002;this.material.uniforms.uSkyBright.value = v; this.waterMaterial.uniforms.uSkyBright.value = v; this.glassMaterial.uniforms.uSkyBright.value = v; },
 
   // Copy the chunk plus a 1-block border of its neighbours into padded arrays.
   fillPadded(c) {
@@ -2963,9 +2967,16 @@ const Mesher = {
             const m = j * ni + i;
             if (!mT[m]) { i++; continue; }
             const t = mT[m], k1 = mK1[m], k2 = mK2[m], k3 = mK3[m];
-            let w = 1; while (i + w < ni && mT[m + w] === t && mK1[m + w] === k1 && mK2[m + w] === k2 && mK3[m + w] === k3) w++;
+            // Merge only along axes with no repeated lighting gradient. Equal
+            // four-corner patterns alone stretch each tile's AO into stripes.
+            const c0=(k1&15)|((k2&15)<<4)|(((k1>>>16)&3)<<8),
+              c1=((k1>>>4)&15)|(((k2>>>4)&15)<<4)|(((k1>>>18)&3)<<8),
+              c2=((k1>>>8)&15)|(((k2>>>8)&15)<<4)|(((k1>>>20)&3)<<8),
+              c3=((k1>>>12)&15)|(((k2>>>12)&15)<<4)|(((k1>>>22)&3)<<8);
+            const flatI=c0===c1&&c2===c3,flatJ=c0===c2&&c1===c3;
+            let w = 1; while (flatI && i + w < ni && mT[m + w] === t && mK1[m + w] === k1 && mK2[m + w] === k2 && mK3[m + w] === k3) w++;
             let h = 1;
-            outer: while (j + h < nj) {
+            outer: while (flatJ && j + h < nj) {
               for (let k = 0; k < w; k++) { const mm = (j + h) * ni + i + k; if (mT[mm] !== t || mK1[mm] !== k1 || mK2[mm] !== k2 || mK3[mm] !== k3) break outer; }
               h++;
             }
@@ -3127,6 +3138,8 @@ const Mesher = {
     if (g) { c.mesh = new THREE.Mesh(g, this.material); c.mesh.layers.enable(1); c.mesh.position.set(c.cx * 16, 0, c.cz * 16); c.mesh.matrixAutoUpdate = false; c.mesh.updateMatrix(); ChunkManager.scene.add(c.mesh); }
     if (wg) { c.waterMesh = new THREE.Mesh(wg, this.waterMaterial); c.waterMesh.position.set(c.cx * 16, 0, c.cz * 16); c.waterMesh.matrixAutoUpdate = false; c.waterMesh.updateMatrix(); c.waterMesh.layers.set(2); ChunkManager.scene.add(c.waterMesh); }
     if (gg) { c.glassMesh = new THREE.Mesh(gg, this.glassMaterial); c.glassMesh.position.set(c.cx * 16, 0, c.cz * 16); c.glassMesh.layers.set(2); c.glassMesh.matrixAutoUpdate = false; c.glassMesh.updateMatrix(); ChunkManager.scene.add(c.glassMesh); }
+    const inView=Math.max(Math.abs(c.cx-ChunkManager.pcx),Math.abs(c.cz-ChunkManager.pcz))<=ChunkManager.renderDistance;
+    for(const mesh of [c.mesh,c.waterMesh,c.glassMesh])if(mesh)mesh.visible=inView;
     c.visualWaitAt=undefined;
     c.meshRevision = token.revision;
     c.meshed = true; c.dirty = false; Events.emit('chunkMeshed', c);
@@ -3957,7 +3970,7 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
   mesh(c,distance) {
     if(c.meshTask||c.meshReady||performance.now()<(c.meshRetry||0))return;
     const token=this.meshToken(c);
-    const handle=this.enqueue('chunk.mesh',{scope:this.scope(),key:String(c.key),forceFallback:c.meshFailures>=2,priority:distance<=2&&!c.meshed?'critical':distance<=2?'high':'normal',distance,
+    const handle=this.enqueue('chunk.mesh',{scope:this.scope(),key:String(c.key),forceFallback:c.meshFailures>=2,priority:distance<=2&&!c.meshed?'critical':distance<=ChunkManager.renderDistance?'high':'low',distance,
       payloadFactory:()=>{if(!this.current(c,token))throw WorkerProtocol.error('Obsolete mesh snapshot','CANCELLED');return this.meshPayload(c);}});
     if(!handle){c.meshRetry=performance.now()+100;return;}
     c.meshTask=handle;
@@ -4034,7 +4047,7 @@ const ChunkManager = {
   // Create/unload chunk records for the current player position
   scan() {
     const rd = this.renderDistance, pcx = this.pcx, pcz = this.pcz;
-    const keep = rd + 3;
+    const keep = rd + 4;
     for (const c of Array.from(world.chunks.values())) {
       if (Math.abs(c.cx - pcx) > keep || Math.abs(c.cz - pcz) > keep) {
         this.disposeMesh(c);
@@ -4044,7 +4057,7 @@ const ChunkManager = {
       }
     }
     this.genQueue.length = 0; this.genHead = 0;
-    const R = rd + 2;
+    const R = rd + 3;
     for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
       const cx = pcx + dx, cz = pcz + dz, k = chunkKey(cx, cz);
       let c = world.chunks.get(k);
@@ -4056,7 +4069,8 @@ const ChunkManager = {
       }
       if (c.state === CH_EMPTY) this.genQueue.push(c);
     }
-    this.genQueue.sort((a, b) => (dist2(a.cx, 0, a.cz, pcx, 0, pcz) - dist2(b.cx, 0, b.cz, pcx, 0, pcz)));
+    const outside=(c,r)=>Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz))>r?1:0;
+    this.genQueue.sort((a,b)=>outside(a,rd+2)-outside(b,rd+2)||dist2(a.cx,0,a.cz,pcx,0,pcz)-dist2(b.cx,0,b.cz,pcx,0,pcz));
     for (const c of world.chunks.values()) {
       const visible = Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz)) <= rd;
       if (c.mesh) c.mesh.visible = visible;
@@ -4065,10 +4079,10 @@ const ChunkManager = {
     }
     for(const c of world.chunks.values()){
       const distance=Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz));
-      if(distance>rd+2){if(c.generationTask)c.generationTask.cancel();c.generationTask=null;c.baseReady=null;}
+      if(distance>rd+3){if(c.generationTask)c.generationTask.cancel();c.generationTask=null;c.baseReady=null;}
       else if(c.generationTask)c.generationTask.setPriority(distance<=2?'high':'low',distance);
-      if(distance>rd){if(c.meshTask)c.meshTask.cancel();c.meshTask=null;c.meshReady=null;}
-      else if(c.meshTask)c.meshTask.setPriority(distance<=2&&!c.meshed?'critical':distance<=2?'high':'normal',distance);
+      if(distance>rd+1){if(c.meshTask)c.meshTask.cancel();c.meshTask=null;c.meshReady=null;}
+      else if(c.meshTask)c.meshTask.setPriority(distance<=2&&!c.meshed?'critical':distance<=rd?'high':'low',distance);
     }
     this.needsScan = false;
   },
@@ -4109,24 +4123,29 @@ const ChunkManager = {
       const light = [], mesh = [];
       for (const c of world.chunks.values()) {
         const d = Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz));
-        if (c.state >= CH_GENERATED && c.state < CH_LIT && d <= rd + 1) light.push(c);
-        else if (c.state === CH_LIT && d <= rd && (c.dirty || !c.meshed)) mesh.push(c);
+        if (c.state >= CH_GENERATED && c.state < CH_LIT && d <= rd + 2) light.push(c);
+        else if (c.state === CH_LIT && d <= rd + 1 && (c.dirty || !c.meshed)) mesh.push(c);
       }
       const byDist = (a, b) => dist2(a.cx, 0, a.cz, pcx, 0, pcz) - dist2(b.cx, 0, b.cz, pcx, 0, pcz);
-      light.sort(byDist); mesh.sort(byDist);
+      const outside=(c,r)=>Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz))>r?1:0;
+      light.sort((a,b)=>outside(a,rd+1)-outside(b,rd+1)||byDist(a,b));
+      mesh.sort((a,b)=>outside(a,rd)-outside(b,rd)||byDist(a,b));
+      const visiblePending=mesh.some(c=>!outside(c,rd)&&!c.meshed);
       let meshOutstanding=0;for(const c of world.chunks.values())if(c.meshTask||c.meshReady)meshOutstanding++;
       // A bounded first-visibility watchdog. Worker work can be queued behind
       // stale/far jobs after a fast move or repeatedly invalidated by lighting.
-      // Reuse the native edit mesher for at most ONE overdue nearby chunk/frame;
+      // Reuse the native edit mesher for at most ONE overdue visible chunk/frame;
       // never publish a stale worker snapshot or rebuild already-visible chunks.
       let repaired=false;
       const dispatchStart=performance.now();let dispatched=0;
       for (const c of mesh) {
         if (dispatched&&performance.now()-dispatchStart>=Math.max(1,budgetMs*.25)) break;
         if (!this.neighborsAtLeast(c, CH_LIT)) continue;
-        if(Game.ready&&!c.meshed&&Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz))<=1){
+        const distance=Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz));
+        if(distance>rd&&visiblePending)continue;
+        if(Game.ready&&!c.meshed&&distance<=rd){
           if(c.visualWaitAt===undefined)c.visualWaitAt=performance.now();
-          if(!repaired&&performance.now()-c.visualWaitAt>=300){
+          if(!repaired&&performance.now()-c.visualWaitAt>=(distance<=1?100:350)){
             const wasOutstanding=!!(c.meshTask||c.meshReady);
             if(Mesher.buildChunk(c)){this.stats.meshed++;this.visualRepairs=(this.visualRepairs||0)+1;repaired=true;}
             if(wasOutstanding)meshOutstanding--;
@@ -4138,10 +4157,15 @@ const ChunkManager = {
       }
       // Spend the remainder on lighting AFTER dispatching ready mesh work, so
       // a single expensive flood cannot starve the renderer's queue for frames.
+      let lit=0;
       for (const c of light) {
-        if (performance.now() - t0 >= budgetMs) break;
+        if (lit && performance.now() - t0 >= budgetMs) break;
         if (!this.neighborsAtLeast(c, CH_GENERATED)) continue;
-        Lighting.initChunk(c);
+        Lighting.initChunk(c);lit++;
+        for(let x=0;x<16;x++)for(let z=0;z<16;z++){
+          const y=c.height[x*16+z]-1;
+          if(y>0&&c.blocks[bidx(x,y,z)]===B.snow&&!Blocks.byId[c.blocks[bidx(x,y-1,z)]].solid)Scheduler.add(c.cx*16+x,y,c.cz*16+z,2,TICK_FALL);
+        }
       }
     }
     this.stats.loaded = world.chunks.size;
@@ -4412,11 +4436,11 @@ const Avatar = {
     this.bodyYaw=Motion.angle(this.bodyYaw,bodyTarget,speed>.3?9:5,frame);
     const headYaw=clamp(Motion.delta(this.bodyYaw,p.yaw),-1.15,1.15);
     this.crouch=Motion.damp(this.crouch,p.sneaking&&!p.inWater?.25:0,14,frame);
-    this.swim=Motion.damp(this.swim,p.swimming?1:0,8,frame);
+    this.swim=Motion.damp(this.swim,p.swimming||p.lowPose?1:0,8,frame);
     this.lookPitch=Motion.damp(this.lookPitch,p.pitch,18,frame);
     const crouch=this.crouch,swing=Math.sin(this.phase)*Math.min(this.gaitSpeed/4,1)*.65,step=Motion.step(p,frame);
     const breathe=this.reducedMotion?0:Math.sin(this.poseTime*2.3)*.008;
-    this.root.position.set(p.x,p.y-step-crouch*.4+this.swim*.9,p.z);this.root.rotation.set(this.swim*(-Math.PI/2+p.pitch),this.bodyYaw,0,'YXZ');
+    this.root.position.set(p.x,p.y-step-crouch*.4+this.swim*.3,p.z);this.root.rotation.set(this.swim*(-Math.PI/2+p.pitch),this.bodyYaw,0,'YXZ');
     this.head.rotation.set(this.lookPitch*(1-this.swim),headYaw,0);this.head.position.y=24/16-crouch+breathe;this.head.position.z=-crouch*.35;
     this.body.rotation.x=crouch;this.body.position.y=18/16-crouch*.5+breathe*.5;
     for(let i=0;i<2;i++){
@@ -4988,6 +5012,11 @@ const Graphics = {
       this.center.set(player.x, player.y + 8, player.z);
       this.sunDir.set(-Math.sin(theta), Math.cos(theta), 0.15).normalize();
       this.shadowCamera.position.copy(this.center).addScaledVector(this.sunDir, 100); this.shadowCamera.lookAt(this.center); this.shadowCamera.updateMatrixWorld();
+      const texel=80/this.shadowTarget.width;
+      // Quantize a fixed world origin in light space, then translate both eye/target.
+      const origin=new THREE.Vector3().applyMatrix4(this.shadowCamera.matrixWorldInverse);
+      const shift=new THREE.Vector3((origin.x-Math.round(origin.x/texel)*texel),(origin.y-Math.round(origin.y/texel)*texel),0);
+      shift.applyQuaternion(this.shadowCamera.quaternion);this.shadowCamera.position.add(shift);this.shadowCamera.updateMatrixWorld();
       this.shadowMatrix.copy(this.bias).multiply(this.shadowCamera.projectionMatrix).multiply(this.shadowCamera.matrixWorldInverse);
       const oldFog = scene.fog, oldOverride = scene.overrideMaterial;
       const oldColor = renderer.getClearColor(new THREE.Color()).clone(), oldAlpha = renderer.getClearAlpha();
@@ -5234,7 +5263,7 @@ const Player = {
   SENS: 0.0022, fovTarget: 70,
   reset(spawn) {
     Object.assign(player, { x: spawn[0], y: spawn[1], z: spawn[2], vx: 0, vy: 0, vz: 0, health: 20, hunger: 20, saturation: 5, exhaustion: 0, air: 300, fire: 0, dead: false, flying: false, sprinting: false, sneaking: false, fallStart: spawn[1], yaw: 0, pitch: 0 });
-    player.spawn = spawn.slice();player.visualStep=0;player.swimming=false;player.equipment=new Array(4).fill(null);player.offhand=[null];player.eyeHeight=1.62;player.damageTimer=0;player.hurtTimer=0;player.inWater=player.headInWater=player.inLava=player.onLadder=false;player.onGround=false;player.noStep=false;Avatar.resetMotion?.();
+    player.spawn = spawn.slice();player.visualStep=0;player.swimming=false;player.lowPose=false;player.h=1.8;player.equipment=new Array(4).fill(null);player.offhand=[null];player.eyeHeight=1.62;player.damageTimer=0;player.hurtTimer=0;player.inWater=player.headInWater=player.inLava=player.onLadder=false;player.onGround=false;player.noStep=false;Avatar.resetMotion?.();
   },
   held(hand=this.useHand||'main') { return hand==='off'?player.offhand[0]:player.inventory[player.hotbar]; },
   setHeld(stack,hand=this.useHand||'main'){if(hand==='off')player.offhand[0]=stack;else player.inventory[player.hotbar]=stack;},
@@ -5270,8 +5299,16 @@ const Player = {
       if ((k.ControlLeft || k.ControlRight) && mz > 0 && p.hunger > 6) p.sprinting = true;
       if (mz <= 0 || p.sneaking || p.hunger <= 6) p.sprinting = false;
     } else { p.sneaking = false; p.sprinting = false; }
-    p.swimming=p.inWater&&p.headInWater&&p.sprinting&&mz>0&&!p.flying;
-    p.eyeHeight=Motion.damp(p.eyeHeight,p.sneaking&&!p.flying&&!p.inWater?1.27:1.62,18,dt);
+    const wantsSwim=p.inWater&&Physics.inFluid(p.x,p.y+.4,p.z,B.water)&&p.sprinting&&mz>0&&!p.flying;
+    // Shrink immediately before the sweep. Never stand up into a tunnel roof,
+    // even if sprint is released or the one-block passage becomes dry.
+    const wasLow=p.h<1,canStand=!wasLow||!Physics.intersects({...p,h:1.8});
+    p.lowPose=wantsSwim||(wasLow&&!canStand);
+    p.h=p.lowPose?.6:1.8;
+    p.swimming=p.lowPose&&p.inWater;
+    const eyeTarget=p.lowPose?.4:p.sneaking&&!p.flying&&!p.inWater?1.27:1.62;
+    p.eyeHeight=Math.min(p.h-.1,Motion.damp(p.eyeHeight,eyeTarget,18,dt));
+    p.headInWater=Physics.inFluid(p.x,p.y+p.eyeHeight,p.z,B.water);
     const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
     const f = this.forward(), r = [Math.cos(p.yaw), 0, -Math.sin(p.yaw)];
     const swimForward=p.swimming?Math.cos(p.pitch):1;
@@ -6753,10 +6790,11 @@ function runScheduledTick(x, y, z, type) {
     const id = world.getBlock(x, y, z); const def = Blocks.byId[id];
     if (!def.gravity) return;
     const bdef = world.getDef(x, y - 1, z);
-    if (y > 0 && !bdef.solid) {
+    if (y > 0 && !bdef.solid && !(id===B.snow&&bdef.id===B.snow)) {
       if (bdef.id !== AIR && !bdef.liquid) Interaction.breakBlock(x, y - 1, z, true, null);
+      const meta=world.getMeta(x,y,z);
       world.setBlock(x, y, z, AIR, 0);
-      world.setBlock(x, y - 1, z, id, 0);
+      world.setBlock(x, y - 1, z, id, meta);
       Scheduler.add(x, y - 1, z, 2, TICK_FALL);
     }
   }
@@ -6945,11 +6983,11 @@ const Sky = {
   init(scene) {
     this.group = new THREE.Group(); scene.add(this.group);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, uClouds: { value: 0 }, uTime: { value: 0 },uRain:{value:0},uCloudOffset:{value:new THREE.Vector2()},uCloudCamera:{value:new THREE.Vector3()},uSunDirection:{value:new THREE.Vector3(.4,1,.6)} }, side: THREE.BackSide, depthWrite: false, depthTest: false,
+      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, uClouds: { value: 0 }, uTime: { value: 0 },uRain:{value:0},uCloudOffset:{value:new THREE.Vector2()},uCloudCamera:{value:new THREE.Vector3()},uSunDirection:{value:new THREE.Vector3(.4,1,.6)},uCloudLight:{value:1} }, side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `
       ${ENV_NOISE_GLSL}
-      uniform vec3 top; uniform vec3 hor; uniform float uTime; uniform float uClouds; uniform float uRain;
+      uniform vec3 top; uniform vec3 hor; uniform float uTime; uniform float uClouds; uniform float uRain; uniform float uCloudLight;
       uniform vec2 uCloudOffset; uniform vec3 uCloudCamera;uniform vec3 uSunDirection; varying vec3 vP;
       // Continuous 3D value noise. Distinct altitude bands have distinct seeds,
       // scales and wind speeds: they are not the same mask stacked three times.
@@ -6976,7 +7014,7 @@ const Sky = {
             if(uClouds<1.5){
               vec3 p=uCloudCamera+d*(enter+exitT)*.5;
               float density=cloudDensity(p,layer,base,thick);
-              col=mix(col,mix(hor,vec3(1.0),.65)*(1.0-uRain*.32),density*1.4*smoothstep(.015,.12,abs(d.y)));
+              col=mix(col,mix(hor,vec3(uCloudLight),.65)*(1.0-uRain*.32),density*1.4*smoothstep(.015,.12,abs(d.y)));
             }else{
               float samples=uClouds>2.5?8.0:6.0;
               float stepLength=min((exitT-enter)/samples,thick*1.8);
@@ -6988,8 +7026,8 @@ const Sky = {
                 if(density>.005){
                   float above=cloudDensity(p+normalize(uSunDirection)*12.0,layer,base,thick);
                   float sunlit=exp(-above*3.5),h=clamp((p.y-base)/thick,0.,1.);
-                  vec3 shade=mix(hor*.62,mix(hor,vec3(1.0),.8),clamp(.2+h*.55+sunlit*.35,0.,1.))*(1.0-uRain*.38);
-                  float silver=pow(max(0.,dot(d,normalize(uSunDirection))),12.0)*(1.0-sunlit)*.16;
+                  vec3 shade=mix(hor*.62,mix(hor,vec3(uCloudLight),.8),clamp(.2+h*.55+sunlit*.35,0.,1.))*(1.0-uRain*.38);
+                  float silver=pow(max(0.,dot(d,normalize(uSunDirection))),12.0)*(1.0-sunlit)*.16*uCloudLight;
                   float alpha=1.0-exp(-density*stepLength*.1);
                   lightSum+=transmission*alpha*(shade+silver);transmission*=1.0-alpha;
                 }
@@ -7025,12 +7063,13 @@ const Sky = {
     const alt = Math.cos(theta);
     this.dayFactor = smoothstep(-0.12, 0.25, alt);
     const rain = Math.max(Weather.coverage,Weather.amount);
-    this.skyBright = (0.2 + 0.8 * this.dayFactor) * (1 - 0.35 * rain); // 0.2 = moonlight floor
+    this.skyBright = (0.025 + 0.975 * this.dayFactor) * (1 - 0.35 * rain);
     // Colours
     const c = this.colors, sunset = Math.max(0, 1 - Math.abs(alt) / 0.22) * 0.85;
     let top = mixColor(c.nightTop, c.dayTop, this.dayFactor), hor = mixColor(c.nightHor, c.dayHor, this.dayFactor);
     hor = mixColor(hor, c.sunset, sunset);
-    if (rain) { top = mixColor(top, [0.35, 0.38, 0.45], rain * 0.8); hor = mixColor(hor, [0.5, 0.52, 0.58], rain * 0.8); }
+    if (rain) { const light=.025+.975*this.dayFactor;top = mixColor(top, [0.35*light, 0.38*light, 0.45*light], rain * 0.8); hor = mixColor(hor, [0.5*light, 0.52*light, 0.58*light], rain * 0.8); }
+    this.dome.material.uniforms.uCloudLight.value=(.012+.988*this.dayFactor)*(1-.45*rain);
     this.dome.material.uniforms.top.value.setRGB(top[0], top[1], top[2]);
     this.dome.material.uniforms.hor.value.setRGB(hor[0], hor[1], hor[2]);
     this.pivot.rotation.z = theta;
@@ -7304,7 +7343,7 @@ const Save = {
     }
     const extension=VoxelRuntime.snapshot();
     return { version: 1, worldInfo:{...(Game.worldInfo||{id:Worlds.id(),name:'My world',type:'infinite',created:Date.now(),seed:String(Game.seed)})},nether:Nether.snapshot(),mobs:Mobs.snapshot(), seed: Game.seed, time: Sky.time, day: Sky.day, mode: Game.mode, raining: Weather.raining,
-      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory, equipment:p.equipment.map(s=>s?{...s}:null),offhand:p.offhand.map(s=>s?{...s}:null), pending, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying },
+      player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory, equipment:p.equipment.map(s=>s?{...s}:null),offhand:p.offhand.map(s=>s?{...s}:null), pending, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying, lowPose:!!p.lowPose },
       chunks, ...(extension?{runtime:extension}:{}) };
   },
   // Atomic authoritative snapshot: only copying here; RLE/JSON/ZIP run off-thread.
@@ -7357,6 +7396,7 @@ const Save = {
     need(finite(p.health, 0, 20) && finite(p.hunger, 0, 20), 'Invalid survival stats');
     for (const key of ['yaw', 'pitch', 'saturation']) if (p[key] !== undefined) need(finite(p[key], -1000000, 1000000), 'Invalid player ' + key);
     if (p.spawn) need(Array.isArray(p.spawn) && p.spawn.length === 3 && p.spawn.every(v => finite(v, -524000, 524000)), 'Invalid spawn');
+    if (p.lowPose !== undefined) need(typeof p.lowPose === 'boolean', 'Invalid player stance');
     if (p.hotbar !== undefined) need(Number.isInteger(p.hotbar) && p.hotbar >= 0 && p.hotbar < 9, 'Invalid hotbar');
     if (data.mode !== undefined) need(['creative', 'survival'].includes(data.mode), 'Invalid game mode');
     if (data.time !== undefined) need(finite(data.time, 0, DAY_LENGTH), 'Invalid world time');
@@ -7628,6 +7668,7 @@ const Game = {
       const pl = data.player;
       Player.reset(pl.spawn || [pl.x, pl.y, pl.z]);
       Object.assign(player, { x: pl.x, y: pl.y, z: pl.z, yaw: pl.yaw || 0, pitch: pl.pitch || 0, health: pl.health, hunger: pl.hunger, saturation: pl.saturation || 0, hotbar: pl.hotbar || 0, flying: !!pl.flying && this.mode === 'creative' });
+      if(pl.lowPose){player.lowPose=true;player.h=.6;player.eyeHeight=.4;}
       player.equipment=(pl.equipment||[null,null,null,null]).map(s=>s?{...s}:null);player.offhand=(pl.offhand||[null]).map(s=>s?{...s}:null);
       this.freshSpawn = false;
       player.inventory = (pl.inventory || []).map(s => s ? { name: s.name, count: s.count, dur: s.dur } : null); while (player.inventory.length < 36) player.inventory.push(null);
@@ -7753,7 +7794,7 @@ const Game = {
 /* GAME_FEATURES_BEGIN */
 /* Native game features, not imported mods. Embedded by sync-game-features.cjs. */
 const ActorLighting = {
-  states: new WeakMap(),
+  states: new WeakMap(), sun:{value:null},
   attach(root) {
     let state = this.states.get(root);
     if (state) return state;
@@ -7767,16 +7808,21 @@ const ActorLighting = {
         mat.onBeforeCompile = (shader, renderer) => {
           previousCompile(shader, renderer);
           shader.uniforms.uActorLight = state.light;
+          // Keep point/spot light falloff, but do NOT add unoccluded global
+          // sky on top of the voxel irradiance. This also keeps actors on the
+          // same brightness curve as nearby terrain in dim light.
           let lighting = THREE.ShaderChunk.lights_lambert_vertex;
-          lighting = lighting.replace('getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );\ndirectLight.color *= uActorLight.y;');
-          // Only ambient/sky/directional lighting is occluded. Real point lights
-          // (held torch and registered emitters) keep their own falloff/normals.
-          lighting = lighting.replace('#if NUM_POINT_LIGHTS > 0', 'vIndirectFront *= uActorLight.x;\n#ifdef DOUBLE_SIDED\nvIndirectBack *= uActorLight.x;\n#endif\n#if NUM_POINT_LIGHTS > 0');
-          lighting = lighting.replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], geometry )', '(getHemisphereLightIrradiance( hemisphereLights[ i ], geometry ) * uActorLight.x)').replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], backGeometry )', '(getHemisphereLightIrradiance( hemisphereLights[ i ], backGeometry ) * uActorLight.x)');
-          lighting += '\nvIndirectFront += vec3(PI * uActorLight.z);\n#ifdef DOUBLE_SIDED\nvIndirectBack += vec3(PI * uActorLight.z);\n#endif\n';
-          shader.vertexShader = 'uniform vec3 uActorLight;\n' + shader.vertexShader.replace('#include <lights_lambert_vertex>', lighting);
+          lighting = lighting.replaceAll('getAmbientLightIrradiance( ambientLightColor )','vec3(0.0)')
+            .replaceAll('getLightProbeIrradiance( lightProbe, geometry )','vec3(0.0)')
+            .replaceAll('getLightProbeIrradiance( lightProbe, backGeometry )','vec3(0.0)')
+            .replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], geometry )','vec3(0.0)')
+            .replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], backGeometry )','vec3(0.0)')
+            .replace('getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );','getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight ); directLight.color = vec3(0.0);');
+          lighting += '\nvec3 actorSun=normalize(mat3(viewMatrix)*uActorSun);\nvIndirectFront += vec3(PI * (uActorLight.x+uActorLight.z));\nvLightFront += vec3(PI*uActorLight.y*max(0.0,dot(geometry.normal,actorSun)));\n#ifdef DOUBLE_SIDED\nvIndirectBack += vec3(PI * (uActorLight.x+uActorLight.z));\nvLightBack += vec3(PI*uActorLight.y*max(0.0,dot(backGeometry.normal,actorSun)));\n#endif\n';
+          shader.uniforms.uActorSun = ActorLighting.sun;
+          shader.vertexShader = 'uniform vec3 uActorLight; uniform vec3 uActorSun;\n' + shader.vertexShader.replace('#include <lights_lambert_vertex>', lighting);
         };
-        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v1';
+        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v2';
         mat.needsUpdate = true;
       }
     });
@@ -7785,14 +7831,21 @@ const ActorLighting = {
   sample(root, x, y, z) {
     if (!root) return;
     const state = this.attach(root), bx = floor(x), by = clamp(floor(y), 0, CHUNK_H - 1), bz = floor(z);
-    const sky = world.getSky(bx, by, bz) / 15, block = world.getBlockLight(bx, by, bz) / 15;
-    const day = clamp(Sky.dayFactor, 0, 1);
-    state.light.value.set(sky * (.045 + .955 * day), sky * day, .012 + .86 * (block * block * .55 + block * .45));
+    const chunk=world.chunkAt(bx,bz),lit=chunk&&chunk.state>=CH_LIT;
+    // Unknown/uninitialized lighting is not sunlight. Waiting geometry must
+    // not make a player or mob flash fullbright for a frame.
+    const sky=lit?world.getSky(bx,by,bz)/15:0,block=lit?world.getBlockLight(bx,by,bz)/15:0;
+    const curve=l=>l*l*.55+l*.45;
+    const skyLight=curve(sky*clamp(Sky.skyBright,0,1)),blockLight=curve(block);
+    const directional=.55*clamp(Sky.dayFactor,0,1);
+    state.light.value.set(.002+skyLight*(1-directional),skyLight*directional,Math.max(0,blockLight-skyLight));
+    if(!this.sun.value)this.sun.value=new THREE.Vector3();
+    this.sun.value.copy(Sky.directional.position).normalize();
     return state.light.value;
   },
   update() {
     if (!Game.running) return;
-    this.sample(Avatar.root, player.x, player.y + 1.2, player.z);
+    this.sample(Avatar.root, player.x, player.y + Math.min(1.2,player.h*.65), player.z);
     this.sample(Avatar.hand, player.x, player.y + player.eyeHeight, player.z);
     for (const m of Mobs.list) if (!m.removed) this.sample(m.mesh, m.x, m.y + (m.h || 1) * .65, m.z);
     for (const e of Entities.list) if (!e.dead && e.mesh) {

@@ -1,6 +1,6 @@
 /* Native game features, not imported mods. Embedded by sync-game-features.cjs. */
 const ActorLighting = {
-  states: new WeakMap(),
+  states: new WeakMap(), sun:{value:null},
   attach(root) {
     let state = this.states.get(root);
     if (state) return state;
@@ -14,16 +14,21 @@ const ActorLighting = {
         mat.onBeforeCompile = (shader, renderer) => {
           previousCompile(shader, renderer);
           shader.uniforms.uActorLight = state.light;
+          // Keep point/spot light falloff, but do NOT add unoccluded global
+          // sky on top of the voxel irradiance. This also keeps actors on the
+          // same brightness curve as nearby terrain in dim light.
           let lighting = THREE.ShaderChunk.lights_lambert_vertex;
-          lighting = lighting.replace('getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );\ndirectLight.color *= uActorLight.y;');
-          // Only ambient/sky/directional lighting is occluded. Real point lights
-          // (held torch and registered emitters) keep their own falloff/normals.
-          lighting = lighting.replace('#if NUM_POINT_LIGHTS > 0', 'vIndirectFront *= uActorLight.x;\n#ifdef DOUBLE_SIDED\nvIndirectBack *= uActorLight.x;\n#endif\n#if NUM_POINT_LIGHTS > 0');
-          lighting = lighting.replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], geometry )', '(getHemisphereLightIrradiance( hemisphereLights[ i ], geometry ) * uActorLight.x)').replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], backGeometry )', '(getHemisphereLightIrradiance( hemisphereLights[ i ], backGeometry ) * uActorLight.x)');
-          lighting += '\nvIndirectFront += vec3(PI * uActorLight.z);\n#ifdef DOUBLE_SIDED\nvIndirectBack += vec3(PI * uActorLight.z);\n#endif\n';
-          shader.vertexShader = 'uniform vec3 uActorLight;\n' + shader.vertexShader.replace('#include <lights_lambert_vertex>', lighting);
+          lighting = lighting.replaceAll('getAmbientLightIrradiance( ambientLightColor )','vec3(0.0)')
+            .replaceAll('getLightProbeIrradiance( lightProbe, geometry )','vec3(0.0)')
+            .replaceAll('getLightProbeIrradiance( lightProbe, backGeometry )','vec3(0.0)')
+            .replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], geometry )','vec3(0.0)')
+            .replaceAll('getHemisphereLightIrradiance( hemisphereLights[ i ], backGeometry )','vec3(0.0)')
+            .replace('getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );','getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight ); directLight.color = vec3(0.0);');
+          lighting += '\nvec3 actorSun=normalize(mat3(viewMatrix)*uActorSun);\nvIndirectFront += vec3(PI * (uActorLight.x+uActorLight.z));\nvLightFront += vec3(PI*uActorLight.y*max(0.0,dot(geometry.normal,actorSun)));\n#ifdef DOUBLE_SIDED\nvIndirectBack += vec3(PI * (uActorLight.x+uActorLight.z));\nvLightBack += vec3(PI*uActorLight.y*max(0.0,dot(backGeometry.normal,actorSun)));\n#endif\n';
+          shader.uniforms.uActorSun = ActorLighting.sun;
+          shader.vertexShader = 'uniform vec3 uActorLight; uniform vec3 uActorSun;\n' + shader.vertexShader.replace('#include <lights_lambert_vertex>', lighting);
         };
-        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v1';
+        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v2';
         mat.needsUpdate = true;
       }
     });
@@ -32,14 +37,21 @@ const ActorLighting = {
   sample(root, x, y, z) {
     if (!root) return;
     const state = this.attach(root), bx = floor(x), by = clamp(floor(y), 0, CHUNK_H - 1), bz = floor(z);
-    const sky = world.getSky(bx, by, bz) / 15, block = world.getBlockLight(bx, by, bz) / 15;
-    const day = clamp(Sky.dayFactor, 0, 1);
-    state.light.value.set(sky * (.045 + .955 * day), sky * day, .012 + .86 * (block * block * .55 + block * .45));
+    const chunk=world.chunkAt(bx,bz),lit=chunk&&chunk.state>=CH_LIT;
+    // Unknown/uninitialized lighting is not sunlight. Waiting geometry must
+    // not make a player or mob flash fullbright for a frame.
+    const sky=lit?world.getSky(bx,by,bz)/15:0,block=lit?world.getBlockLight(bx,by,bz)/15:0;
+    const curve=l=>l*l*.55+l*.45;
+    const skyLight=curve(sky*clamp(Sky.skyBright,0,1)),blockLight=curve(block);
+    const directional=.55*clamp(Sky.dayFactor,0,1);
+    state.light.value.set(.002+skyLight*(1-directional),skyLight*directional,Math.max(0,blockLight-skyLight));
+    if(!this.sun.value)this.sun.value=new THREE.Vector3();
+    this.sun.value.copy(Sky.directional.position).normalize();
     return state.light.value;
   },
   update() {
     if (!Game.running) return;
-    this.sample(Avatar.root, player.x, player.y + 1.2, player.z);
+    this.sample(Avatar.root, player.x, player.y + Math.min(1.2,player.h*.65), player.z);
     this.sample(Avatar.hand, player.x, player.y + player.eyeHeight, player.z);
     for (const m of Mobs.list) if (!m.removed) this.sample(m.mesh, m.x, m.y + (m.h || 1) * .65, m.z);
     for (const e of Entities.list) if (!e.dead && e.mesh) {

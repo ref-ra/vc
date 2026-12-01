@@ -21,7 +21,7 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
   await page.evaluate(async()=>{Settings.setDistance(2);Game.mode='creative';Game.start('chat-and-packs',null,{type:'flat',rules:{structures:false,hostiles:false}});const start=performance.now();while(!ChunkManager.isReady(player.x,player.z)&&performance.now()-start<20000){ChunkManager.update(player.x,player.z,6);await new Promise(r=>setTimeout(r,8));}if(!ChunkManager.isReady(player.x,player.z))throw Error('Fixture did not become ready');Game.ready=true;document.getElementById('loading').classList.add('hidden');player.x=player.z=.5;player.y=64;Game.paused=false;TouchControls.enabled=false;Chat.sync();});
   await t.test('Lambert sky is occluded in darkness; daylight, block and real point lights remain visible on real WebGL',async()=>{
     const r=await page.evaluate(()=>{
-      const getSky=world.getSky,getBlock=world.getBlockLight,day=Sky.dayFactor;let sky=0,block=0;world.getSky=()=>sky;world.getBlockLight=()=>block;Sky.dayFactor=1;
+      const getSky=world.getSky,getBlock=world.getBlockLight,day=Sky.dayFactor,brightness=Sky.skyBright;let sky=0,block=0;world.getSky=()=>sky;world.getBlockLight=()=>block;Sky.dayFactor=1;Sky.skyBright=1;
       const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(50,1,.1,10);camera.position.z=3;
       const mesh=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff}));scene.add(mesh);
       scene.add(new THREE.HemisphereLight(0xffffff,0xffffff,1));const dir=new THREE.DirectionalLight(0xffffff,1);dir.position.set(0,0,2);scene.add(dir);
@@ -29,15 +29,32 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
       const target=new THREE.WebGLRenderTarget(32,32),data=new Uint8Array(4),renderer=Game.renderer;
       const sample=()=>{ActorLighting.sample(mesh,0,65,0);renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.readRenderTargetPixels(target,16,16,1,1,data);renderer.setRenderTarget(null);return (data[0]+data[1]+data[2])/3;};
       try{
-        const dark=sample();sky=15;const sun=sample();Sky.dayFactor=0;const night=sample();sky=0;block=15;const torch=sample();block=0;point.intensity=1;const held=sample();
+        const dark=sample();sky=15;const sun=sample();Sky.dayFactor=0;Sky.skyBright=.025;const night=sample();sky=0;block=15;const torch=sample();block=0;point.intensity=1;const held=sample();
         const m=Mobs.spawnMob('cow',2,64,2),a=Entities.spawnArrow(0,65,0,0,0,0,'player',1),t=Entities.spawnTNT(0,65,0);ActorLighting.update();
         const native=[Avatar.firstArm.material,Avatar.firstOffArm.material,m.parts.body.userData.mesh.material,a.mesh.material].every(mat=>!!mat.userData.voxelLighting);
         const tntDark=t.mesh.geometry.getAttribute('light').getX(0)===0&&t.mesh.geometry.getAttribute('light').getY(0)===0;
         block=15;ActorLighting.update();const tntRelit=t.mesh.geometry.getAttribute('light').getY(0)===1;
         Mobs.clear();Entities.clear();return {dark,sun,night,torch,held,native,tntDark,tntRelit};
-      }finally{world.getSky=getSky;world.getBlockLight=getBlock;Sky.dayFactor=day;Resources.disposeTree(mesh);target.dispose();}
+      }finally{world.getSky=getSky;world.getBlockLight=getBlock;Sky.dayFactor=day;Sky.skyBright=brightness;Resources.disposeTree(mesh);target.dispose();}
     });
     assert.ok(r.dark<10,JSON.stringify(r));assert.ok(r.sun>r.dark*10,JSON.stringify(r));assert.ok(r.night<r.sun*.4,JSON.stringify(r));assert.ok(r.torch>r.dark*10,JSON.stringify(r));assert.ok(r.held>r.dark*10,JSON.stringify(r));assert.equal(r.native,true);assert.equal(r.tntDark,true);assert.equal(r.tntRelit,true);t.diagnostic(JSON.stringify(r));
+  });
+  await t.test('actual player body, first-person arms, cow and arrow pixels stay dark without voxel light',async()=>{
+    const r=await page.evaluate(()=>{
+      const renderer=Game.renderer,scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(50,1,.01,100),target=new THREE.WebGLRenderTarget(48,48),pixels=new Uint8Array(48*48*4);
+      scene.add(new THREE.HemisphereLight(0xffffff,0xffffff,2));const sun=new THREE.DirectionalLight(0xffffff,2);scene.add(sun);
+      const original={sky:world.getSky,block:world.getBlockLight,brightness:Sky.skyBright,day:Sky.dayFactor,color:renderer.getClearColor(new THREE.Color()).clone(),alpha:renderer.getClearAlpha()};
+      let light=0;world.getSky=()=>light;world.getBlockLight=()=>0;Sky.skyBright=Sky.dayFactor=1;renderer.setClearColor(0,1);
+      const cow=Mobs.spawnMob('cow',2,64,2),arrow=Entities.spawnArrow(0,65,0,0,0,0,'player',1),results=[];
+      try{
+        for(const [name,root] of [['body',Avatar.root],['arms',Avatar.hand],['cow',cow.mesh],['arrow',arrow.mesh]]){
+          const parent=root.parent,visible=root.visible;scene.add(root);root.visible=true;root.updateMatrixWorld(true);
+          const box=new THREE.Box3().setFromObject(root),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());camera.position.copy(center).add(new THREE.Vector3(0,0,Math.max(size.x,size.y,size.z)*2.5));camera.lookAt(center);camera.updateMatrixWorld();
+          const sample=l=>{light=l;ActorLighting.sample(root,0,65,0);renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.readRenderTargetPixels(target,0,0,48,48,pixels);renderer.setRenderTarget(null);let max=0;for(let i=0;i<pixels.length;i+=4)max=Math.max(max,(pixels[i]+pixels[i+1]+pixels[i+2])/3);return max;};
+          results.push({name,dark:sample(0),lit:sample(15)});parent.add(root);root.visible=visible;
+        }return results;
+      }finally{world.getSky=original.sky;world.getBlockLight=original.block;Sky.skyBright=original.brightness;Sky.dayFactor=original.day;renderer.setClearColor(original.color,original.alpha);target.dispose();Mobs.clear();Entities.clear();}
+    });for(const x of r){assert.ok(x.dark<10,JSON.stringify(x));assert.ok(x.lit>x.dark*5+15,JSON.stringify(x));}t.diagnostic(JSON.stringify(r));
   });
   await t.test('visible desktop chat, escaped messages, command validation, history and gameplay shortcut isolation',async()=>{
     assert.equal(await page.locator('#chat-open').isVisible(),true);await page.locator('#chat-open').click();assert.equal(await page.locator('#chat').isVisible(),true);assert.equal(await page.evaluate(()=>Game.paused&&!Input.active()),true);
@@ -49,7 +66,8 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
     await page.keyboard.press('t');assert.equal(await page.locator('#chat-input').inputValue(),'');assert.equal(await page.evaluate(()=>Chat.opened),true);await page.keyboard.press('Escape');await page.keyboard.press('/');assert.equal(await page.locator('#chat-input').inputValue(),'/');await page.keyboard.press('Escape');
     // Modal focus containment and editable browser-shell exceptions.
     await page.evaluate(()=>Chat.open());await page.locator('#chat-form button').focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'chat-close');await page.keyboard.press('Shift+Tab');assert.equal(await page.evaluate(()=>document.activeElement.type),'submit');await page.keyboard.press('Escape');
-    await page.evaluate(()=>Game.pause());await page.locator('#pause-chat').click();assert.equal(await page.evaluate(()=>Chat.opened),true);await page.locator('#chat-close').click();assert.equal(await page.evaluate(()=>Game.paused&&!Chat.opened),true);await page.evaluate(()=>{document.getElementById('pause').classList.add('hidden');Game.paused=false;});
+    await page.evaluate(()=>Game.pause());await page.locator('#pause>.panel').evaluate(async e=>{await Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{})));});// Let the compositor commit the animated panel hit-test region.
+    await page.waitForTimeout(250);await page.locator('#pause-chat').click();assert.equal(await page.evaluate(()=>Chat.opened),true);await page.locator('#chat-close').click();assert.equal(await page.evaluate(()=>Game.paused&&!Chat.opened),true);await page.evaluate(()=>{document.getElementById('pause').classList.add('hidden');Game.paused=false;});
   });
   await t.test('waypoint/ruler tools work, survive reload where appropriate, and disable without changing world blocks',async()=>{
     const r=await page.evaluate(()=>{
@@ -59,14 +77,15 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
       return {text,outline,stored:!!stored.waypoints[Game.worldInfo.id],unchanged,disposed,hidden};
     });assert.match(r.text,/4 × 3 × 5 · 60 blocks/);for(const k of ['outline','stored','unchanged','disposed','hidden'])assert.equal(r[k],true,k);
   });
-  await t.test('one overdue nearby mesh is repaired per update even when the worker mesh lane is stalled',async()=>{
-    const r=await page.evaluate(()=>{
-      const cx=floor(player.x)>>4,cz=floor(player.z)>>4,targets=[world.getChunk(cx,cz),world.getChunk(cx+1,cz)],original=WorkerIntegration.mesh,gen=ChunkManager.genQueue;ChunkManager.genQueue=[];ChunkManager.genHead=0;
+  await t.test('one overdue visible mesh, including the far view edge, is repaired per update even when the worker mesh lane is stalled',async()=>{
+    const r=await page.evaluate(async()=>{
+      const start=performance.now();while(ChunkManager.progress()<1&&performance.now()-start<15000){ChunkManager.update(player.x,player.z,5);await new Promise(r=>setTimeout(r,8));}
+      const cx=floor(player.x)>>4,cz=floor(player.z)>>4,targets=[world.getChunk(cx,cz),world.getChunk(cx+ChunkManager.renderDistance,cz)],original=WorkerIntegration.mesh,gen=ChunkManager.genQueue;ChunkManager.genQueue=[];ChunkManager.genHead=0;
       try{
-        for(const c of targets){ChunkManager.disposeMesh(c);c.state=CH_LIT;c.dirty=true;c.visualWaitAt=performance.now()-350;}
+        for(const c of targets){ChunkManager.disposeMesh(c);c.state=CH_LIT;c.dirty=true;c.visualWaitAt=performance.now()-400;}
         WorkerIntegration.mesh=()=>{};const before=ChunkManager.visualRepairs||0;ChunkManager.update(player.x,player.z,3);const first=targets.filter(c=>c.meshed).length;ChunkManager.update(player.x,player.z,3);const both=targets.every(c=>c.meshed&&c.mesh?.visible&&c.meshRevision===c.revision);return {first,both,count:(ChunkManager.visualRepairs||0)-before};
       }finally{WorkerIntegration.mesh=original;ChunkManager.genQueue=gen;ChunkManager.genHead=0;}
-    });assert.equal(r.first,1);assert.equal(r.both,true);assert.equal(r.count,2);
+    });assert.equal(r.first,1);assert.equal(r.both,true,JSON.stringify(r));assert.equal(r.count,2);
   });
   await t.test('mobile Chat is a movable control and typing works in portrait, landscape and keyboard-sized viewport',async()=>{
     const mobile=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await route(mobile);const p=await mobile.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await p.waitForFunction(()=>ControlLayout.initialized);
