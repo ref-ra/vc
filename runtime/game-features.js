@@ -27,8 +27,13 @@ const ActorLighting = {
           lighting += '\nvec3 actorSun=normalize(mat3(viewMatrix)*uActorSun);\nvIndirectFront += vec3(PI * (uActorLight.x+uActorLight.z));\nvLightFront += vec3(PI*uActorLight.y*max(0.0,dot(geometry.normal,actorSun)));\n#ifdef DOUBLE_SIDED\nvIndirectBack += vec3(PI * (uActorLight.x+uActorLight.z));\nvLightBack += vec3(PI*uActorLight.y*max(0.0,dot(backGeometry.normal,actorSun)));\n#endif\n';
           shader.uniforms.uActorSun = ActorLighting.sun;
           shader.vertexShader = 'uniform vec3 uActorLight; uniform vec3 uActorSun;\n' + shader.vertexShader.replace('#include <lights_lambert_vertex>', lighting);
+          if(Mesher.advanced&&WorldAtmosphere.fogUniforms){
+            Object.assign(shader.uniforms,WorldAtmosphere.fogUniforms);
+            shader.vertexShader='varying vec3 vRegionalWorld;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRegionalWorld=(modelMatrix*vec4(position,1.)).xyz;');
+            shader.fragmentShader='varying vec3 vRegionalWorld;uniform vec4 uRegionCenter[4];uniform vec4 uRegionColor[4];uniform float uRegionEnabled;uniform float uOceanAbsorb;\n'+WorldAtmosphere.fogSource+shader.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\ngl_FragColor.rgb=regionalFog(gl_FragColor.rgb,vRegionalWorld);');
+          }
         };
-        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v2';
+        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v3';
         mat.needsUpdate = true;
       }
     });
@@ -216,7 +221,7 @@ const Chat = {
   },
   command(text) {
     const [raw,...args]=text.slice(1).toLowerCase().split(/\s+/),cmd=({day:'day',night:'night',rain:'rain',clear:'clear'})[raw]||raw;
-    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|clear · /seed · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|natural|amber|slate|retro. Chat is local only; no server or AI bot.';
+    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|natural|amber|slate|retro. Chat is local only; no server or AI bot.';
     if(cmd==='seed'){if(args.length)throw Error('Use /seed.');return 'Seed: '+Game.seed;}
     if(cmd==='time'||cmd==='day'||cmd==='night'){
       let value=cmd==='time'?(args[0]==='set'?args[1]:args[0]):cmd;
@@ -226,9 +231,9 @@ const Chat = {
       if(!Number.isInteger(n)||n<0||n>=DAY_LENGTH)throw Error('Time must be day, night, noon, sunrise or an integer from 0 to 23999.');Sky.time=n;return 'Time set to '+value+'.';
     }
     if(cmd==='weather'||cmd==='rain'||cmd==='clear'){
-      const value=cmd==='weather'?args[0]:cmd;if((cmd==='weather'?args.length!==1:args.length!==0)||!['rain','clear'].includes(value))throw Error('Use /weather rain or /weather clear.');
+      const value=cmd==='weather'?args[0]:cmd;if((cmd==='weather'?args.length!==1:args.length!==0)||!['rain','thunder','clear'].includes(value))throw Error('Use /weather rain, /weather thunder or /weather clear.');
       if(VoxelRuntime.dimensions.active!=='engine:overworld')throw Error('This dimension has no native weather.');
-      Weather.raining=value==='rain';Weather.timer=6000;return Weather.raining?'Storm front approaching. Clouds gather before rain begins.':'Weather clearing. Rain fades before the clouds disperse.';
+      WorldAtmosphere.setWeather(value);Weather.timer=6000;return WorldAtmosphere.thunder?'Thunderstorm front approaching. Lightning and delayed thunder follow the cloud front.':Weather.raining?'Storm front approaching. Clouds gather before rain begins.':'Weather clearing. Rain fades before the clouds disperse.';
     }
     if(cmd==='gamemode'){if(args.length!==1||!['creative','survival'].includes(args[0]))throw Error('Use /gamemode creative or /gamemode survival.');Game.mode=args[0];if(Game.mode==='survival')player.flying=false;HUD.refreshHotbar();return 'Game mode: '+Game.mode;}
     if(cmd==='shader'){if(args.length!==1)throw Error('Use /shader default|natural|amber|slate|retro.');BuiltinPacks.selectShader(args[0]);return 'Shader style: '+BuiltinPacks.shaders[args[0]].name;}
