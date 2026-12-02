@@ -1,0 +1,2 @@
+:host { position:absolute; left:50%; top:48px; transform:translateX(-50%); z-index:4; pointer-events:none; }
+.realm-note { padding:6px 10px; border:1px solid #bca5ff66; border-radius:9px; background:#15242bc9; color:#dcdbff; font:11px/1.5 system-ui,sans-serif; white-space:pre-line; width:340px; max-width:calc(100vw - 24px); text-align:center; }

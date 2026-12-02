@@ -5,3 +5,9 @@ resourcepack.zip
 .DS_Store
 node_modules/
 *.log
+
+# Local browser-test artifacts
+.cache/
+
+# Generated release bundles and offline dependency/license packaging
+releases/

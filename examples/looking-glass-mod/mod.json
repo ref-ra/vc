@@ -1,0 +1,15 @@
+{
+  "format": "voxelcraft-mod",
+  "formatVersion": 1,
+  "id": "looking_glass",
+  "name": "Looking Glass — Portal Gun & Mirrors",
+  "version": "1.0.0",
+  "engine": "^1.0.0",
+  "author": "Voxelcraft",
+  "description": "Real inventory items: a dual-color portal gun and placeable full-body mirror blocks. Shoot blue/orange live-view doorways and walk through. Place mirrors to see your face, armor and full player model. Desktop and touch controls; saved placements. Read the player guide.",
+  "license": "MIT",
+  "main": "main.js",
+  "permissions": ["classes", "systems", "events", "entities", "physics", "dimensions", "render", "ui", "audio", "patch"],
+  "dependencies": {},
+  "optionalDependencies": {}
+}

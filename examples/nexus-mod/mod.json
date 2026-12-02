@@ -1,0 +1,15 @@
+{
+  "format": "voxelcraft-mod",
+  "formatVersion": 1,
+  "id": "nexus",
+  "name": "Nexus — Live Portals & Guns",
+  "version": "1.0.0",
+  "engine": "^1.0.0",
+  "author": "Voxelcraft examples",
+  "description": "Cyan/orange windows show live terrain and mobs. Walk through the bright side automatically! V equips a pulse rifle, B switches to a scattergun, X reloads. Touch buttons included. Same-world portals, no obsidian or flint. Read the player guide.",
+  "license": "MIT",
+  "main": "main.js",
+  "permissions": ["classes", "systems", "events", "entities", "physics", "render", "ui", "audio", "patch"],
+  "dependencies": {},
+  "optionalDependencies": {}
+}

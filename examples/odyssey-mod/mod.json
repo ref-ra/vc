@@ -1,0 +1,26 @@
+{
+  "format": "voxelcraft-mod",
+  "formatVersion": 1,
+  "id": "odyssey",
+  "name": "Odyssey \u2014 Moon Landing & EVA",
+  "version": "1.0.0",
+  "engine": "^1.0.0",
+  "author": "Voxelcraft examples",
+  "license": "MIT",
+  "description": "Spawn and ride a rocket through countdown, accelerating ascent and Earth reveal, then descend and land on a real saved, explorable Moon. Low gravity, lunar samples, Earth in the black sky and a return lander. Clear glazed cockpit with drag-to-look and prelaunch vibration (Calm motion optional). J spawn \u00b7 K board / disembark \u00b7 L launch \u00b7 C camera \u00b7 O return.",
+  "main": "main.js",
+  "permissions": [
+    "classes",
+    "systems",
+    "events",
+    "entities",
+    "render",
+    "ui",
+    "patch",
+    "dimensions",
+    "workers",
+    "physics"
+  ],
+  "dependencies": {},
+  "optionalDependencies": {}
+}
