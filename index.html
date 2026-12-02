@@ -271,6 +271,8 @@
   #hud,#touch-controls,.cnt,kbd,.eyebrow,.launcher-kicker {font-family:ui-monospace,SFMono-Regular,Consolas,monospace;}
   .overlay {background:#080b08b8;padding:16px;}
   .overlay>.panel {background:#252820;color:#eff0e7;border:2px solid #656b54;border-bottom:4px solid #10130e;border-radius:5px;padding:22px;box-shadow:0 16px 70px #0009;animation:panel-enter .18s ease-out;}
+  /* Pause controls must be hit-testable immediately during heavy streaming. */
+  #pause>.panel {animation:none;}
   .panel h1,.panel h2,.panel h3,.section .title {color:#f2f3e9;}
   .panel p {color:#afb5a3;line-height:1.6;}
   .btn {font-family:inherit;font-weight:650;text-shadow:0 1px #0005;border:1px solid #68705c;border-bottom:3px solid #11160c;background:linear-gradient(#3e4436,#30362b);border-radius:3px;min-height:39px;padding:9px 15px;box-shadow:inset 0 1px #ffffff14;transition:background .12s,transform .12s,border-color .12s;}
@@ -510,7 +512,7 @@
         <button class="btn hidden" id="nether-return">Return to Overworld</button>
         <button class="btn" id="btn-mode">Toggle Creative/Survival</button>
         <button class="btn" id="btn-newworld">Save & return to worlds</button>
-        <label>Render distance <input type="range" id="rd-slider" min="2" max="12" value="6"> <span id="rd-val">6</span></label>
+        <label>Render distance <input type="range" id="rd-slider" min="2" max="30" value="6"> <span id="rd-val">6</span></label>
       </div>
       <div class="row">
         <button class="btn small" id="pause-textures">Manage textures in Mods</button>
@@ -548,7 +550,7 @@
       <details open><summary>Graphics &amp; performance</summary>
         <div class="setting-grid">
           <label>Quality preset <select id="graphics-preset"><option>Potato</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option><option>Custom</option></select></label>
-          <label>View distance <output></output><input data-setting="distance" type="range" min="2" max="12" step="1"></label>
+          <label>View distance <output></output><input data-setting="distance" type="range" min="2" max="30" step="1"></label>
           <label>Pixel ratio cap <output></output><input data-setting="pixelCap" type="range" min="0.5" max="2" step="0.25"></label>
           <label>Frame cap <select data-setting="fpsLimit"><option value="30">30 FPS · Battery saver</option><option value="60">60 FPS</option><option value="0">Display refresh rate</option></select></label>
           <label>Terrain shadows <select data-setting="shadow"><option value="0">Off</option><option value="512">512 · Fast</option><option value="1024">1024 · Detailed</option></select></label>
@@ -559,7 +561,7 @@
           <label><input data-setting="autoScale" type="checkbox"> Adaptive render resolution</label>
           <label><input data-setting="adaptiveDistance" type="checkbox"> Adaptive view distance</label>
         </div>
-        <p class="setting-note">Shadows add a terrain-only sun-depth pass. Water reflects sky colors, not scene objects. High / Ultra are opt-in; mobile starts at Low. Adaptive distance never exceeds your chosen view distance.</p>
+        <p class="setting-note">Shadows add a terrain-only sun-depth pass. Water reflects sky colors, not scene objects. High / Ultra are opt-in; mobile starts at Low. View range supports 2–30 chunks; distant terrain uses surface LOD beyond 6 chunks. Adaptive distance is optional and never exceeds your chosen range.</p>
         <details><summary>Custom grading shader (.glsl)</summary>
           <p class="setting-note">Provide a GLSL function: vec4 shade(vec2 uv, vec4 color). Uniforms: uTime, uScene. Invalid shaders keep the last working effect. Imports last for this page session.</p>
           <input type="file" id="shader-file" accept=".glsl,.frag,text/plain"><button class="btn small" id="shader-reset">Restore built-in shader</button>
@@ -739,7 +741,7 @@ exports.activate = ctx =&gt; {
             <label>Game mode<select id="mode-select"><option value="survival">Survival</option><option value="creative">Creative</option></select></label>
             <label>World type<select id="world-type"><option value="infinite">Infinite</option><option value="flat">Flat</option></select></label>
             <label>Seed <small>Optional · same seed, same terrain</small><input type="text" id="seed-input" maxlength="512" placeholder="Random adventure"></label>
-            <label>View distance <small>Chunks · lower is faster</small><input type="number" id="rd-input" min="2" max="12" value="6"></label>
+            <label>View distance <small>Chunks · lower is faster</small><input type="number" id="rd-input" min="2" max="30" value="6"></label>
           </div><aside class="setup-preview"><div class="preview-picture"><svg class="launcher-landscape" viewBox="0 0 1000 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
  <path fill="#88b8cd" d="M0 0h1000v330H0z"/><path fill="#b5c6a0" d="M0 90h1000v240H0z"/>
  <path fill="#ffdf87" d="M755 26h62v62h-62z"/><path fill="#edf0cc" opacity=".5" d="M114 49h103v14H114zM158 34h87v15h-87zM442 69h115v12H442zM475 55h95v14h-95zM841 112h126v13H841z"/>
@@ -2937,7 +2939,8 @@ void main() {
   }
   gl_FragColor=vec4(col,alpha);
   #ifdef USE_FOG
-    float fogFactor=smoothstep(fogNear,fogFar,fogDepth);
+    float horizonDepth=max(abs(vWorld.x-cameraPosition.x),abs(vWorld.z-cameraPosition.z));
+    float fogFactor=smoothstep(fogNear,fogFar,(uFogEnvironment.w>.5||fogFar<6.)?fogDepth:horizonDepth);
     if(uAtmosphere>0.5 && uFogEnvironment.w<0.5) {
       float distanceToEye=length(cameraPosition-vWorld);
       float heightDensity=exp(-max(0.0,(vWorld.y+cameraPosition.y)*0.5-SEA_FOG_HEIGHT)*0.025);
@@ -2956,8 +2959,8 @@ void main() {
 // Conservative fragment fallback for low uniform-budget WebGL1 devices.
 const CHUNK_FALLBACK_FRAG = `
 uniform sampler2D uAtlas;uniform float uTiles;uniform float uSkyBright;uniform float uAmbientFloor;uniform float uAlphaTest;uniform float uGlass;
-uniform float uEmission;
-varying vec2 vUv;varying vec4 vData;varying vec4 vTintEmission;varying vec3 vEmissionColor;
+uniform float uEmission;uniform vec4 uFogEnvironment;
+varying vec3 vWorld;varying vec2 vUv;varying vec4 vData;varying vec4 vTintEmission;varying vec3 vEmissionColor;
 #include <fog_pars_fragment>
 void main(){float t=floor(vData.x+0.5);vec2 tp=vec2(mod(t,uTiles),floor(t/uTiles));
 vec4 tex=texture2D(uAtlas,(tp+clamp(fract(vUv),0.002,0.998))/uTiles);
@@ -2965,7 +2968,10 @@ if(tex.a<uAlphaTest&&uGlass<0.5)discard;
 float l=max(vData.y*uSkyBright,vData.z);vec3 col=tex.rgb*vTintEmission.rgb*(uAmbientFloor+(1.0-uAmbientFloor)*(l*l*0.55+l*0.45));
 col=mix(col,max(col,tex.rgb*vEmissionColor*(0.5+vTintEmission.w)),clamp(vTintEmission.w*uEmission,0.,1.));
 gl_FragColor=vec4(col,uGlass>0.5?0.22+tex.a*0.35:tex.a);
-#include <fog_fragment>
+#ifdef USE_FOG
+float horizonDepth=max(abs(vWorld.x-cameraPosition.x),abs(vWorld.z-cameraPosition.z));
+float f=smoothstep(fogNear,fogFar,(uFogEnvironment.w>.5||fogFar<6.)?fogDepth:horizonDepth);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,f);
+#endif
 }`;
 
 // Collision/render boxes for non-cube blocks, in block units (0..1). null = full cube, [] = none.
@@ -4128,6 +4134,9 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
       validate:p=>p&&typeof p.seed==='string'&&p.seed.length<=512&&Number.isInteger(p.cx)&&Number.isInteger(p.cz)&&Math.abs(p.cx)<32768&&Math.abs(p.cz)<32768,
       validateResult:r=>r&&r.blocks instanceof Uint8Array&&r.blocks.length===CHUNK_VOL&&r.meta instanceof Uint8Array&&r.meta.length===CHUNK_VOL&&r.biomes instanceof Uint8Array&&r.biomes.length===256&&r.height instanceof Uint8Array&&r.height.length===256&&Array.isArray(r.cols)&&r.cols.length===256});
     EngineWorkers.register('engine.nether',{category:'world',handler:netherTerrainJob,validate:EngineWorkers.registry.get('world.generate').validate,validateResult:EngineWorkers.registry.get('world.generate').validateResult});
+    EngineWorkers.register('terrain.lod',{category:'world',handler:terrainLodJob,
+      validate:p=>p&&typeof p.seed==='string'&&p.seed.length<=512&&[4,8,16].includes(p.step)&&[p.tx,p.tz].every(v=>Number.isInteger(v)&&Math.abs(v)<8193)&&['flat','infinite'].includes(p.worldType),
+      validateResult:r=>r&&r.height instanceof Float32Array&&r.biome instanceof Uint8Array&&[25,81,289].includes(r.height.length)&&r.biome.length===r.height.length&&r.height.every(v=>Number.isFinite(v)&&v>=0&&v<128)&&r.biome.every(v=>!!BIOMES[v])});
     EngineWorkers.register('chunk.mesh',{category:'chunk',handler:meshJob,
       validate:p=>p&&['pb','pm','ps','pl'].every(k=>p[k] instanceof Uint8Array&&p[k].length===PX*PY*PZ)&&p.chunk?.height?.length===256&&p.chunk?.biomes?.length===256,
       validateResult:r=>r&&['opaque','water','glass'].every(k=>this.validMesh(r[k]))});
@@ -4162,7 +4171,7 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
     if(c.generationTask||c.baseReady||performance.now()<(c.generationRetry||0))return;
     const epoch=world.epoch,revision=c.revision,seed=String(world.seed),scope=this.scope();
     const dimension=VoxelRuntime.dimensions.terrain(),type=dimension?.terrainTask||'world.generate';
-    const handle=this.enqueue(type,{scope,key:String(c.key),forceFallback:c.generationFailures>=2,priority:distance<=2?'high':'low',distance,
+    const handle=this.enqueue(type,{scope,key:String(c.key),forceFallback:c.generationFailures>=2,priority:distance<=2?'critical':'normal',distance,
       payloadFactory:()=>({payload:{worldType:Game.worldInfo?.type||'infinite',...dimension?.terrainPayload,seed,cx:c.cx,cz:c.cz}})});
     if(!handle){c.generationRetry=performance.now()+100;return;}
     c.generationTask=handle;
@@ -4187,7 +4196,7 @@ function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('htt
   mesh(c,distance) {
     if(c.meshTask||c.meshReady||performance.now()<(c.meshRetry||0))return;
     const token=this.meshToken(c);
-    const handle=this.enqueue('chunk.mesh',{scope:this.scope(),key:String(c.key),forceFallback:c.meshFailures>=2,priority:distance<=2&&!c.meshed?'critical':distance<=ChunkManager.renderDistance?'high':'low',distance,
+    const handle=this.enqueue('chunk.mesh',{scope:this.scope(),key:String(c.key),forceFallback:c.meshFailures>=2,priority:distance<=2&&!c.meshed?'critical':'normal',distance,
       payloadFactory:()=>{if(!this.current(c,token))throw WorkerProtocol.error('Obsolete mesh snapshot','CANCELLED');return this.meshPayload(c);}});
     if(!handle){c.meshRetry=performance.now()+100;return;}
     c.meshTask=handle;
@@ -4222,7 +4231,13 @@ const ChunkManager = {
   renderDistance: 6, scene: null, pcx: 1e9, pcz: 1e9, needsScan: true,
   genQueue: [], genHead: 0, stats: { generated: 0, meshed: 0, loaded: 0 }, firstLoad: true,
   init(scene) { this.scene = scene; },
-  setRenderDistance(n) { this.renderDistance = clamp(n | 0, 2, 16); this.needsScan = true; },
+  detailDistance() { return TerrainLOD.supported()?Math.min(this.renderDistance,6):Math.min(this.renderDistance,8); },
+  setRenderDistance(n) {
+    n=clamp(n|0,2,30);if(this.renderDistance===n)return;
+    this.renderDistance=n;this.needsScan=true;
+    // The camera must contain the corners of the full square view footprint.
+    if(Game.camera){Game.camera.far=Math.max(600,(n+2)*16*Math.SQRT2);Game.camera.updateProjectionMatrix();}
+  },
   disposeMesh(c) {
     WorkerIntegration.cancelChunk(c);
     if (c.mesh) { this.scene.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh = null; }
@@ -4263,7 +4278,7 @@ const ChunkManager = {
   },
   // Create/unload chunk records for the current player position
   scan() {
-    const rd = this.renderDistance, pcx = this.pcx, pcz = this.pcz;
+    const rd = this.detailDistance(), pcx = this.pcx, pcz = this.pcz;
     const keep = rd + 4;
     for (const c of Array.from(world.chunks.values())) {
       if (Math.abs(c.cx - pcx) > keep || Math.abs(c.cz - pcz) > keep) {
@@ -4289,7 +4304,7 @@ const ChunkManager = {
     const outside=(c,r)=>Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz))>r?1:0;
     this.genQueue.sort((a,b)=>outside(a,rd+2)-outside(b,rd+2)||dist2(a.cx,0,a.cz,pcx,0,pcz)-dist2(b.cx,0,b.cz,pcx,0,pcz));
     for (const c of world.chunks.values()) {
-      const visible = Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz)) <= rd;
+      const visible = Math.max(Math.abs(c.cx - pcx), Math.abs(c.cz - pcz)) <= this.renderDistance;
       if (c.mesh) c.mesh.visible = visible;
       if (c.waterMesh) c.waterMesh.visible = visible;
       if (c.glassMesh) c.glassMesh.visible = visible;
@@ -4297,9 +4312,9 @@ const ChunkManager = {
     for(const c of world.chunks.values()){
       const distance=Math.max(Math.abs(c.cx-pcx),Math.abs(c.cz-pcz));
       if(distance>rd+3){if(c.generationTask)c.generationTask.cancel();c.generationTask=null;c.baseReady=null;}
-      else if(c.generationTask)c.generationTask.setPriority(distance<=2?'high':'low',distance);
+      else if(c.generationTask)c.generationTask.setPriority(distance<=2?'critical':'normal',distance);
       if(distance>rd+1){if(c.meshTask)c.meshTask.cancel();c.meshTask=null;c.meshReady=null;}
-      else if(c.meshTask)c.meshTask.setPriority(distance<=2&&!c.meshed?'critical':distance<=rd?'high':'low',distance);
+      else if(c.meshTask)c.meshTask.setPriority(distance<=2&&!c.meshed?'critical':distance<=rd?'normal':'low',distance);
     }
     this.needsScan = false;
   },
@@ -4312,9 +4327,9 @@ const ChunkManager = {
     // budget. Near-first bounded publication closes the loaded-but-invisible gap.
     const ready=[...world.chunks.values()].filter(c=>c.meshReady).sort((a,b)=>dist2(a.cx,0,a.cz,pcx,0,pcz)-dist2(b.cx,0,b.cz,pcx,0,pcz));
     for(const c of ready){if(WorkerIntegration.publish(c))this.stats.meshed++;if(performance.now()-t0>=Math.max(1,budgetMs*.4))break;}
-    const rd = this.renderDistance;
-    // Bounded speculative CPU work. Ordered main-thread decoration keeps
-    // cross-chunk feature semantics identical to the old nearest-first path.
+    const rd = this.detailDistance();
+    // Bounded speculative CPU work. Main-thread decoration retains pending
+    // cross-chunk writes; completed neighbours need not wait for a failed job.
     let outstanding=0;
     for(const c of this.genQueue)if(c.generationTask||c.baseReady)outstanding++;
     const windowSize=Math.max(4,EngineWorkers.limit*4);
@@ -4325,16 +4340,20 @@ const ChunkManager = {
     // Moving players need lighting progress too, even while terrain is ready
     // to commit. Don't let decoration consume every active-play frame budget.
     const generationBudget=Game.ready?budgetMs*.55:budgetMs;
-    while(this.genHead<this.genQueue.length&&performance.now()-t0<generationBudget){
-      const c=this.genQueue[this.genHead];
-      if(c.state!==CH_EMPTY||world.chunks.get(c.key)!==c){this.genHead++;continue;}
-      if(!c.baseReady)break;
+    // A slow/retried nearest worker job must not block every ready neighbour.
+    // Ready terrain commits remain distance ordered; pending jobs retain their
+    // queue positions and are reconsidered on the next frame.
+    for(let i=this.genHead;i<this.genQueue.length&&performance.now()-t0<generationBudget;i++){
+      const c=this.genQueue[i];
+      if(c.state!==CH_EMPTY||world.chunks.get(c.key)!==c)continue;
+      if(!c.baseReady)continue;
       const data=c.baseReady;c.baseReady=null;
       c.blocks=data.blocks;c.meta=data.meta;c.biomes=data.biomes;c.height=data.height;
       if(!VoxelRuntime.dimensions.terrain()||VoxelRuntime.dimensions.terrain().decorate)Terrain.finishGeneration(c,data.cols);
       else {c.state=CH_GENERATED;world.applyPending(c);}
-      this.genHead++;this.stats.generated++;
+      this.stats.generated++;
     }
+    while(this.genHead<this.genQueue.length&&this.genQueue[this.genHead].state!==CH_EMPTY)this.genHead++;
     // 2. lighting + 3. meshing: collect candidates sorted by distance
     {
       const light = [], mesh = [];
@@ -4386,6 +4405,9 @@ const ChunkManager = {
       }
     }
     DeepOcean.update(Math.max(1,budgetMs*.3));
+    // Horizon work is bounded and uses the shared low-priority worker pool;
+    // it never creates block arrays or participates in collision/saves/ticks.
+    if(Game.ready)TerrainLOD.update(Math.max(.5,Math.min(2,budgetMs*.25)));
     this.stats.loaded = world.chunks.size;
   },
   // Player chunk and its 8 neighbours meshed?
@@ -4402,14 +4424,121 @@ const ChunkManager = {
     for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){const c=world.getChunk(cx+x,cz+z);if(c)done+=c.meshed?1:c.meshReady?.85:c.state>=CH_LIT?.6:c.state>=CH_GENERATED?.3:0;}
     return done/9;
   },
-  // Complete visible-area streaming progress (diagnostics, not the spawn gate).
+  // Complete view coverage, including visual-only distant terrain.
   progress() {
-    let total = 0, done = 0;
-    const rd = this.renderDistance;
-    for (const c of world.chunks.values()) { const d = Math.max(Math.abs(c.cx - this.pcx), Math.abs(c.cz - this.pcz)); if (d <= rd) { total++; if (c.meshed) done++; } }
-    return total ? done / total : 0;
+    const rd=TerrainLOD.supported()?this.renderDistance:this.detailDistance();let done=0;
+    for(let x=this.pcx-rd;x<=this.pcx+rd;x++)for(let z=this.pcz-rd;z<=this.pcz+rd;z++){
+      if(world.getChunk(x,z)?.meshed||(rd>6&&TerrainLOD.tiles.get(chunkKey(Math.floor(x/4),Math.floor(z/4)))?.mesh))done++;
+    }
+    return done/((rd*2+1)**2);
   }
 };
+/* TERRAIN_LOD_BEGIN */
+/* Bounded, visual-only surface LOD. Native chunks remain authoritative for play. */
+async function terrainLodJob(p,ctx){
+  const terrain=Object.create(Terrain);terrain.init(p.seed,p.worldType);
+  const n=64/p.step+1,height=new Float32Array(n*n),biome=new Uint8Array(n*n);
+  for(let x=0;x<n;x++){for(let z=0;z<n;z++){
+    const s=terrain.sample(p.tx*64+x*p.step,p.tz*64+z*p.step),i=x*n+z;
+    height[i]=Math.max(s.h+1,SEA_LEVEL+.875);biome[i]=s.biome;
+  }ctx.check();await ctx.cooperate();}
+  return {height,biome};
+}
+const TerrainLOD={
+  tiles:new Map(),queue:[],epoch:-1,signature:'',enabled:false,
+  supported(){return VoxelRuntime.dimensions.active==='engine:overworld'&&!Nether.active();},
+  init(){
+    Events.on('worldReset',()=>this.reset());
+    Events.on('atlasRebuilt',()=>{this.reset();});
+    Events.on('chunkMeshed',c=>{const t=this.tiles.get(chunkKey(Math.floor(c.cx/4),Math.floor(c.cz/4)));if(t)t.mask='';});
+  },
+  reset(){for(const t of this.tiles.values())this.dispose(t);this.tiles.clear();this.queue=[];this.signature='';this.epoch=world.epoch;},
+  dispose(t){if(t.job)t.job.cancel();t.job=null;if(t.mesh){ChunkManager.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null;}},
+  scan(){
+    const cx=ChunkManager.pcx,cz=ChunkManager.pcz,rd=ChunkManager.renderDistance,key=[world.epoch,cx,cz,rd,this.supported()].join(':');
+    if(key===this.signature)return;this.signature=key;this.enabled=this.supported();
+    if(!this.enabled){this.reset();return;}
+    const keep=new Set();this.queue=[];
+    for(let tx=Math.floor((cx-rd)/4);tx<=Math.floor((cx+rd)/4);tx++)for(let tz=Math.floor((cz-rd)/4);tz<=Math.floor((cz+rd)/4);tz++){
+      const k=chunkKey(tx,tz),d=Math.max(Math.abs(tx*4+1.5-cx),Math.abs(tz*4+1.5-cz)),step=d<9?4:d<19?8:16;keep.add(k);
+      let t=this.tiles.get(k);if(!t){t={key:k,tx,tz,step,mask:'',retry:0};this.tiles.set(k,t);}
+      // Keep old geometry until replacement is ready. Jobs are never duplicated.
+      if(t.step!==step){if(t.job)t.job.cancel();t.job=null;t.ready=null;t.step=step;}
+      t.distance=d;this.visibility(t);if(!t.mesh||t.builtStep!==step)this.queue.push(t);
+      if(t.job)t.job.setPriority(d<4?'normal':'low',d);
+    }
+    for(const [k,t]of this.tiles)if(!keep.has(k)){this.dispose(t);this.tiles.delete(k);}
+    this.queue.sort((a,b)=>a.distance-b.distance);
+  },
+  visibility(t){
+    if(!t.mesh)return;
+    const cx=ChunkManager.pcx,cz=ChunkManager.pcz,rd=ChunkManager.renderDistance;let mask='';
+    for(let x=0;x<4;x++)for(let z=0;z<4;z++){
+      const wx=t.tx*4+x,wz=t.tz*4+z,c=world.getChunk(wx,wz);
+      // Never paint a height field over real caves, water, edited blocks or builds.
+      mask+=Math.max(Math.abs(wx-cx),Math.abs(wz-cz))<=rd&&!c?.meshed?'1':'0';
+    }
+    if(mask===t.mask)return;t.mask=mask;
+    const indices=[];for(let i=0;i<16;i++)if(mask[i]==='1'){const [a,b]=t.ranges[i];for(let j=a;j<b;j++)indices.push(t.indices[j]);}
+    const g=t.mesh.geometry;g.index.array.set(indices);g.index.needsUpdate=true;g.setDrawRange(0,indices.length);t.mesh.visible=indices.length>0;
+  },
+  build(t,data){
+    const builder=new MeshBuilder(),ranges=[],step=t.step,n=64/step+1;
+    const point=(x,z)=>({y:data.height[(x/step)*n+z/step],bio:data.biome[(x/step)*n+z/step]});
+    const quad=(points,tile,tint,shade=1)=>{const ids=points.map(([x,y,z],i)=>builder.vertex(x,y,z,(i===1||i===2)?step:0,i<2?step:0,tile,shade,0,...tint));builder.quad(...ids,false);};
+    for(let cx=0;cx<4;cx++)for(let cz=0;cz<4;cz++){
+      const begin=builder.index.n;
+      for(let x=cx*16;x<(cx+1)*16;x+=step)for(let z=cz*16;z<(cz+1)*16;z+=step){
+        const a=point(x,z),b=point(x+step,z),c=point(x+step,z+step),d=point(x,z+step),bio=BIOMES[a.bio];
+        const water=a.y<=SEA_LEVEL+1,ice=water&&a.bio===BIO_SNOWY;
+        let id=water?(ice?B.ice:B.water):a.bio===BIO_BADLANDS?B.sandstone:[BIO_DESERT,BIO_BEACH].includes(a.bio)?B.sand:a.bio===BIO_MOUNTAINS?(a.y>93?B.snow:B.stone):a.bio===BIO_SNOWY?B.snow:B.grass_block;
+        const def=Blocks.byId[id],tile=def.tiles[FACE_PY],tint=Mesher.tintFor(def,FACE_PY,bio);
+        quad([[x,d.y,z+step],[x+step,c.y,z+step],[x+step,b.y,z],[x,a.y,z]],tile,tint);
+        // Skirts bridge mixed-resolution and native/LOD boundaries, without
+        // overlapping the top of an already-published native chunk.
+        if(x===cx*16)quad([[x,a.y-12,z],[x,d.y-12,z+step],[x,d.y,z+step],[x,a.y,z]],tile,tint,.7);
+        if(x+step===(cx+1)*16)quad([[x+step,c.y-12,z+step],[x+step,b.y-12,z],[x+step,b.y,z],[x+step,c.y,z+step]],tile,tint,.7);
+        if(z===cz*16)quad([[x+step,b.y-12,z],[x,a.y-12,z],[x,a.y,z],[x+step,b.y,z]],tile,tint,.8);
+        if(z+step===(cz+1)*16)quad([[x,d.y-12,z+step],[x+step,c.y-12,z+step],[x+step,c.y,z+step],[x,d.y,z+step]],tile,tint,.8);
+      }
+      ranges.push([begin,builder.index.n]);
+    }
+    const geometry=builder.toGeometry();if(!geometry)return;geometry.index.setUsage(THREE.DynamicDrawUsage);
+    const mesh=new THREE.Mesh(geometry,this.material());mesh.position.set(t.tx*64,0,t.tz*64);mesh.matrixAutoUpdate=false;mesh.updateMatrix();
+    if(t.mesh){ChunkManager.scene.remove(t.mesh);t.mesh.geometry.dispose();}
+    t.mesh=mesh;t.indices=builder.index.slice();t.ranges=ranges;t.builtStep=t.step;t.mask='';ChunkManager.scene.add(mesh);this.visibility(t);
+  },
+  material(){
+    // Reuse atlas, lighting, distance/region fog, and low-uniform shader fallback.
+    // Shared material means resource-pack/sky/fog changes are immediate, no fetch
+    // or per-tile texture upload and no extra shader programs.
+    return Mesher.material;
+  },
+  update(budget=1.5){
+    if(this.epoch!==world.epoch){this.reset();this.epoch=world.epoch;}
+    this.scan();if(!this.enabled)return;
+    const start=performance.now();let jobs=0;for(const t of this.tiles.values())if(t.job)jobs++;
+    // At most one completed tile upload/frame; nearest missing detail wins.
+    for(const t of this.queue){
+      if(t.ready){const data=t.ready;t.ready=null;this.build(t,data);break;}
+      if(performance.now()-start>=budget)break;
+    }
+    for(const t of this.queue){
+      if(t.mesh&&t.builtStep===t.step||t.job||t.ready||performance.now()<t.retry)continue;
+      if(jobs>=2||performance.now()-start>=budget)break;
+      const epoch=world.epoch,step=t.step;
+      const job=WorkerIntegration.enqueue('terrain.lod',{scope:WorkerIntegration.scope(),key:'lod:'+t.key,priority:t.distance<4?'normal':'low',distance:t.distance,payload:{seed:String(world.seed),worldType:Terrain.worldType,tx:t.tx,tz:t.tz,step}});
+      if(!job){t.retry=performance.now()+250;continue;}t.job=job;jobs++;
+      job.promise.then(data=>{if(world.epoch===epoch&&this.tiles.get(t.key)===t&&t.step===step&&t.job===job)t.ready=data;}).catch(e=>{if(e.code!=='CANCELLED')t.retry=performance.now()+1000;}).finally(()=>{if(t.job===job)t.job=null;});
+    }
+    // Publishing native chunks dirties only their owning tile's mask.
+    for(const t of this.tiles.values())if(t.mesh&&!t.mask)this.visibility(t);
+  },
+  snapshot(){let triangles=0,visible=0,pending=0;for(const t of this.tiles.values()){if(t.mesh?.visible){visible++;triangles+=t.mesh.geometry.drawRange.count/3;}if(t.job||t.ready)pending++;}return {tiles:this.tiles.size,visible,triangles,pending,detailRadius:ChunkManager.detailDistance()};}
+};
+
+/* TERRAIN_LOD_END */
+
 /* ============================================================================
    11. PHYSICS + INPUT + PLAYER CONTROLLER + SURVIVAL STATS
    ----------------------------------------------------------------------------
@@ -4999,7 +5128,8 @@ const Environment = {
     this.cave=lerp(this.cave,running&&sky<0.3&&world.getHeight(floor(c.x),floor(c.z))>c.y+2?1:0,1-Math.exp(-dt*2));
     const submerged=WorldAtmosphere.isSubmerged(c);
     const biome=world.getBiome(floor(c.x),floor(c.z));
-    const density=(biome===BIO_DESERT?0.0012:biome===BIO_SNOWY?0.0035:0.002)*(1+rain*1.8)+this.cave*0.01;
+    const rangeScale=6/Math.max(2,ChunkManager.renderDistance);
+    const density=((biome===BIO_DESERT?.0012:biome===BIO_SNOWY?.0035:.002)*(1+rain*1.8))*rangeScale+this.cave*.01;
     if (s.fogQuality>0 && !submerged) { Sky.fogColor.lerp(this.caveColor||(this.caveColor=new THREE.Color('#17202a')),this.cave*0.65);Game.scene.fog.color.copy(Sky.fogColor); }
     for (const m of this.materials()) {
       const u=m.uniforms;
@@ -5081,7 +5211,7 @@ const Settings = {
     High: { ...Environment.profiles.High, distance: 7, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 512, post: true },
     Ultra: { ...Environment.profiles.Ultra, distance: 9, pixelCap: 1.75, effects: true, water: true, clouds: true, shadow: 1024, post: true }
   },
-  ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 12], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
+  ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 30], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
   value: { ...Environment.profiles.Medium, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
   init() {
     if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low' });
@@ -5137,7 +5267,7 @@ const Settings = {
     else this.value.preset = 'Custom';
     this.apply(); this.persist();
   },
-  setDistance(n) { n = clamp(n | 0, 2, 12); if (n !== this.value.distance) this.value.preset = 'Custom'; this.value.distance = n; this.apply(); this.persist(); },
+  setDistance(n) { n = clamp(n | 0, 2, 30); if (n !== this.value.distance) this.value.preset = 'Custom'; this.value.distance = n; this.apply(); this.persist(); },
   open() { if (Game.running) Game.pause(); $('settings').classList.remove('hidden'); this.sync(); Viewport.fitPanels(); },
   sync() {
     $('graphics-preset').value = this.value.preset;
@@ -7337,7 +7467,7 @@ const Sky = {
     const far = ChunkManager.renderDistance * 16;
     if (world.getBlock(floor(camera.position.x),floor(camera.position.y),floor(camera.position.z))===B.water) { this.fogColor.setRGB(0.1 * this.skyBright + 0.02, 0.25 * this.skyBright + 0.03, 0.6 * this.skyBright + 0.05); scene.fog.near = 2; scene.fog.far = 14; }
     else if (world.getBlock(floor(player.x), floor(player.y + player.eyeHeight), floor(player.z)) === B.lava) { this.fogColor.setRGB(0.8, 0.3, 0.05); scene.fog.near = 0.5; scene.fog.far = 3; }
-    else { this.fogColor.setRGB(hor[0], hor[1], hor[2]); scene.fog.near = far * 0.55; scene.fog.far = far * 0.98; }
+    else { this.fogColor.setRGB(hor[0], hor[1], hor[2]); scene.fog.near = far * 0.75; scene.fog.far = far; }
     scene.fog.color.copy(this.fogColor);
     Game.renderer.setClearColor(this.fogColor);
     Mesher.setSkyBrightness(this.skyBright);WorldAtmosphere.sky();
@@ -7476,7 +7606,7 @@ const HUD = {
     if (this.debug) {
       const workers=EngineWorkers.snapshot();
       const sky = world.getSky(bx, by, bz), blk = world.getBlockLight(bx, by, bz);
-      $('debug').textContent = `FPS ${this.fps}\nXYZ ${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(1)}\nChunk ${bx >> 4}, ${bz >> 4}  Light sky ${sky} block ${blk}\nBiome ${bio.name}  Seed ${Game.seed}\nChunks ${ChunkManager.stats.loaded} loaded · gen ${ChunkManager.stats.generated} · meshed ${ChunkManager.stats.meshed}\nDraws ${Game.renderer.info.render.calls} · triangles ${Game.renderer.info.render.triangles} · GPU geometries ${Game.renderer.info.memory.geometries}\nRender ${Math.round(RenderQuality.scale*100)}% · view ${ChunkManager.renderDistance}/${Settings.value.distance}\nWorkers ${workers.active}/${workers.limit} · ${workers.mode} · queued ${workers.queued} · pending ${workers.pending}\nJobs ✓${workers.metrics.completed} !${workers.metrics.failed} ×${workers.metrics.cancelled} · stale ${WorkerIntegration.staleResults} · init failures ${workers.metrics.initializationFailures}\nCore WASM normals ${CoreCompute.snapshot().totals.wasmNormals} · save RLE ${CoreCompute.snapshot().totals.wasmRle} (auto)\nLast job ${workers.recent.length?workers.recent[workers.recent.length-1].ms.toFixed(1):'0'} ms · queues ${workers.queues.join('/')}\nEntities ${Entities.list.length} · Mobs ${Mobs.list.length} · Particles ${Particles.n}\n${Interaction.target ? 'Target: ' + Blocks.byId[world.getBlock(Interaction.target.x, Interaction.target.y, Interaction.target.z)].displayName + ' meta ' + world.getMeta(Interaction.target.x, Interaction.target.y, Interaction.target.z) : ''}`;
+      $('debug').textContent = `FPS ${this.fps}\nXYZ ${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(1)}\nChunk ${bx >> 4}, ${bz >> 4}  Light sky ${sky} block ${blk}\nBiome ${bio.name}  Seed ${Game.seed}\nChunks ${ChunkManager.stats.loaded} native · LOD ${TerrainLOD.snapshot().visible} tiles · gen ${ChunkManager.stats.generated} · meshed ${ChunkManager.stats.meshed}\nDraws ${Game.renderer.info.render.calls} · triangles ${Game.renderer.info.render.triangles} · GPU geometries ${Game.renderer.info.memory.geometries}\nRender ${Math.round(RenderQuality.scale*100)}% · view ${ChunkManager.renderDistance}/${Settings.value.distance} · detail ${ChunkManager.detailDistance()}\nWorkers ${workers.active}/${workers.limit} · ${workers.mode} · queued ${workers.queued} · pending ${workers.pending}\nJobs ✓${workers.metrics.completed} !${workers.metrics.failed} ×${workers.metrics.cancelled} · stale ${WorkerIntegration.staleResults} · init failures ${workers.metrics.initializationFailures}\nCore WASM normals ${CoreCompute.snapshot().totals.wasmNormals} · save RLE ${CoreCompute.snapshot().totals.wasmRle} (auto)\nLast job ${workers.recent.length?workers.recent[workers.recent.length-1].ms.toFixed(1):'0'} ms · queues ${workers.queues.join('/')}\nEntities ${Entities.list.length} · Mobs ${Mobs.list.length} · Particles ${Particles.n}\n${Interaction.target ? 'Target: ' + Blocks.byId[world.getBlock(Interaction.target.x, Interaction.target.y, Interaction.target.z)].displayName + ' meta ' + world.getMeta(Interaction.target.x, Interaction.target.y, Interaction.target.z) : ''}`;
     } else $('debug').textContent = `FPS ${this.fps}`;
   }
 };
@@ -7899,7 +8029,7 @@ const Game = {
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
     Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); AudioSystem.init();
     WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
-    ModUI.init(); Chat.init(); BuiltinPacks.init();
+    TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init();
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
     window.addEventListener('pageshow',e=>{if(e.persisted&&EngineWorkers.closed)WorkerIntegration.init();});
     HUD.debug = false;

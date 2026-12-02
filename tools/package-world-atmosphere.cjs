@@ -6,12 +6,19 @@ const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('no
   zip.file('voxelcraft-offline.html',read('releases/voxelcraft-offline.html'));
   zip.file('LICENSE',read('LICENSE'));zip.file('THIRD-PARTY-LICENSES.txt',read('releases/voxelcraft-offline-LICENSES.txt'));
   zip.file('WORLD-UPDATE.md',read('docs/WORLD-ATMOSPHERE-UPDATE.md'));
+  zip.file('VIEW-DISTANCE-AND-LOD.md',read('docs/VIEW-DISTANCE-AND-LOD.md'));
   zip.file('START-HERE.txt',`VOXELCRAFT — WILDER WORLDS
 
 Extract this ZIP, then open voxelcraft-offline.html in a modern WebGL browser.
 The native game, Three.js and JSZip are included. No mod is required.
 
-Latest: spam-resistant melee recovery; local mist filling shafts/empty space;
+Latest: 2-30 chunk overworld view distance, range-following fog, near-first
+exploration streaming and bounded 4/8/16-block surface LOD. Nearby blocks remain
+native; distant trees/builds/caves appear when native detail loads. The complete
+horizon fills progressively after spawn, not all at once. Read
+VIEW-DISTANCE-AND-LOD.md for measurements, exact scope and limitations.
+
+Also: spam-resistant melee recovery; local mist filling shafts/empty space;
 broader tapered mountain ranges; biome/support/clearance-checked discoveries;
 supported seabed rocks and generated/runtime water-lava cooling.
 Mountain peaks remain within the native 128-block upper terrain model.
