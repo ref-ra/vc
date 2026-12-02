@@ -67,7 +67,11 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
     // Modal focus containment and editable browser-shell exceptions.
     await page.evaluate(()=>Chat.open());await page.locator('#chat-form button').focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'chat-close');await page.keyboard.press('Shift+Tab');assert.equal(await page.evaluate(()=>document.activeElement.type),'submit');await page.keyboard.press('Escape');
     await page.evaluate(()=>Game.pause());await page.locator('#pause>.panel').evaluate(async e=>{await Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{})));});// Let the compositor commit the animated panel hit-test region.
-    await page.waitForTimeout(250);await page.locator('#pause-chat').click();assert.equal(await page.evaluate(()=>Chat.opened),true);await page.locator('#chat-close').click();assert.equal(await page.evaluate(()=>Game.paused&&!Chat.opened),true);await page.evaluate(()=>{document.getElementById('pause').classList.add('hidden');Game.paused=false;});
+    await page.waitForTimeout(250);
+    // Software Chromium can retain a stale compositor hit-test region after
+    // the deliberately stopped GPU loop. Commit a paint, then use a real click
+    // with normal actionability checks (never force or dispatch the click).
+    await page.screenshot();await page.locator('#pause-chat').click();assert.equal(await page.evaluate(()=>Chat.opened),true);await page.locator('#chat-close').click();assert.equal(await page.evaluate(()=>Game.paused&&!Chat.opened),true);await page.evaluate(()=>{document.getElementById('pause').classList.add('hidden');Game.paused=false;});
   });
   await t.test('waypoint/ruler tools work, survive reload where appropriate, and disable without changing world blocks',async()=>{
     const r=await page.evaluate(()=>{

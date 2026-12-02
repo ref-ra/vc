@@ -14,8 +14,11 @@ The native game, Three.js and JSZip are included. No mod is required.
 
 Latest: 2-30 chunk overworld view distance, range-following fog, near-first
 exploration streaming and bounded 4/8/16-block surface LOD. Nearby blocks remain
-native; distant trees/builds/caves appear when native detail loads. The complete
-horizon fills progressively after spawn, not all at once. Read
+native; distant trees/builds/caves appear when native detail loads.
+Settings > Graphics > Distant terrain LOD is a saved on/off choice (default on).
+With it on, coarse safety surfaces cover newly exposed areas immediately while
+accurate detail refines. Off uses full native chunks: lower distance first on
+phones because large ranges cost much more memory without LOD. Read
 VIEW-DISTANCE-AND-LOD.md for measurements, exact scope and limitations.
 
 Also: spam-resistant melee recovery; local mist filling shafts/empty space;

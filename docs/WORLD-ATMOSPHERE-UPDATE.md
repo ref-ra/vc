@@ -4,7 +4,7 @@ A native base-game update. No mod import, new runtime dependency, external art d
 
 ## Exploration streaming and view distance
 
-View range now supports **2–30 chunks** in world setup, pause and Settings. Ordinary distance fog follows the selected edge (20 = about 320 blocks; 30 = about 480), while biome/weather haze scales with range. Independent local mist and underwater/lava fog remain. Near-first worker scheduling and ready-result commits avoid a delayed generation job blocking ready neighbours. The distant overworld uses bounded 4/8/16-block sampled surface LOD; nearby blocks keep native collision, lighting, caves, structures and edits. The horizon streams progressively after native spawn is ready, not as thousands of full simulation chunks at once.
+View range now supports **2–30 chunks** in world setup, pause and Settings. Ordinary distance fog follows the selected edge (20 = about 320 blocks; 30 = about 480), while biome/weather haze scales with range. Independent local mist and underwater/lava fog remain. Near-first worker scheduling and ready-result commits avoid a delayed generation job blocking ready neighbours. The distant overworld uses bounded 4/8/16-block sampled surface LOD; nearby blocks keep native collision, lighting, caves, structures and edits. The saved **Distant terrain LOD** toggle defaults on. With it enabled, a coarse safety surface covers new areas immediately, then worker/native detail refines progressively. With it off, the chosen range loads in full native detail at much higher memory cost; reduce distance first on phones.
 
 Read **[VIEW-DISTANCE-AND-LOD.md](VIEW-DISTANCE-AND-LOD.md)** for exact bounds, measured timings and scope. The 30-chunk horizon is natural surface scenery: distant individual trees/builds/caves are not represented until native detail loads, and custom dimensions/Nether do not receive overworld surface LOD.
 
@@ -77,7 +77,7 @@ Run `node --test --test-concurrency=1 tests/*.test.cjs` with the repository's ex
 
 ### Shipping verification
 
-Full sequential software-Chromium regression on the exploration/LOD release: **234/234 passed**, zero failures, **396.86 seconds**. This includes 15 world-atmosphere checks, 16 ocean/rest checks, 14 landscape/combat checks and 11 view-distance/LOD checks (each count includes its parent suite). Exact source/HTML parity passes for core compute, extension runtime, game features, world atmosphere, sparse deep ocean and all embedded example templates. The optional offline archive is CRC-checked and its game HTML is verified byte-for-byte against the built standalone edition.
+Full sequential software-Chromium regression on the exploration/LOD release: **238/238 passed**, zero failures, **399.24 seconds**. This includes 15 world-atmosphere checks, 16 ocean/rest checks, 14 landscape/combat checks and 15 view-distance/LOD checks (each count includes its parent suite). Exact source/HTML parity passes for core compute, extension runtime, game features, world atmosphere, sparse deep ocean and all embedded example templates. The optional offline archive is CRC-checked and its game HTML is verified byte-for-byte against the built standalone edition.
 
 ### Ocean/rest refinement verification
 
@@ -89,4 +89,4 @@ Screenshots are development checks, not a physical Android/iOS performance certi
 
 `tests/landscape-combat.test.cjs` covers click-spam/held recovery and axe wear; GPU-measured shaft fog at shallow and deep negative Y, height/radius exclusion and empty-space sky integration; vertical wisp geometry; atomic full-footprint support, clearance and biome rejection; dungeon/portal preflight; ocean-cap/rock support; generated/runtime/deep and cross-chunk liquid contacts; seeded terrain mapping and worker parity; and sheltered alpine wind. A 29,241-point seeded terrain sample reached Y=117 with no Y=122 plateau caps; its selected mountain transect spans 192 blocks above Y=85. This measures one seed, not a universal terrain-size guarantee.
 
-Release smoke: the rebuilt offline HTML reached full 30-chunk visual coverage with 225 visible native meshes and 256 LOD tiles on the advanced renderer, no external requests and no browser/shader errors. Mountain views at ranges 2, 20 and 30 and carved-shaft mist scenes were visually reviewed in software Chromium.
+Release smoke: the rebuilt offline HTML reached 30-chunk coverage as soon as the native spawn was ready, with 256 LOD tiles on the advanced renderer, no external requests and no browser/shader errors. The offline saved toggle, full-native off mode and enabled coverage in another new world also passed. Mountain views at ranges 2, 20 and 30 and carved-shaft mist scenes were visually reviewed in software Chromium.

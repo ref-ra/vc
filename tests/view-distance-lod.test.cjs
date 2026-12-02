@@ -3,9 +3,9 @@ const {chromium}=require('playwright-core'),mod=require('@sparticuz/chromium'),b
 test('30-chunk horizon, bounded surface LOD and near-first exploration',{timeout:180000},async t=>{
   const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8'),errors=[];
   const server=createServer((q,r)=>{if(q.url!=='/'){r.writeHead(404);r.end();return;}r.setHeader('Content-Type','text/html');r.end(html);});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
-  const browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:1000,height:650}});
+  const browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});t.after(()=>browser.close());const context=await browser.newContext({viewport:{width:1000,height:650}}),page=await context.newPage();
   page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(e.type()==='error'&&/WebGL|shader|THREE\./i.test(e.text()))errors.push(e.text());});
-  await page.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+  await context.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
   await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>WorldAtmosphere.group&&EngineWorkers);
   await page.evaluate(()=>{Game.loop=()=>{};Game.paused=true;Settings.preset('Low');Game.start('view-lod',null,{type:'flat',rules:{structures:false,hostiles:false}});Game.ready=Game.running=true;Game.paused=false;window.sleep=ms=>new Promise(r=>setTimeout(r,ms));window.nativeSite=(cx=0,cz=0)=>{const c=new Chunk(cx,cz);c.state=CH_LIT;c.sky.fill(15);c.biomes.fill(BIO_PLAINS);for(let x=0;x<16;x++)for(let z=0;z<16;z++)for(let y=60;y<=63;y++)c.blocks[bidx(x,y,z)]=y===63?B.grass_block:B.stone;c.recomputeHeights();world.chunks.set(c.key,c);world.lastChunk=null;return c;};});
   await t.test('all three controls, persisted settings, camera clip and fog support 20 and 30 rather than silently clamping at 12',async()=>{
@@ -44,6 +44,36 @@ test('30-chunk horizon, bounded surface LOD and near-first exploration',{timeout
     const r=await page.evaluate(async()=>{
       world.reset('lod-handoff');Terrain.init('lod-handoff','flat');ChunkManager.pcx=ChunkManager.pcz=0;ChunkManager.renderDistance=30;const tile={key:chunkKey(0,0),tx:0,tz:0,step:4,mask:''};TerrainLOD.tiles.set(tile.key,tile);TerrainLOD.build(tile,await terrainLodJob({seed:'lod-handoff',worldType:'flat',tx:0,tz:0,step:4},{check(){},async cooperate(){}}));const before=tile.mask,indices=tile.mesh.geometry.drawRange.count,c=nativeSite();Mesher.buildChunk(c);TerrainLOD.visibility(tile);const masked=tile.mask[0]==='0'&&tile.mesh.geometry.drawRange.count<indices&&c.mesh.visible;world.setBlock(8,64,8,B.gold_block);TerrainLOD.visibility(tile);const edits=tile.mask[0]==='0'&&world.getBlock(8,64,8)===B.gold_block,stored=world.serializeChunk(c);ChunkManager.disposeMesh(c);world.chunks.delete(c.key);world.lastChunk=null;TerrainLOD.visibility(tile);return {before:before==='1111111111111111',masked,edits,restored:tile.mask==='1111111111111111'&&tile.mesh.geometry.drawRange.count===indices,save:stored.b.includes(B.gold_block),onlyNative:!('lod' in stored)};
     });for(const [k,v]of Object.entries(r))assert.equal(v,true,k+JSON.stringify(r));
+  });
+  await t.test('persisted LOD toggle is independent of presets; off uses native detail and on restores previews immediately',async()=>{
+    const r=await page.evaluate(()=>{
+      Settings.setDistance(8);const el=document.querySelector('[data-setting="lod"]');el.checked=false;el.dispatchEvent(new Event('input'));const off=!Settings.value.lod&&TerrainLOD.tiles.size===0&&ChunkManager.detailDistance()===8&&JSON.parse(localStorage.getItem(Settings.key)).lod===false;
+      Settings.preset('High');const preset=Settings.value.lod===false;Settings.setDistance(8);ChunkManager.update(player.x,player.z,0);const native=world.chunks.size===(2*(8+3)+1)**2;
+      return {off,preset,native,label:el.parentElement.textContent};
+    });assert.ok(r.off&&r.preset&&r.native,JSON.stringify(r));assert.match(r.label,/LOD/);
+    const second=await page.context().newPage();await second.goto(page.url());await second.waitForFunction(()=>WorldAtmosphere.group&&EngineWorkers);assert.equal(await second.evaluate(()=>Settings.value.lod),false);await second.evaluate(()=>{Game.loop=()=>{};EngineWorkers.shutdown();});await second.close();
+    const on=await page.evaluate(()=>{const el=document.querySelector('[data-setting="lod"]');el.checked=true;el.dispatchEvent(new Event('input'));Settings.setDistance(30);return Settings.value.lod&&JSON.parse(localStorage.getItem(Settings.key)).lod===true&&ChunkManager.detailDistance()===6&&TerrainLOD.tiles.size>0;});assert.equal(on,true);assert.deepEqual(errors,[]);
+  });
+  await t.test('every newly exposed footprint gets a coarse polygon even before workers finish, across negative coordinates, rapid moves and new world seeds',async()=>{
+    const r=await page.evaluate(()=>{
+      const enqueue=WorkerIntegration.enqueue,rows=[];WorkerIntegration.enqueue=()=>null;
+      try{for(const [seed,cx,cz]of [['lod-new-A',0,0],['lod-new-B',-127,93],['lod-new-C',154,-311]]){
+        world.reset(seed);Terrain.init(seed,'infinite');Game.ready=false;ChunkManager.pcx=cx;ChunkManager.pcz=cz;ChunkManager.renderDistance=30;TerrainLOD.update(0);let holes=0;
+        for(let x=cx-30;x<=cx+30;x++)for(let z=cz-30;z<=cz+30;z++){const tile=TerrainLOD.tiles.get(chunkKey(Math.floor(x/4),Math.floor(z/4))),slot=(x-Math.floor(x/4)*4)*4+z-Math.floor(z/4)*4;if(!tile?.mesh?.visible||tile.mask[slot]!=='1')holes++;}
+        rows.push({holes,tiles:TerrainLOD.tiles.size,approximate:[...TerrainLOD.tiles.values()].every(t=>t.approximate),ready:Game.ready,world:world.chunks.size});
+      }return rows;}finally{WorkerIntegration.enqueue=enqueue;Game.ready=true;}
+    });for(const row of r){assert.equal(row.holes,0,JSON.stringify(r));assert.equal(row.world,0);assert.equal(row.approximate,true);assert.equal(row.ready,false);assert.ok(row.tiles<=289);}assert.deepEqual(errors,[]);
+  });
+  await t.test('hidden or detached native meshes cannot suppress their LOD polygon and leave an empty footprint',async()=>{
+    const r=await page.evaluate(()=>{
+      world.reset('lod-native-visibility');Terrain.init('lod-native-visibility','flat');ChunkManager.pcx=ChunkManager.pcz=0;ChunkManager.renderDistance=8;TerrainLOD.update(0);const tile=TerrainLOD.tiles.get(chunkKey(0,0)),c=nativeSite();Mesher.buildChunk(c);TerrainLOD.update(0);const published=tile.mask[0]==='0';c.mesh.visible=false;TerrainLOD.update(0);const hidden=tile.mask[0]==='1';c.mesh.visible=true;Game.scene.remove(c.mesh);TerrainLOD.update(0);const detached=tile.mask[0]==='1';Game.scene.add(c.mesh);TerrainLOD.update(0);return {published,hidden,detached,restored:tile.mask[0]==='0'};
+    });for(const [k,v]of Object.entries(r))assert.equal(v,true,k+JSON.stringify(r));
+  });
+  await t.test('worker refinement replaces coarse safety surfaces without dropping coverage or leaking the replaced geometry',async()=>{
+    const r=await page.evaluate(async()=>{
+      const start=performance.now();let lost=false;const old=[...TerrainLOD.tiles.values()].filter(t=>t.approximate).map(t=>t.mesh);while(performance.now()-start<12000){TerrainLOD.update(2);for(const tile of TerrainLOD.tiles.values())if(!tile.mesh)lost=true;if([...TerrainLOD.tiles.values()].every(t=>!t.approximate&&t.builtStep===t.step))break;await sleep(4);}
+      const refined=[...TerrainLOD.tiles.values()].every(t=>!t.approximate&&t.builtStep===t.step),replaced=old.every(m=>!Game.scene.children.includes(m)),sealed=[...TerrainLOD.tiles.values()].every(t=>{const y=t.mesh.geometry.attributes.position;let low=Infinity;for(let i=0;i<y.count;i++)low=Math.min(low,y.getY(i));return low<=0;});return {lost,refined,replaced,sealed};
+    });assert.equal(r.lost,false);assert.ok(r.refined&&r.replaced&&r.sealed,JSON.stringify(r));assert.deepEqual(errors,[]);
   });
   await t.test('real 30-chunk streaming reaches a complete distant horizon with bounded native allocation, then prioritizes exploration after a move',async()=>{
     const r=await page.evaluate(async()=>{
