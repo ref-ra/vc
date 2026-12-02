@@ -12,13 +12,16 @@ Extract this ZIP, then open voxelcraft-offline.html in a modern WebGL browser.
 The native game, Three.js and JSZip are included. No mod is required.
 
 New: movement-aligned mobs, procedural sun/eight moon phases, thunder fronts,
-curved wind trails, regional mist, darker deep water, four biome variants,
+occasional long wavy wind trails, rare floor mist, softer snow, square sky bodies,
+moderate shelf seas and rare real Mariana trenches, five biome variants,
 22 rare discovery types, craftable beds with rest/wake transitions, improved
 rain impacts, procedural audio and cause-dependent death/spawn effects.
 
-BED: three white wool above three planks on a crafting table. Use at night.
+BED: three white wool above three planks on a crafting table. Use for Lay down
+(no time skip) or Sleep (night OR rain). Escape / Leave bed cancels.
 WEATHER: Chat > /weather thunder, /weather rain, or /weather clear.
 Weather builds gradually; close Chat to let simulation continue.
+Depth darkness begins after 1,000 actual blocks; local torch light stays useful.
 Medium/High/Ultra fog settings enable local mist. Low is a lighter renderer.
 Read WORLD-UPDATE.md for exact behavior, safety, scope and limitations.
 
@@ -26,6 +29,8 @@ IMPORTANT: Export your world from the OLD game before changing launch files.
 Saves are browser-local and associated with the launch URL/origin. Import the
 exported JSON here. Back up required mod ZIPs with your saved worlds.
 New terrain features appear in newly generated areas, not inside old builds.
+Open trench saves in THIS version; older game files cannot represent them.
+Negative-Y edited cells have a 32,768-cell budget, including fluid changes.
 The separate Portal Gun & Mirrors mod still imports through Mods; it is not
 automatically enabled or included as part of this native update.
 

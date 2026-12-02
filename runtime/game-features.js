@@ -33,7 +33,7 @@ const ActorLighting = {
             shader.fragmentShader='varying vec3 vRegionalWorld;uniform vec4 uRegionCenter[4];uniform vec4 uRegionColor[4];uniform float uRegionEnabled;uniform float uOceanAbsorb;\n'+WorldAtmosphere.fogSource+shader.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\ngl_FragColor.rgb=regionalFog(gl_FragColor.rgb,vRegionalWorld);');
           }
         };
-        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v3';
+        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v4';
         mat.needsUpdate = true;
       }
     });
@@ -41,7 +41,7 @@ const ActorLighting = {
   },
   sample(root, x, y, z) {
     if (!root) return;
-    const state = this.attach(root), bx = floor(x), by = clamp(floor(y), 0, CHUNK_H - 1), bz = floor(z);
+    const state = this.attach(root), bx = floor(x), by = clamp(floor(y), DeepOcean.enabled()?DeepOcean.MIN_Y:0, CHUNK_H - 1), bz = floor(z);
     const chunk=world.chunkAt(bx,bz),lit=chunk&&chunk.state>=CH_LIT;
     // Unknown/uninitialized lighting is not sunlight. Waiting geometry must
     // not make a player or mob flash fullbright for a frame.

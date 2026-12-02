@@ -167,7 +167,7 @@ test('environment: edit correctness, item models, materials and bounded GPU pass
       makeSite();Settings.preset('Low');Settings.value.water=true;Settings.value.waterQuality=2;Settings.apply();
       world.setBlock(8,81,12,B.water,0,SET_NO_NOTIFY);ChunkManager.flushEdits();Game.camera.position.set(8.5,81.5,12.5);
       Sky.update(0,Game.camera,Game.scene);Graphics.render(.2);
-      const underwater=Environment.submerged&&Game.scene.fog.near===2&&Game.scene.fog.far===14&&Graphics.quad.material.uniforms.uUnderwater.value===1&&!!Graphics.postTarget;
+      const underwater=Environment.submerged&&Game.scene.fog.near===2&&Game.scene.fog.far===38&&Graphics.quad.material.uniforms.uUnderwater.value===1&&!!Graphics.postTarget;
       Settings.value.water=false;Settings.apply();Graphics.render(.2);const released=!Graphics.postTarget;
       Settings.preset('Low');Graphics.render(.2);const before={...Game.renderer.info.memory};
       for(let i=0;i<5;i++){Settings.preset('High');Graphics.render(.2);Settings.preset('Low');Graphics.render(.2);}

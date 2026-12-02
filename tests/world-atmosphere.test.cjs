@@ -22,7 +22,7 @@ test('native world expansion: locomotion, celestial phases, regional weather, di
       }return rows;
     });assert.equal(rows.length,28);for(const x of rows){assert.ok(x.dot>.8,JSON.stringify(x));assert.ok(x.head<1.0,JSON.stringify(x));}
   });
-  await t.test('sun and eight moon phases render distinct discs with dark new moon, lit full moon and transparent corners',async()=>{
+  await t.test('sun and eight moon phases render distinct square faces with dark new moon, lit full moon and transparent corners',async()=>{
     const r=await page.evaluate(()=>{
       const renderer=Game.renderer,scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,.1,20),mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),Sky.moon.material);scene.add(mesh);camera.position.z=3;
       const target=new THREE.WebGLRenderTarget(48,48),pixels=new Uint8Array(48*48*4),means=[],hashes=[],oldColor=renderer.getClearColor(new THREE.Color()).clone(),alpha=renderer.getClearAlpha();renderer.setClearColor(0,0);
@@ -43,7 +43,7 @@ test('native world expansion: locomotion, celestial phases, regional weather, di
   });
   await t.test('curved wind trails are finite, animated, bounded, dark at night and hidden indoors/underwater; splash pool expires',async()=>{
     const r=await page.evaluate(()=>{
-      Game.paused=false;WorldAtmosphere.reset();Environment.wind.set(1,.4);Sky.skyBright=1;WorldAtmosphere.update(.1);const before=WorldAtmosphere.windData.slice();WorldAtmosphere.update(.2);const moving=before.some((n,i)=>n!==WorldAtmosphere.windData[i]);const finite=WorldAtmosphere.windData.every(Number.isFinite),bounded=WorldAtmosphere.windLines.geometry.drawRange.count<=48*16;
+      Game.paused=false;WorldAtmosphere.reset();Environment.wind.set(1,.4);Sky.skyBright=1;WorldAtmosphere.gust=3;WorldAtmosphere.update(.1);const before=WorldAtmosphere.windData.slice();WorldAtmosphere.update(.2);const moving=before.some((n,i)=>n!==WorldAtmosphere.windData[i]);const finite=WorldAtmosphere.windData.every(Number.isFinite),bounded=WorldAtmosphere.windLines.geometry.drawRange.count<=48*16;
       const day=WorldAtmosphere.windLines.material.opacity;Sky.skyBright=.025;WorldAtmosphere.update(.1);const dark=WorldAtmosphere.windLines.material.opacity<day*.2;
       player.headInWater=true;WorldAtmosphere.update(.1);const underwater=!WorldAtmosphere.windLines.visible;player.headInWater=false;const getSky=world.getSky;world.getSky=()=>0;WorldAtmosphere.update(.1);const indoors=!WorldAtmosphere.windLines.visible;world.getSky=getSky;
       WorldAtmosphere.ripple(1,64,1,true);const ring=WorldAtmosphere.ripples.find(r=>r.age===0),born=ring?.mesh.visible;WorldAtmosphere.update(.3);const grows=ring.mesh.scale.x>.1;WorldAtmosphere.update(.4);const expires=!ring.mesh.visible;return {moving,finite,bounded,dark,underwater,indoors,born,grows,expires};
@@ -58,11 +58,11 @@ test('native world expansion: locomotion, celestial phases, regional weather, di
       try{const inside=sample();u.uRegionCenter.value[0].x=30;const outside=sample();u.uRegionEnabled.value=0;const disabled=sample();const a=WorldAtmosphere.regionAt(2,-3),b=WorldAtmosphere.regionAt(2,-3);WorldAtmosphere.fog();return {inside,outside,disabled,seeded:JSON.stringify(a)===JSON.stringify(b),region:a,patched:Environment.materials().every(m=>m.fragmentShader.includes('regionalFog')||!Mesher.advanced)};}finally{target.dispose();mesh.geometry.dispose();mat.dispose();}
     });assert.ok(r.inside[0]<120&&r.inside[1]>r.inside[0],JSON.stringify(r));assert.ok(r.outside[0]>250);assert.deepEqual(r.outside,r.disabled);assert.equal(r.seeded,true);assert.equal(r.patched,true);
   });
-  await t.test('submerged fog and absorption progressively darken with depth and retain biome water color',async()=>{
+  await t.test('ordinary submerged fog keeps constant brightness and visibility, retains water color and hides the sky',async()=>{
     const r=await page.evaluate(()=>{
       resetWorldActor();for(let y=30;y<=62;y++)world.setBlock(0,y,0,B.water,0,SET_NO_NOTIFY);Sky.time=6000;
-      const result=[];for(const y of [61.5,50,35]){Game.camera.position.set(.5,y,.5);Sky.update(0,Game.camera,Game.scene);WorldAtmosphere.sky();WorldAtmosphere.fog();result.push({y,depth:WorldAtmosphere.waterDepth(.5,y,.5),light:Sky.fogColor.r+Sky.fogColor.g+Sky.fogColor.b,far:Game.scene.fog.far,absorb:WorldAtmosphere.fogUniforms.uOceanAbsorb.value});}return result;
-    });for(let i=1;i<r.length;i++){assert.ok(r[i].light<r[i-1].light,JSON.stringify(r));assert.ok(r[i].far<r[i-1].far);assert.ok(r[i].absorb>r[i-1].absorb);}
+      const result=[];for(const y of [61.5,50,35]){Game.camera.position.set(.5,y,.5);Sky.update(0,Game.camera,Game.scene);WorldAtmosphere.sky();WorldAtmosphere.fog();result.push({y,depth:WorldAtmosphere.waterDepth(.5,y,.5),skyHidden:!Sky.group.visible,light:Sky.fogColor.r+Sky.fogColor.g+Sky.fogColor.b,far:Game.scene.fog.far,absorb:WorldAtmosphere.fogUniforms.uOceanAbsorb.value});}return result;
+    });for(let i=1;i<r.length;i++){assert.equal(r[i].light,r[i-1].light,JSON.stringify(r));assert.equal(r[i].far,r[i-1].far);assert.equal(r[i].absorb,0);assert.equal(r[i].skyHidden,true);}
   });
   await t.test('new biome sampling, branched canopies, ocean caves and all 22 discoveries are deterministic with valid IDs',async()=>{
     const r=await page.evaluate(()=>{
@@ -76,7 +76,7 @@ test('native world expansion: locomotion, celestial phases, regional weather, di
   await t.test('craftable two-block bed places atomically, uses native interaction, sleeps/wakes safely and persists spawn',async()=>{
     const r=await page.evaluate(()=>{
       resetWorldActor();player.x=-2;player.z=.5;player.inventory[0]={name:'bed',count:2};const t={x:2,y:63,z:2,face:FACE_PY};const placed=Beds.place(t),bed=world.getBlock(2,64,2)===B.bed,meta=world.getMeta(2,64,2),d=Beds.direction(meta),head=world.getBlock(2+d[0],64,2+d[2])===B.bed_head,consumed=player.inventory[0].count===1;
-      player.x=1.5;player.z=1.5;Sky.dayFactor=0;Sky.time=18000;const day=Sky.day;Interaction.interact(Blocks.byId[B.bed],2,64,2);const began=Beds.active;
+      player.x=1.5;player.z=1.5;Sky.dayFactor=0;Sky.time=18000;const day=Sky.day;Interaction.interact(Blocks.byId[B.bed],2,64,2);const choosing=Beds.choosing;document.getElementById('bed-sleep').click();const began=choosing&&Beds.active;
       for(let i=0;i<35;i++){Avatar.update(.1);Beds.update(.1);}const dawn=Sky.day===day+1&&Sky.time===1000,mid=Beds.midpoint;
       for(let i=0;i<25;i++){Avatar.update(.1);Beds.update(.1);}const awake=!Beds.active&&!Physics.intersects(player)&&Beds.overlay.style.display==='none',spawn=JSON.stringify(player.spawn)===JSON.stringify([player.x,player.y,player.z]);const save=Save.serialize();Save.validate(save);const saved=JSON.stringify(save.player.spawn)===JSON.stringify(player.spawn);
       Interaction.breakBlock(2,64,2,true,null);const removed=world.getBlock(2,64,2)===AIR&&world.getBlock(2+d[0],64,2+d[2])===AIR,drop=Entities.list.filter(e=>e.stack?.name==='bed').length===1;
@@ -86,11 +86,11 @@ test('native world expansion: locomotion, celestial phases, regional weather, di
   });
   await t.test('sleep rejects monsters/day/dimensions/blocked placement and cancels cleanly on hurt, pause, removal and reset',async()=>{
     const r=await page.evaluate(()=>{
-      resetWorldActor();world.setBlock(2,64,2,B.bed);world.setBlock(3,64,2,B.bed_head);player.x=player.z=1.5;Sky.dayFactor=1;const daylight=!Beds.use(2,64,2);Sky.dayFactor=0;
-      const m=Mobs.spawnMob('zombie',4,64,4);const monster=!Beds.use(2,64,2);Mobs.clear();const dim=VoxelRuntime.dimensions.active;VoxelRuntime.dimensions.active='test:airless';const dimension=!Beds.use(2,64,2);VoxelRuntime.dimensions.active=dim;
-      const began=Beds.use(2,64,2);Beds.update(.5);Game.paused=true;const elapsed=Beds.elapsed;Beds.update(1);const paused=Beds.elapsed===elapsed;Game.paused=false;Events.emit('playerHurt');const hurt=!Beds.active;
-      Beds.use(2,64,2);world.setBlock(2,64,2,AIR);Beds.update(.1);const removed=!Beds.active;
-      world.setBlock(2,64,2,B.bed);Beds.use(2,64,2);WorldAtmosphere.reset();Beds.cancel();const reset=!Beds.active&&Beds.overlay.style.display==='none';
+      resetWorldActor();world.setBlock(2,64,2,B.bed,1);world.setBlock(3,64,2,B.bed_head,1);player.x=player.z=1.5;Sky.dayFactor=1;const daylight=!Beds.use(2,64,2,'sleep');Sky.dayFactor=0;
+      const m=Mobs.spawnMob('zombie',4,64,4);const monster=!Beds.use(2,64,2,'sleep');Mobs.clear();const dim=VoxelRuntime.dimensions.active;VoxelRuntime.dimensions.active='test:airless';const dimension=!Beds.use(2,64,2,'sleep');VoxelRuntime.dimensions.active=dim;
+      const began=Beds.use(2,64,2,'sleep');Beds.update(.5);Game.paused=true;const elapsed=Beds.elapsed;Beds.update(1);const paused=Beds.elapsed===elapsed;Game.paused=false;Events.emit('playerHurt');const hurt=!Beds.active;
+      Beds.use(2,64,2,'sleep');world.setBlock(2,64,2,AIR);Beds.update(.1);const removed=!Beds.active;
+      world.setBlock(2,64,2,B.bed,1);Beds.use(2,64,2,'sleep');WorldAtmosphere.reset();Beds.cancel();const reset=!Beds.active&&Beds.overlay.style.display==='none';
       player.inventory[0]={name:'bed',count:1};world.setBlock(6,64,6,B.stone);const blocked=!Beds.place({x:6,y:63,z:6,face:FACE_PY})&&player.inventory[0].count===1;
       return {daylight,monster,dimension,began,paused,hurt,removed,reset,blocked};
     });for(const [k,v]of Object.entries(r))assert.equal(v,true,k+JSON.stringify(r));
@@ -118,7 +118,7 @@ test('native world expansion: locomotion, celestial phases, regional weather, di
       }return rows;
     });for(const row of r)for(const [k,v]of Object.entries(row))assert.equal(v,true,k+JSON.stringify(row));
     await page.setViewportSize({width:390,height:844});
-    await page.evaluate(()=>{resetWorldActor();TouchControls.enabled=true;world.setBlock(2,64,2,B.bed,1);world.setBlock(3,64,2,B.bed_head,1);player.x=player.z=1.5;Sky.dayFactor=0;Beds.use(2,64,2);Beds.update(2);});
+    await page.evaluate(()=>{resetWorldActor();TouchControls.enabled=true;world.setBlock(2,64,2,B.bed,1);world.setBlock(3,64,2,B.bed_head,1);player.x=player.z=1.5;Sky.dayFactor=0;Beds.use(2,64,2,'sleep');Beds.update(2);});
     assert.equal(await page.locator('#sleep-cancel').isVisible(),true);const box=await page.locator('#sleep-cancel').boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=390&&box.y+box.height<=844,JSON.stringify(box));await page.locator('#sleep-cancel').tap();assert.equal(await page.evaluate(()=>!Beds.active&&Beds.overlay.style.display==='none'),true);await page.setViewportSize({width:960,height:640});
   });
   await t.test('new atmosphere, bed meshes and celestial materials compile in native rendered scene',async()=>{
