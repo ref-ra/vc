@@ -11,7 +11,12 @@ const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('no
 Extract this ZIP, then open voxelcraft-offline.html in a modern WebGL browser.
 The native game, Three.js and JSZip are included. No mod is required.
 
-New: movement-aligned mobs, procedural sun/eight moon phases, thunder fronts,
+Latest: spam-resistant melee recovery; local mist filling shafts/empty space;
+broader tapered mountain ranges; biome/support/clearance-checked discoveries;
+supported seabed rocks and generated/runtime water-lava cooling.
+Mountain peaks remain within the native 128-block upper terrain model.
+
+Also: movement-aligned mobs, procedural sun/eight moon phases, thunder fronts,
 occasional long wavy wind trails, rare floor mist, softer snow, square sky bodies,
 moderate shelf seas and rare real Mariana trenches, five biome variants,
 22 rare discovery types, craftable beds with rest/wake transitions, improved

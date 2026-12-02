@@ -22,13 +22,19 @@ const WorldAtmosphere = {
       if(!Mesher.advanced)mat.fragmentShader=fragment;
       mat.needsUpdate=true;
     }
-    // A bounded stack of soft horizontal wisps makes floor mist visible from
-    // outside its region, independently of the ordinary distance fog pass.
-    const mistGeometry=new THREE.PlaneGeometry(2,2);mistGeometry.rotateX(-Math.PI/2);
+    // Empty space has no terrain fragment. Fog the existing sky/background too,
+    // otherwise a deep opening still shows bright sky between the mist wisps.
+    if(Mesher.advanced){
+      const sky=Sky.dome.material;Object.assign(sky.uniforms,this.fogUniforms);
+      sky.fragmentShader='uniform vec4 uRegionCenter[4];uniform vec4 uRegionColor[4];uniform float uRegionEnabled;uniform float uOceanAbsorb;\n'+this.fogSource+sky.fragmentShader.replace('gl_FragColor=vec4(col,1.0);','gl_FragColor=vec4(regionalFog(col,cameraPosition+normalize(vP)*600.),1.0);');sky.needsUpdate=true;
+    }
+    // Soft vertical wisps span the regional medium down through exposed holes,
+    // rather than hovering as horizontal cards above empty space.
+    const mistGeometry=new THREE.PlaneGeometry(2,2);
     this.floorMist=Array.from({length:12},()=>{
-      const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{tint:{value:new THREE.Color()},alpha:{value:0},time:{value:0}},
-        vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:'varying vec2 vUv;uniform vec3 tint;uniform float alpha;uniform float time;void main(){vec2 p=(vUv-.5)*2.;float edge=1.-smoothstep(.35,1.,length(p));float wisps=.65+.35*sin(p.x*12.+sin(p.y*9.+time*.12)+time*.09);gl_FragColor=vec4(tint,edge*wisps*alpha);}'});
+      const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{tint:{value:new THREE.Color()},alpha:{value:0},time:{value:0},top:{value:0}},
+        vertexShader:'varying vec2 vUv;varying float worldY;void main(){vUv=uv;vec4 p=modelMatrix*vec4(position,1.);worldY=p.y;gl_Position=projectionMatrix*viewMatrix*p;}',
+        fragmentShader:'varying vec2 vUv;varying float worldY;uniform vec3 tint;uniform float alpha;uniform float time;uniform float top;void main(){float p=(vUv.x-.5)*2.;float edge=1.-smoothstep(.3,1.,abs(p));float ceiling=1.-smoothstep(top-1.7,top,worldY);float wisps=.65+.35*sin(p*12.+sin(worldY*.7+time*.12)+time*.09);gl_FragColor=vec4(tint,edge*ceiling*wisps*alpha);}'});
       const mesh=new THREE.Mesh(mistGeometry,material);mesh.visible=false;this.group.add(mesh);return mesh;
     });
     this.celestial(Sky.sun,false);this.celestial(Sky.moon,true);
@@ -38,13 +44,20 @@ const WorldAtmosphere = {
   },
   fogSource:`
   vec3 regionalFog(vec3 col,vec3 endpoint){
+    if(uRegionEnabled<.5)return col;
     vec3 ray=endpoint-cameraPosition;float len=length(ray);vec3 dir=ray/max(len,.001);
     for(int i=0;i<4;i++){
-      vec4 region=uRegionCenter[i];vec4 tint=uRegionColor[i];
-      vec3 scale=vec3(max(region.w,1.),1.7,max(region.w,1.));
-      vec3 o=(cameraPosition-region.xyz)/scale,d=dir/scale;
-      float a=dot(d,d),b=dot(o,d),c=dot(o,o)-1.;float disc=b*b-a*c;
-      if(disc>0.&&uRegionEnabled>.5){float root=sqrt(disc);float enter=max(0.,(-b-root)/a),exitT=min(len,(-b+root)/a);float distanceInside=max(0.,exitT-enter);float fog=1.-exp(-distanceInside*tint.w);col=mix(col,tint.rgb,min(.85,fog));}
+      vec4 region=uRegionCenter[i];vec4 tint=uRegionColor[i];if(tint.w<=.00001)continue;
+      // A radial mist column, not a thin horizontal disc: exposed shafts and
+      // depressions remain filled all the way down to the supported world floor.
+      vec2 o=(cameraPosition.xz-region.xz)/max(region.w,1.),d=dir.xz/max(region.w,1.);
+      float a=dot(d,d),b=dot(o,d),c=dot(o,o)-1.;float enter=0.,exitT=len;
+      if(a<.00000001){if(c>0.)exitT=-1.;}
+      else{float disc=b*b-a*c;if(disc<0.)exitT=-1.;else{float root=sqrt(disc);enter=max(0.,(-b-root)/a);exitT=min(len,(-b+root)/a);}}
+      float lower=-2048.,upper=region.y+1.7;
+      if(abs(dir.y)<.00001){if(cameraPosition.y<lower||cameraPosition.y>upper)exitT=-1.;}
+      else{float t0=(lower-cameraPosition.y)/dir.y,t1=(upper-cameraPosition.y)/dir.y;enter=max(enter,min(t0,t1));exitT=min(exitT,max(t0,t1));}
+      if(exitT>enter&&uRegionEnabled>.5){vec3 midpoint=cameraPosition+dir*(enter+exitT)*.5;float radial=1.-smoothstep(.5,1.,length((midpoint.xz-region.xz)/max(region.w,1.)));float ceiling=1.-smoothstep(upper-1.7,upper,midpoint.y);float fog=1.-exp(-(exitT-enter)*tint.w*radial*ceiling);col=mix(col,tint.rgb,min(.88,fog));}
     }
     // Depth changes sky irradiance upstream, never the final torch-lit color.
     return col;
@@ -98,14 +111,14 @@ const WorldAtmosphere = {
     if(!Terrain.nCont){this.fogUniforms.uRegionEnabled.value=0;this.fogUniforms.uOceanAbsorb.value=0;return;}
     const c=Game.camera.position,rx=Math.floor(c.x/80),rz=Math.floor(c.z/80),key=rx+':'+rz+':'+Terrain.seed;
     if(key!==this.regionKey){const regions=[];for(let x=rx-1;x<=rx+1;x++)for(let z=rz-1;z<=rz+1;z++){const region=this.regionAt(x,z);if(region.present)regions.push(region);}regions.sort((a,b)=>Math.hypot(c.x-a.x,c.z-a.z)-Math.hypot(c.x-b.x,c.z-b.z));this.regions=regions.slice(0,4);this.regionKey=key;}
-    const u=this.fogUniforms;u.uRegionEnabled.value=Settings.value.fogQuality>0&&this.overworld()&&!this.isSubmerged(c)?1:0;
+    const u=this.fogUniforms;u.uRegionEnabled.value=this.regions.length>0&&Settings.value.fogQuality>0&&this.overworld()&&!this.isSubmerged(c)?1:0;
     for(let i=0;i<4;i++){const r=this.regions[i];if(!r){u.uRegionColor.value[i].set(0,0,0,0);continue;}u.uRegionCenter.value[i].set(r.x,r.y,r.z,r.radius);const color=new THREE.Color(r.color).multiplyScalar(.025+.65*Sky.skyBright);u.uRegionColor.value[i].set(color.r,color.g,color.b,r.density*(.4+.6*(1-Sky.dayFactor)+Weather.coverage*.6));}
     u.uOceanAbsorb.value=this.isSubmerged(c)?Math.max(0,this.waterDepth(c.x,c.y,c.z)-1000):0;
     for(let i=0;i<(this.floorMist?.length||0);i++){
       const mesh=this.floorMist[i],region=this.regions[Math.floor(i/3)];mesh.visible=!!region&&u.uRegionEnabled.value===1;
-      if(!mesh.visible)continue;const layer=i%3;mesh.position.set(region.x,region.y+layer*.48,region.z);mesh.scale.set(region.radius,1,region.radius);
+      if(!mesh.visible)continue;const layer=i%3,top=region.y+1.7,bottom=DeepOcean.MIN_Y;mesh.position.set(region.x,(top+bottom)/2,region.z);mesh.scale.set(region.radius,(top-bottom)/2,1);mesh.rotation.set(0,layer*Math.PI/3,0);mesh.material.uniforms.top.value=top;
       mesh.material.uniforms.tint.value.set(region.color).multiplyScalar(.025+.65*Sky.skyBright);
-      mesh.material.uniforms.alpha.value=.1*(1-layer*.2);mesh.material.uniforms.time.value=this.time;
+      mesh.material.uniforms.alpha.value=.065*(1-layer*.16);mesh.material.uniforms.time.value=this.time;
     }
   },
   setWeather(kind){this.thunder=kind==='thunder';Weather.raining=kind!=='clear';Weather.timer=5000;HUD.message(this.thunder?'Thunder front approaching':kind==='rain'?'Rain clouds gathering':'Weather clearing');},

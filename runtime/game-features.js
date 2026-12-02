@@ -33,7 +33,7 @@ const ActorLighting = {
             shader.fragmentShader='varying vec3 vRegionalWorld;uniform vec4 uRegionCenter[4];uniform vec4 uRegionColor[4];uniform float uRegionEnabled;uniform float uOceanAbsorb;\n'+WorldAtmosphere.fogSource+shader.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\ngl_FragColor.rgb=regionalFog(gl_FragColor.rgb,vRegionalWorld);');
           }
         };
-        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v4';
+        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v5';
         mat.needsUpdate = true;
       }
     });

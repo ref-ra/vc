@@ -2117,20 +2117,26 @@ const Terrain = {
   sample(x, z) {
     if(this.worldType==='flat')return {h:63,biome:BIO_PLAINS,temp:.6,hum:.5};
     const cont = this.nCont.fbm2(x * 0.0012, z * 0.0012, 4);
-    const ero = this.nEro.fbm2((x + 1000) * 0.003, (z + 1000) * 0.003, 3);
-    const hills = this.nHill.fbm2(x * 0.012, z * 0.012, 4);
-    const landness = smoothstep(-0.25, 0.15, cont);
-    const mountain = smoothstep(0.15, 0.65, ero) * smoothstep(0.05, 0.3, cont);
-    const ridge = mountain > 0 ? this.nRidge.ridge2(x * 0.006, z * 0.006, 4) : 0;
-    const base = lerp(36 + cont * 12, 66 + cont * 6, landness);
-    let h = base + hills * (5 + 10 * mountain) + ridge * 48 * mountain;
-    h = floor(clamp(h, 4, CHUNK_H - 6));
+    const warpX=this.nDetail.noise2(x*.0009,z*.0009)*65,warpZ=this.nDetail.noise2(x*.0009+71,z*.0009-31)*65;
+    const ero = this.nEro.fbm2((x + warpX + 1000) * .0018, (z + warpZ + 1000) * .0018, 3);
+    const hills = this.nHill.fbm2(x * .009, z * .009, 4);
+    const landness = smoothstep(-.25,.15,cont);
+    const mountain = smoothstep(-.08,.43,ero)*smoothstep(.015,.30,cont);
+    const ridge=mountain>0?this.nRidge.ridge2((x+warpX)*.004,(z+warpZ)*.004,4):0;
+    const valley=1-smoothstep(.012,.12,Math.abs(this.nRavine.noise2((x+warpX)*.002,(z+warpZ)*.002)));
+    const base=lerp(36+cont*12,66+cont*6,landness);
+    let h=base+hills*(4+4*mountain)+mountain*(19+ridge*38-valley*13);
+    // Taper the rare summits instead of flattening everything at the height cap.
+    if(h>111)h=111+11*(1-Math.exp(-(h-111)/11));
+    const river=(1-smoothstep(.009,.035,Math.abs(this.nRavine.fbm2((x+warpX)*.00085,(z+warpZ)*.00085,3))))*(1-smoothstep(.1,.45,mountain))*smoothstep(.35,.8,landness);
+    if(h>SEA_LEVEL)h=lerp(h,SEA_LEVEL-1,river*.97);
+    h=floor(clamp(h,4,CHUNK_H-6));
     let temp = (this.nTemp.fbm2((x + 5000) * 0.0017, z * 0.0017, 3) + 1) * 0.5 - Math.max(0, h - 70) * 0.006;
     const hum = (this.nHum.fbm2(x * 0.0021, (z + 5000) * 0.0021, 3) + 1) * 0.5;
     let biome;
     if (h < SEA_LEVEL - 12) biome = BIO_DEEP_OCEAN;
     else if (h < SEA_LEVEL - 1) biome = BIO_OCEAN;
-    else if (mountain > 0.45 && h > 74) biome = BIO_MOUNTAINS;
+    else if (mountain > .38 && h > 82) biome = BIO_MOUNTAINS;
     else if (h <= SEA_LEVEL + 2 && cont < 0.3) biome = BIO_BEACH;
     else if (temp < 0.3) biome = hum > 0.5 ? BIO_TAIGA : BIO_SNOWY;
     else if (temp > 0.68 && hum < 0.42) biome = BIO_DESERT;
@@ -2221,7 +2227,9 @@ const Terrain = {
       if(z===15)yield;
     }
     yield* this.carveCavesSteps(c,cols);
+    yield* this.stabilizeOceanSteps(c,cols);
     this.placeVeins(c); yield;
+    yield* this.solidifyContactsSteps(c);
     c.recomputeHeights(); return cols;
   },
 
@@ -2262,7 +2270,7 @@ const Terrain = {
           const thresh = y < 20 ? 0.03 : 0.018;
           carve = (a * a + b * b) < thresh;
         }
-        const ocean=cols[x*16+z].biome===BIO_OCEAN||cols[x*16+z].biome===BIO_DEEP_OCEAN;
+        const ocean=[BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(cols[x*16+z].biome);
         if(ocean&&y>12&&y>h-8&&Math.abs(rav)<.05&&ravMask>.1)carve=true;
         if (!carve) continue;
         if(ocean&&y>10){bl[base|y]=B.water;continue;}
@@ -2296,6 +2304,31 @@ const Terrain = {
     if (mountains) for (let a = 0; a < 5; a++) { const i = bidx(r.int(16), 4 + r.int(28), r.int(16)); if (bl[i] === B.stone) bl[i] = B.emerald_ore; }
   },
 
+  // Remove disconnected shallow seabed caps after carving, before decorating.
+  *stabilizeOceanSteps(c,cols){
+    const ocean=s=>s&&s.h>=1&&s.h<SEA_LEVEL&&[BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(s.biome);
+    if(!cols.some(ocean))return;
+    const seen=new Uint8Array(CHUNK_VOL),queue=new Int32Array(CHUNK_VOL),bl=c.blocks;let head=0,tail=0;
+    const solid=i=>Blocks.byId[bl[i]].solid&&!Blocks.byId[bl[i]].liquid;
+    for(let x=0;x<16;x++)for(let z=0;z<16;z++){
+      const col=cols[x*16+z],low=Math.max(1,col.h-7);
+      for(let y=low;y<=Math.min(col.h,127);y++){const i=bidx(x,y,z);if(!solid(i))continue;
+        if(!ocean(col)||x===0||z===0||x===15||z===15||(y===low&&solid(bidx(x,y-1,z)))){seen[i]=1;queue[tail++]=i;}}
+    }
+    while(head<tail){const i=queue[head++],x=i>>11,z=(i>>7)&15,y=i&127;
+      for(const [dx,dy,dz]of DIRS){const nx=x+dx,ny=y+dy,nz=z+dz;if(nx<0||nx>15||nz<0||nz>15||ny<1||ny>127)continue;
+        const col=cols[nx*16+nz];if(ny<col.h-7||ny>col.h)continue;const j=bidx(nx,ny,nz);if(seen[j]||!solid(j))continue;seen[j]=1;queue[tail++]=j;}
+      if(head%512===0)yield;
+    }
+    for(let x=1;x<15;x++)for(let z=1;z<15;z++){const col=cols[x*16+z];if(!ocean(col))continue;for(let y=Math.max(1,col.h-7);y<=col.h;y++){const i=bidx(x,y,z);if(!seen[i]&&solid(i)&&bl[i]!==B.bedrock)bl[i]=B.water;}}yield;
+  },
+  *solidifyContactsSteps(c){
+    const bl=c.blocks;for(let i=bl.indexOf(B.lava);i>=0;i=bl.indexOf(B.lava,i+1)){
+      const x=i>>11,z=(i>>7)&15,y=i&127;
+      for(const [dx,dy,dz]of DIRS){const nx=x+dx,ny=y+dy,nz=z+dz;if(nx>=0&&nx<16&&nz>=0&&nz<16&&ny>=0&&ny<128&&bl[bidx(nx,ny,nz)]===B.water){bl[i]=c.meta[i]===0?B.obsidian:B.cobblestone;c.meta[i]=0;break;}}
+      if(i%128===0)yield;
+    }
+  },
   // ---- Decoration: trees, plants, structures ----
   decorateChunk(c, cols) {
     if(this.worldType==='flat'){Structures.decorate(c,cols);c.recomputeHeights();return;}
@@ -2307,7 +2340,7 @@ const Terrain = {
       const top = bl[bidx(x, h, z)], above = bl[bidx(x, h + 1, z)];
       if(h<SEA_LEVEL-2&&h>12&&(s.biome===BIO_OCEAN||s.biome===BIO_DEEP_OCEAN)){
         // Sparse submerged rock gardens; never drain the water column.
-        if(r.chance(.012))world.setBlockGen(wx,h+1,wz,B.mossy_cobblestone);
+        if(r.chance(.012)&&[h,h-1,h-2].every(y=>y>=0&&Blocks.byId[bl[bidx(x,y,z)]].solid))world.setBlockGen(wx,h+1,wz,B.mossy_cobblestone);
         continue;
       }
       if (h <= SEA_LEVEL || above !== AIR) continue;
@@ -2372,7 +2405,11 @@ const Terrain = {
   placeDungeon(c, r) {
     const lx = 3 + r.int(10), lz = 3 + r.int(10), y = 8 + r.int(32);
     const ox = c.cx * 16 + lx, oz = c.cz * 16 + lz;
-    if (y + 6 >= c.height[lx * 16 + lz]) return; // must be underground
+    if (y + 6 >= c.height[lx * 16 + lz]) return false;
+    let enclosed=0,total=0;for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){
+      for(let dy=0;dy<=5;dy++){const id=c.blocks[bidx(lx+dx,y+dy,lz+dz)];if(isLiquidId(id))return false;total++;if(Blocks.byId[id].solid)enclosed++;}
+      if(!Blocks.byId[c.blocks[bidx(lx+dx,y-1,lz+dz)]].solid)return false;
+    }if(enclosed/total<.8)return false;
     for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) for (let dy = 0; dy < 5; dy++) {
       const wall = Math.abs(dx) === 3 || Math.abs(dz) === 3 || dy === 0 || dy === 4;
       const id = wall ? (dy === 0 && r.chance(0.4) ? B.mossy_cobblestone : B.cobblestone) : AIR;
@@ -2383,11 +2420,19 @@ const Terrain = {
     const cx2 = ox + (r.chance(0.5) ? 2 : -2), cz2 = oz + (r.chance(0.5) ? 2 : -2);
     world.setBlockGen(cx2, y + 1, cz2, B.chest, r.int(4));
     if ((cx2 >> 4) === c.cx && (cz2 >> 4) === c.cz) world.setTileGen(cx2, y + 1, cz2, { type: 'chest', slots: this.lootChest(r, 'dungeon') });
+    return true;
   },
   placeRuinedPortal(c, cols, r) {
     const lx = 4 + r.int(8), lz = 4 + r.int(8), s = cols[lx * 16 + lz];
     if (s.h <= SEA_LEVEL + 1 && this.worldType!=='flat') return;
-    const ox = c.cx * 16 + lx, oz = c.cz * 16 + lz, y = s.h + 1;
+    const ox=c.cx*16+lx,oz=c.cz*16+lz,profile=[];
+    for(let dx=-3;dx<=4;dx++)for(let dz=-2;dz<=2;dz++){const col=cols[(lx+dx)*16+lz+dz];if(!col||col.h<SEA_LEVEL||col.h>115)return false;profile.push(col.h);const id=c.blocks[bidx(lx+dx,col.h,lz+dz)];if(!Blocks.byId[id].solid)return false;}
+    if(Math.max(...profile)-Math.min(...profile)>2)return false;const y=Math.max(...profile)+1;
+    for(let dx=-1;dx<=3;dx++)for(let dz=-1;dz<=1;dz++){
+      let supported=false;for(let h=y-1;h>=y-4;h--)if(world.isSolid(ox+dx,h,oz+dz)){supported=true;break;}if(!supported)return false;
+      for(let h=y;h<y+5;h++){const def=world.getDef(ox+dx,h,oz+dz);if(def.solid&&!def.replaceable)return false;}
+    }
+    for(let dx=-1;dx<=3;dx++)for(let dz=-1;dz<=1;dz++)for(let h=y-1;!world.isSolid(ox+dx,h,oz+dz)&&h>=y-4;h--)world.setBlockGen(ox+dx,h,oz+dz,B.netherrack);
     for (let dx = -1; dx <= 2; dx++) for (let dy = 0; dy < 5; dy++) {
       const frame = dx === -1 || dx === 2 || dy === 0 || dy === 4;
       if (!frame) continue;
@@ -2398,6 +2443,7 @@ const Terrain = {
     world.setBlockGen(ox + 3, y, oz + 1, B.chest, 0);
     if (((ox + 3) >> 4) === c.cx && ((oz + 1) >> 4) === c.cz) world.setTileGen(ox + 3, y, oz + 1, { type: 'chest', slots: this.lootChest(r, 'portal') });
     // Decorative ruins can be repaired into native Nether portals.
+    return true;
   },
   lootChest(r, kind) {
     const slots = new Array(27).fill(null);
@@ -2428,28 +2474,58 @@ const Structures = {
     const tx=rx*12+2+r.int(8),tz=rz*12+2+r.int(8);if(cx!==tx||cz!==tz||!r.chance(.72))return null;
     return {kind:this.kinds[r.int(this.kinds.length)],seed:hashString(seed+':site:'+cx+':'+cz)};
   },
+  biomeAllows(kind,biome){
+    if(kind==='shipwreck')return [BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(biome);
+    if([BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(biome))return false;
+    if(kind==='obelisk')return [BIO_DESERT,BIO_BADLANDS].includes(biome);
+    if(kind==='greenhouse')return [BIO_PLAINS,BIO_FOREST,BIO_BIRCH,BIO_MEADOW].includes(biome);
+    if(['hamlet','well','bell_tower','cabin','abandoned_house','waystation'].includes(kind))return ![BIO_MARSH,BIO_RAINFOREST,BIO_MOUNTAINS].includes(biome);
+    if(kind==='aqueduct')return [BIO_PLAINS,BIO_MEADOW,BIO_DESERT,BIO_BADLANDS].includes(biome);
+    return true;
+  },
   decorate(c,cols){
     if(Game.worldInfo?.rules?.structures===false||VoxelRuntime.dimensions.active!=='engine:overworld')return false;
     const site=this.candidate(Terrain.seed,c.cx,c.cz);if(!site)return false;const r=new Rand(site.seed);
-    if(site.kind==='dungeon'){Terrain.placeDungeon(c,r);return true;}
-    if(site.kind==='portal'){Terrain.placeRuinedPortal(c,cols,r);return true;}
-    const samples=[[3,3],[12,3],[3,12],[12,12],[8,8]].map(([x,z])=>cols[x*16+z]);
-    if(samples.every(s=>s&&s.h<SEA_LEVEL-5)){
-      const y=Math.max(...samples.map(s=>s.h))+1;
-      if(y+7>=SEA_LEVEL||Math.max(...samples.map(s=>s.h))-Math.min(...samples.map(s=>s.h))>5)return false;
-      return this.build('shipwreck',c,y,r);
+    if(site.kind==='dungeon')return Terrain.placeDungeon(c,r)===true;
+    if(site.kind==='portal')return Terrain.placeRuinedPortal(c,cols,r)===true;
+    const samples=[];for(let x=2;x<=14;x++)for(let z=2;z<=14;z++)samples.push(cols[x*16+z]);
+    if(samples.some(s=>!s))return false;
+    const lo=Math.min(...samples.map(s=>s.h)),hi=Math.max(...samples.map(s=>s.h));
+    if(samples.every(s=>s.h<SEA_LEVEL-5)){
+      if(hi<1||hi+8>=SEA_LEVEL||hi-lo>4)return false;
+      return this.build('shipwreck',c,hi+1,r,{natural:true,cols});
     }
-    if(site.kind==='shipwreck')site.kind='abandoned_house';
-    if(samples.some(s=>!s||s.h<SEA_LEVEL||s.h>103)||Math.max(...samples.map(s=>s.h))-Math.min(...samples.map(s=>s.h))>3)return false;
-    return this.build(site.kind,c,Math.max(...samples.map(s=>s.h))+1,r);
+    const kind=site.kind==='shipwreck'?'abandoned_house':site.kind;
+    if(samples.some(s=>s.h<SEA_LEVEL||s.h>110||!this.biomeAllows(kind,s.biome))||hi-lo>3)return false;
+    return this.build(kind,c,hi+1,r,{natural:true,cols});
   },
-  build(kind,c,y,r){
+  validatePlan(plan,c,y,kind,underground){
+    const anchors=new Map(),natural=id=>id===AIR||id===B.water||id===B.snow||Blocks.byId[id].model==='cross';
+    let supported=0;
+    for(const p of plan.values()){
+      const def=Blocks.byId[p.id],old=world.getBlock(p.x,p.y,p.z);
+      if(old===B.lava||(underground&&old===B.water))return false;
+      if(!underground&&p.y>=y&&!natural(old))return false;
+      if(def.solid&&p.y<=y){const key=p.x+','+p.z,previous=anchors.get(key);if(!previous||p.y<previous.y)anchors.set(key,p);}
+    }
+    if(!anchors.size||(kind==='shipwreck'&&![...plan.values()].some(p=>world.getBlock(p.x,p.y,p.z)===B.water)))return false;
+    for(const p of anchors.values()){
+      const below=world.getDef(p.x,p.y-1,p.z);if(below.solid&&!below.liquid)supported++;
+      else if(kind==='shipwreck'&&[1,2,3].some(d=>world.isSolid(p.x,p.y-d,p.z))){ /* Attached hull ribs may sit slightly above the seabed. */ }
+      else return false; // No foundation that stops in midair or over a crack.
+    }
+    if(kind==='shipwreck'&&supported<Math.max(3,anchors.size*.2))return false;
+    if(underground){let cover=0,total=0;for(const p of plan.values())if(p.id===AIR){total++;if(world.isSolid(p.x,p.y,p.z))cover++;}if(total&&cover/total<.7)return false;}
+    return true;
+  },
+  build(kind,c,y,r,options={}){
     const underground=kind==='cellar'||kind==='mineshaft';if(underground)y=Math.max(9,y-18);
     if(y<2||y+13>=CHUNK_H||!this.kinds.includes(kind))return false;
-    const ox=c.cx*16+8,oz=c.cz*16+8,put=(x,h,z,id,meta=0)=>{if(!Number.isInteger(id)||!Blocks.byId[id])throw Error('Unknown structure block');if(Math.abs(x)>6||Math.abs(z)>6||h+y<1||h+y>=127)throw Error('Structure exceeded footprint');world.setBlockGen(ox+x,y+h,oz+z,id,meta);};
+    const plan=new Map(),tiles=[];
+    const ox=c.cx*16+8,oz=c.cz*16+8,put=(x,h,z,id,meta=0)=>{if(!Number.isInteger(id)||!Blocks.byId[id])throw Error('Unknown structure block');if(Math.abs(x)>6||Math.abs(z)>6||h+y<1||h+y>=127)throw Error('Structure exceeded footprint');const p={x:ox+x,y:y+h,z:oz+z,id,meta};plan.set(p.x+','+p.y+','+p.z,p);};
     const box=(x0,h0,z0,x1,h1,z1,id)=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(let h=h0;h<=h1;h++)put(x,h,z,id);};
     const floorPad=(rad=3,block=B.cobblestone)=>{for(let x=-rad;x<=rad;x++)for(let z=-rad;z<=rad;z++){put(x,-1,z,block);for(let h=-2;h>=-4;h--){if(world.isSolid(ox+x,y+h,oz+z))break;put(x,h,z,block);}}};
-    const loot=(x,h,z,rich=false)=>{put(x,h,z,B.chest);world.setTileGen(ox+x,y+h,oz+z,{type:'chest',slots:Terrain.lootChest(r,rich?'portal':'discovery')});};
+    const loot=(x,h,z,rich=false)=>{put(x,h,z,B.chest);tiles.push({x:ox+x,y:y+h,z:oz+z,tile:{type:'chest',slots:Terrain.lootChest(r,rich?'portal':'discovery')}});};
     const post=(x,z,h=4,block=B.oak_log)=>box(x,0,z,x,h-1,z,block);
     const room=(wall=B.oak_planks,roof=B.spruce_planks)=>{floorPad();box(-3,0,-3,3,3,3,wall);box(-2,0,-2,2,3,2,AIR);for(let h=0;h<4;h++)box(-4+h,4+h,-4,4-h,4+h,4,roof);
       for(const x of [-3,3])for(const z of [-3,3])post(x,z,4,B.oak_log);
@@ -2526,6 +2602,9 @@ const Structures = {
         box(-5,-1,-2,5,4,2,B.stone);box(-5,0,-1,5,3,1,AIR);for(const x of [-4,0,4]){for(const z of [-1,1])post(x,z,3);box(x,3,-1,x,3,1,B.oak_planks);}box(-5,-1,-1,5,-1,1,B.oak_planks);put(-3,2,0,B.glowstone);loot(4,0,0);break;
       default:return false;
     }
+    if(options.natural&&!this.validatePlan(plan,c,y,kind,underground))return false;
+    for(const p of plan.values())world.setBlockGen(p.x,p.y,p.z,p.id,p.meta);
+    for(const p of tiles)world.setTileGen(p.x,p.y,p.z,p.tile);
     c.recomputeHeights();return true;
   }
 };
@@ -2559,6 +2638,7 @@ const Lighting = {
 
   // Full initial lighting for a freshly generated chunk (neighbours may be unlit).
   initChunk(c) {
+    Fluids.reconcileChunk(c);
     // Flood propagation can touch thousands of cells in the same chunk. Commit
     // one revision/cancellation per affected chunk, not one per light voxel.
     const pending=ChunkManager.invalidationBatch=new Set();this.initialChunk=c;
@@ -4036,7 +4116,7 @@ const atlasNames=${JSON.stringify(Atlas.names)},Atlas={index(name){const i=atlas
 ${[coreNormalSteps,coreRleJS,createCoreCompute].map(f=>f.toString()).join('\n')}
 const CoreCompute=createCoreCompute(${JSON.stringify(CORE_KERNEL_BASE64)},true);
 ${[bidx,chunkKey,hashString,Rand,Noise,Chunk,GrowBuf,MeshBuilder,blockBoxes,drainSteps,runSteps,prepareMeshData,isolatedMesher,rleArray,storageEncodeJob,storageDecodeJob].map(f=>f.toString()).join('\n')}
-const Terrain={${methods(Terrain,['init','sample','trenchRegion','trenchAt','chunkRand','generateBaseSteps','carveCavesSteps','placeVeins'])}};
+const Terrain={${methods(Terrain,['init','sample','trenchRegion','trenchAt','chunkRand','generateBaseSteps','carveCavesSteps','stabilizeOceanSteps','solidifyContactsSteps','placeVeins'])}};
 const Mesher={${methods(Mesher,['greedySteps','faceVisible','tintFor','emitFace','lightAt','emitBox','emitCross','emitLiquid','emitModel','buildDataSteps'])}};
 function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');}catch(e){const error=new Error('Worker ZIP dependency unavailable');error.code='ZIP_UNAVAILABLE';throw error;}}}
 `;
@@ -4709,8 +4789,9 @@ const AudioSystem = {
     if (this.timer >= 0.1) {
       this.timer = 0; this.gains();
       const open=world.getSky(floor(player.x),floor(player.y+2),floor(player.z))>10;
-      const ambient = Game.running && Game.ready && !Game.paused && !document.hidden ? Weather.amount*(open?.09:.025)+(player.inWater?.045:Environment.wind.length()*.012*(open?1:.15)) : 0;
-      if(this.environmentFilter)this.environmentFilter.frequency.setTargetAtTime(player.inWater?170:open?1100:420,this.ctx.currentTime,.3);
+      const alpine=open&&!player.inWater&&world.getBiome(floor(player.x),floor(player.z))===BIO_MOUNTAINS?smoothstep(76,112,player.y):0;
+      const ambient = Game.running && Game.ready && !Game.paused && !document.hidden ? Weather.amount*(open?.09:.025)+(player.inWater?.045:Environment.wind.length()*(.012+alpine*.022)*(open?1:.15)) : 0;
+      if(this.environmentFilter)this.environmentFilter.frequency.setTargetAtTime(player.inWater?170:open?1100+alpine*850:420,this.ctx.currentTime,.3);
       this.environment.gain.setTargetAtTime(ambient, this.ctx.currentTime, 0.2);
     }
     if (Game.running && Game.ready && !Game.paused && player.onGround && !player.flying && !player.dead && Math.hypot(player.vx, player.vz) > 0.5) {
@@ -5619,7 +5700,8 @@ const Interaction = {
     this.crack.visible = false; scene.add(this.crack);
     this.buildCrackTextures();
     Events.on('atlasRebuilt', () => this.buildCrackTextures());
-    Events.on('mousedown', (btn) => { if (btn === 2) this.useCooldown = 0; if (btn === 0) this.attackCooldown = Math.min(this.attackCooldown, 0); });
+    Events.on('mousedown', (btn) => { if (btn === 2) this.useCooldown = 0; });
+    Events.on('worldReset',()=>{this.attackCooldown=0;this.breaking=null;});
   },
   buildCrackTextures() {
     for (const t of this.crackTextures) t.dispose();
@@ -5688,7 +5770,7 @@ const Interaction = {
     } else this.highlight.visible = false;
     // Left button: attack or mine
     if (active && Input.buttons[0]) {
-      if(this.targetRuntime){this.breaking=null;if(this.attackCooldown<=0){VoxelRuntime.objects.interact(this.targetRuntime,'attack');this.attackCooldown=.25;}}
+      if(this.targetRuntime){this.breaking=null;if(this.attackCooldown<=0){VoxelRuntime.objects.interact(this.targetRuntime,'attack');this.attackCooldown=this.meleeRecovery();}}
       else if (this.targetMob) { this.breaking = null; this.attack(this.targetMob); }
       else if (this.target) this.mine(dt);
       else this.breaking = null;
@@ -5840,15 +5922,16 @@ const Interaction = {
     Particles.blockBreak(x, y, z, def, 0);
     player.exhaustion += 0.005;
   },
+  meleeRecovery(){const held=Player.held(),item=held&&Items.get(held.name);return item?.tool?.kind==='axe'?.5:.32;},
   attack(mob) {
-    if (this.attackCooldown > 0) return;
+    if (this.attackCooldown > 0||!mob||mob.dead) return false;
     const held = Player.held(), item = held ? Items.get(held.name) : null;
     const dmg = item ? item.damage : 1;
-    this.attackCooldown = item && item.tool && item.tool.kind === 'axe' ? 1.0 : 0.6;
+    this.attackCooldown = this.meleeRecovery();
     const f = Player.forward();
     mob.hurt(dmg, 'player', [f[0] * 6, 3.5, f[2] * 6]);
     if (item && item.tool && item.tool.kind !== 'shears') Inventory.damageHeldTool();
-    player.exhaustion += 0.1;
+    player.exhaustion += 0.1;return true;
   },
   dropHeld(all) {
     const s = Player.held(); if (!s) return;
@@ -6867,6 +6950,7 @@ const Fluids = {
   strength(id, meta) { return meta === 0 || meta >= 8 ? 8 : 8 - meta; },
   delay(id) { return id === B.water ? 5 : 25; },
   tick(x, y, z) {
+    if(this.cool(x,y,z))return;
     const id = world.getBlock(x, y, z);
     if (!isLiquidId(id)) return;
     const meta = world.getMeta(x, y, z), drop = id === B.water ? 1 : 2, delay = this.delay(id);
@@ -6903,6 +6987,16 @@ const Fluids = {
       this.schedule(nx, y, nz, delay);
     }
   },
+  cool(x,y,z,quiet=false){
+    if(world.getBlock(x,y,z)!==B.lava||!DIRS.some(d=>d[1]!==-1&&world.getBlock(x+d[0],y+d[1],z+d[2])===B.water))return false;
+    const next=world.getMeta(x,y,z)===0?B.obsidian:B.cobblestone,c=world.chunkAt(x,z);
+    world.setBlock(x,y,z,next,0,quiet&&c&&c.state<CH_LIT?SET_SILENT:0);
+    if(!quiet)Particles.burst(x+.5,y+1,z+.5,7,[.45,.46,.45]);return true;
+  },
+  reconcileChunk(c){
+    const check=chunk=>{if(!chunk||chunk.state<CH_GENERATED)return;for(let i=chunk.blocks.indexOf(B.lava);i>=0;i=chunk.blocks.indexOf(B.lava,i+1))this.cool(chunk.cx*16+(i>>11),i&127,chunk.cz*16+((i>>7)&15),true);};
+    check(c);for(const [dx,,dz]of HDIRS)check(world.getChunk(c.cx+dx,c.cz+dz));
+  },
   canFlowInto(id, nid, x, y, z) {
     if (nid === AIR) return true;
     const nd = Blocks.byId[nid];
@@ -6913,7 +7007,7 @@ const Fluids = {
   interact(id, x, y, z) {
     const nid = world.getBlock(x, y, z);
     if (nid === B.lava && id === B.water) { world.setBlock(x, y, z, world.getMeta(x, y, z) === 0 ? B.obsidian : B.cobblestone); Particles.burst(x + 0.5, y + 1, z + 0.5, 10, [0.4, 0.4, 0.4]); return true; }
-    if (nid === B.water && id === B.lava) { world.setBlock(x, y, z, B.cobblestone); Particles.burst(x + 0.5, y + 1, z + 0.5, 10, [0.4, 0.4, 0.4]); return true; }
+    if (nid === B.water && id === B.lava) { world.setBlock(x, y, z, B.stone); Particles.burst(x + 0.5, y + 1, z + 0.5, 10, [0.4, 0.4, 0.4]); return true; }
     return false;
   }
 };
@@ -6964,6 +7058,8 @@ function runScheduledTick(x, y, z, type) {
 // React to block changes: fluids flow, gravity blocks fall, fire starts, redstone updates
 Events.on('blockChanged', (x, y, z, oldId, newId) => {
   const nd = Blocks.byId[newId];
+  if(newId===B.lava)Fluids.cool(x,y,z);
+  if(newId===B.water)for(const d of DIRS)Fluids.cool(x+d[0],y+d[1],z+d[2]);
   if (nd.liquid) Fluids.schedule(x, y, z, Fluids.delay(newId));
   if (nd.gravity) Scheduler.add(x, y, z, 2, TICK_FALL);
   if (newId === B.fire) Scheduler.add(x, y, z, 10, TICK_FIRE);
@@ -8121,13 +8217,19 @@ const WorldAtmosphere = {
       if(!Mesher.advanced)mat.fragmentShader=fragment;
       mat.needsUpdate=true;
     }
-    // A bounded stack of soft horizontal wisps makes floor mist visible from
-    // outside its region, independently of the ordinary distance fog pass.
-    const mistGeometry=new THREE.PlaneGeometry(2,2);mistGeometry.rotateX(-Math.PI/2);
+    // Empty space has no terrain fragment. Fog the existing sky/background too,
+    // otherwise a deep opening still shows bright sky between the mist wisps.
+    if(Mesher.advanced){
+      const sky=Sky.dome.material;Object.assign(sky.uniforms,this.fogUniforms);
+      sky.fragmentShader='uniform vec4 uRegionCenter[4];uniform vec4 uRegionColor[4];uniform float uRegionEnabled;uniform float uOceanAbsorb;\n'+this.fogSource+sky.fragmentShader.replace('gl_FragColor=vec4(col,1.0);','gl_FragColor=vec4(regionalFog(col,cameraPosition+normalize(vP)*600.),1.0);');sky.needsUpdate=true;
+    }
+    // Soft vertical wisps span the regional medium down through exposed holes,
+    // rather than hovering as horizontal cards above empty space.
+    const mistGeometry=new THREE.PlaneGeometry(2,2);
     this.floorMist=Array.from({length:12},()=>{
-      const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{tint:{value:new THREE.Color()},alpha:{value:0},time:{value:0}},
-        vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:'varying vec2 vUv;uniform vec3 tint;uniform float alpha;uniform float time;void main(){vec2 p=(vUv-.5)*2.;float edge=1.-smoothstep(.35,1.,length(p));float wisps=.65+.35*sin(p.x*12.+sin(p.y*9.+time*.12)+time*.09);gl_FragColor=vec4(tint,edge*wisps*alpha);}'});
+      const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{tint:{value:new THREE.Color()},alpha:{value:0},time:{value:0},top:{value:0}},
+        vertexShader:'varying vec2 vUv;varying float worldY;void main(){vUv=uv;vec4 p=modelMatrix*vec4(position,1.);worldY=p.y;gl_Position=projectionMatrix*viewMatrix*p;}',
+        fragmentShader:'varying vec2 vUv;varying float worldY;uniform vec3 tint;uniform float alpha;uniform float time;uniform float top;void main(){float p=(vUv.x-.5)*2.;float edge=1.-smoothstep(.3,1.,abs(p));float ceiling=1.-smoothstep(top-1.7,top,worldY);float wisps=.65+.35*sin(p*12.+sin(worldY*.7+time*.12)+time*.09);gl_FragColor=vec4(tint,edge*ceiling*wisps*alpha);}'});
       const mesh=new THREE.Mesh(mistGeometry,material);mesh.visible=false;this.group.add(mesh);return mesh;
     });
     this.celestial(Sky.sun,false);this.celestial(Sky.moon,true);
@@ -8137,13 +8239,20 @@ const WorldAtmosphere = {
   },
   fogSource:`
   vec3 regionalFog(vec3 col,vec3 endpoint){
+    if(uRegionEnabled<.5)return col;
     vec3 ray=endpoint-cameraPosition;float len=length(ray);vec3 dir=ray/max(len,.001);
     for(int i=0;i<4;i++){
-      vec4 region=uRegionCenter[i];vec4 tint=uRegionColor[i];
-      vec3 scale=vec3(max(region.w,1.),1.7,max(region.w,1.));
-      vec3 o=(cameraPosition-region.xyz)/scale,d=dir/scale;
-      float a=dot(d,d),b=dot(o,d),c=dot(o,o)-1.;float disc=b*b-a*c;
-      if(disc>0.&&uRegionEnabled>.5){float root=sqrt(disc);float enter=max(0.,(-b-root)/a),exitT=min(len,(-b+root)/a);float distanceInside=max(0.,exitT-enter);float fog=1.-exp(-distanceInside*tint.w);col=mix(col,tint.rgb,min(.85,fog));}
+      vec4 region=uRegionCenter[i];vec4 tint=uRegionColor[i];if(tint.w<=.00001)continue;
+      // A radial mist column, not a thin horizontal disc: exposed shafts and
+      // depressions remain filled all the way down to the supported world floor.
+      vec2 o=(cameraPosition.xz-region.xz)/max(region.w,1.),d=dir.xz/max(region.w,1.);
+      float a=dot(d,d),b=dot(o,d),c=dot(o,o)-1.;float enter=0.,exitT=len;
+      if(a<.00000001){if(c>0.)exitT=-1.;}
+      else{float disc=b*b-a*c;if(disc<0.)exitT=-1.;else{float root=sqrt(disc);enter=max(0.,(-b-root)/a);exitT=min(len,(-b+root)/a);}}
+      float lower=-2048.,upper=region.y+1.7;
+      if(abs(dir.y)<.00001){if(cameraPosition.y<lower||cameraPosition.y>upper)exitT=-1.;}
+      else{float t0=(lower-cameraPosition.y)/dir.y,t1=(upper-cameraPosition.y)/dir.y;enter=max(enter,min(t0,t1));exitT=min(exitT,max(t0,t1));}
+      if(exitT>enter&&uRegionEnabled>.5){vec3 midpoint=cameraPosition+dir*(enter+exitT)*.5;float radial=1.-smoothstep(.5,1.,length((midpoint.xz-region.xz)/max(region.w,1.)));float ceiling=1.-smoothstep(upper-1.7,upper,midpoint.y);float fog=1.-exp(-(exitT-enter)*tint.w*radial*ceiling);col=mix(col,tint.rgb,min(.88,fog));}
     }
     // Depth changes sky irradiance upstream, never the final torch-lit color.
     return col;
@@ -8197,14 +8306,14 @@ const WorldAtmosphere = {
     if(!Terrain.nCont){this.fogUniforms.uRegionEnabled.value=0;this.fogUniforms.uOceanAbsorb.value=0;return;}
     const c=Game.camera.position,rx=Math.floor(c.x/80),rz=Math.floor(c.z/80),key=rx+':'+rz+':'+Terrain.seed;
     if(key!==this.regionKey){const regions=[];for(let x=rx-1;x<=rx+1;x++)for(let z=rz-1;z<=rz+1;z++){const region=this.regionAt(x,z);if(region.present)regions.push(region);}regions.sort((a,b)=>Math.hypot(c.x-a.x,c.z-a.z)-Math.hypot(c.x-b.x,c.z-b.z));this.regions=regions.slice(0,4);this.regionKey=key;}
-    const u=this.fogUniforms;u.uRegionEnabled.value=Settings.value.fogQuality>0&&this.overworld()&&!this.isSubmerged(c)?1:0;
+    const u=this.fogUniforms;u.uRegionEnabled.value=this.regions.length>0&&Settings.value.fogQuality>0&&this.overworld()&&!this.isSubmerged(c)?1:0;
     for(let i=0;i<4;i++){const r=this.regions[i];if(!r){u.uRegionColor.value[i].set(0,0,0,0);continue;}u.uRegionCenter.value[i].set(r.x,r.y,r.z,r.radius);const color=new THREE.Color(r.color).multiplyScalar(.025+.65*Sky.skyBright);u.uRegionColor.value[i].set(color.r,color.g,color.b,r.density*(.4+.6*(1-Sky.dayFactor)+Weather.coverage*.6));}
     u.uOceanAbsorb.value=this.isSubmerged(c)?Math.max(0,this.waterDepth(c.x,c.y,c.z)-1000):0;
     for(let i=0;i<(this.floorMist?.length||0);i++){
       const mesh=this.floorMist[i],region=this.regions[Math.floor(i/3)];mesh.visible=!!region&&u.uRegionEnabled.value===1;
-      if(!mesh.visible)continue;const layer=i%3;mesh.position.set(region.x,region.y+layer*.48,region.z);mesh.scale.set(region.radius,1,region.radius);
+      if(!mesh.visible)continue;const layer=i%3,top=region.y+1.7,bottom=DeepOcean.MIN_Y;mesh.position.set(region.x,(top+bottom)/2,region.z);mesh.scale.set(region.radius,(top-bottom)/2,1);mesh.rotation.set(0,layer*Math.PI/3,0);mesh.material.uniforms.top.value=top;
       mesh.material.uniforms.tint.value.set(region.color).multiplyScalar(.025+.65*Sky.skyBright);
-      mesh.material.uniforms.alpha.value=.1*(1-layer*.2);mesh.material.uniforms.time.value=this.time;
+      mesh.material.uniforms.alpha.value=.065*(1-layer*.16);mesh.material.uniforms.time.value=this.time;
     }
   },
   setWeather(kind){this.thunder=kind==='thunder';Weather.raining=kind!=='clear';Weather.timer=5000;HUD.message(this.thunder?'Thunder front approaching':kind==='rain'?'Rain clouds gathering':'Weather clearing');},
@@ -8368,7 +8477,7 @@ const ActorLighting = {
             shader.fragmentShader='varying vec3 vRegionalWorld;uniform vec4 uRegionCenter[4];uniform vec4 uRegionColor[4];uniform float uRegionEnabled;uniform float uOceanAbsorb;\n'+WorldAtmosphere.fogSource+shader.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\ngl_FragColor.rgb=regionalFog(gl_FragColor.rgb,vRegionalWorld);');
           }
         };
-        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v4';
+        mat.customProgramCacheKey = () => previousKey + ':voxel-actor-light-v5';
         mat.needsUpdate = true;
       }
     });
