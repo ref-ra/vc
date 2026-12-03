@@ -1,6 +1,6 @@
 /* Optional derived-data cache. Never stores authoritative edits or inventory. */
 module.exports=function(namespace){
- let hash=2166136261;for(const ch of namespace)hash=Math.imul(hash^ch.charCodeAt(0),16777619);namespace='mesh2-'+(hash>>>0).toString(36);
+ let hash=2166136261;for(const ch of namespace)hash=Math.imul(hash^ch.charCodeAt(0),16777619);namespace='mesh3-oriented-'+(hash>>>0).toString(36);
  let db=null,bytes=0,disabled=false,closed=false;
  const ready=new Promise(resolve=>{if(typeof indexedDB==='undefined'){resolve(null);return;}try{const r=indexedDB.open('voxelcraft-cubic-planet-cache-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('meshes');r.onsuccess=()=>{db=r.result;if(closed){db.close();db=null;resolve(null);return;}db.onversionchange=()=>{db?.close();db=null;};resolve(db);};r.onerror=()=>resolve(null);}catch(_){resolve(null);}});
  async function run(mode,key,data){await ready;if(!db||disabled)return null;return new Promise(resolve=>{try{const tx=db.transaction('meshes',mode),store=tx.objectStore('meshes'),r=mode==='readonly'?store.get(namespace+':'+key):store.put(data,namespace+':'+key);r.onsuccess=()=>resolve(mode==='readonly'?r.result:true);r.onerror=()=>{disabled=true;resolve(null);};}catch(_){disabled=true;resolve(null);}});}

@@ -1,15 +1,15 @@
 const configAPI=require('./lib/config'),math=require('./lib/math'),makeWorld=require('./lib/world'),makeGravity=require('./lib/gravity'),makeEnvironment=require('./lib/environment'),registerEntities=require('./lib/entities'),meshWorker=require('./lib/worker'),makeUI=require('./lib/ui'),cast=require('./lib/raycast');
 exports.activate=function(ctx){
  const E={};for(const n of ['THREE','Game','player','Player','world','Input','Physics','Graphics','Avatar','Resources','Screens','Sky','HUD','Weather','Environment','Blocks','Items','Mesher','Atlas','Settings','TouchControls','Interaction','Inventory','ChunkManager','Entities','Mobs','Particles','WorldAtmosphere','Events'])E[n]=ctx.systems.get('engine:'+n);
- const T=E.THREE,p=E.player,DIM='cubic_planet:world',Dimension=ctx.classes.get('engine:RuntimeDimension');let current=null,traveling=false,ui;
+ const T=E.THREE,p=E.player,DIM='cubic_planet:world',Dimension=ctx.classes.get('engine:RuntimeDimension');let current=null,traveling=false,ui,sourceCameraFar=null;
  const active=()=>!!current&&ctx.dimensions.current()===DIM,get=()=>current;
  const actors=registerEntities(ctx,E,active,get);
  ctx.workers.register('cubic_planet.mesh',{category:'world',handler:meshWorker.handler(),validate:p=>p&&p.config&&[p.cx,p.cy,p.cz].every(n=>Number.isInteger(n)&&Math.abs(n)<64)&&Array.isArray(p.edits)&&p.edits.length<=32768&&p.ids&&Array.isArray(p.defs),validateResult:d=>d&&d.position instanceof Float32Array&&d.position.length<=16*16*16*6*12&&d.position.length%3===0&&d.index instanceof Uint32Array&&d.index.length%3===0&&d.position.every(Number.isFinite)});
  ctx.workers.register('cubic_planet.empty',{category:'world',handler:async function emptyPlanetBacking(p,job){await job.cooperate();return {blocks:new Uint8Array(32768),meta:new Uint8Array(32768),biomes:new Uint8Array(256),height:new Uint8Array(256),cols:Array(256).fill(null)};},validate:p=>p&&Number.isInteger(p.cx)&&Number.isInteger(p.cz)});
  ctx.classes.register('cubic_planet:Planet',class Planet extends Dimension{
   constructor(options={}){super(options);this.config=configAPI.validate(options.config);this.seed=this.config.seed;this.terrainTask='cubic_planet.empty';this.decorate=false;this.W=makeWorld(ctx,E,this.config);this.G=makeGravity(E,this.W);this.env=makeEnvironment(E,this.W,this.G);this.W.group.visible=false;this.spawn=this.G.spawn();this.frame=null;this.startedPregen=false;}
-  onEnter(){current=this;this.W.group.visible=true;this.W.rebuildFar();this.G.initialize(this.frame);this.W.update();}
-  onLeave(){E.Game.camera.up.set(0,1,0);this.W.group.visible=false;this.W.reset();if(current===this)current=null;}
+  onEnter(){if(sourceCameraFar===null)sourceCameraFar=E.Game.camera.far;current=this;this.W.group.visible=true;this.W.rebuildFar();this.G.initialize(this.frame);this.W.update();}
+  onLeave(){E.Game.camera.up.set(0,1,0);E.Game.camera.far=sourceCameraFar||1000;E.Game.camera.updateProjectionMatrix();this.W.group.visible=false;this.W.reset();if(current===this)current=null;}
   serialize(){const d=this.W.serialize();d.gravity=this.G.snapshot();return d;}
   restore(d){this.W.restore(d);this.frame=d?.gravity||null;if(active()){this.G.initialize(this.frame);}}
   dispose(){this.W.dispose();this.env.dispose();if(current===this)current=null;super.dispose();}

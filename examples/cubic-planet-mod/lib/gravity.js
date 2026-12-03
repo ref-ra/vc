@@ -1,8 +1,8 @@
 /* Cartesian capsule versus Cartesian voxels, with a continuously transported frame. */
 module.exports=function(E,W){
- const T=E.THREE,p=E.player,V=a=>new T.Vector3(...a),state={up:new T.Vector3(0,1,0),forward:new T.Vector3(0,0,-1),velocity:new T.Vector3(),pitch:0,ground:false,fall:0,initialized:false};
+ const T=E.THREE,p=E.player,V=a=>new T.Vector3(...a),state={up:new T.Vector3(0,1,0),forward:new T.Vector3(0,0,-1),velocity:new T.Vector3(),pitch:0,ground:false,fall:0,initialized:false,jumpBuffer:0,coyote:0,jumpHeld:false};
  const vec=o=>new T.Vector3(o.x,o.y,o.z),solid=(x,y,z)=>E.Blocks.byId[W.block(x,y,z)]?.solid;
- function initialize(data){p.h=1.8;p.eyeHeight=1.62;p.lowPose=p.swimming=false;state.up.copy(V(W.state.kernel.normal([p.x,p.y,p.z])));const candidate=data?.forward;if(Array.isArray(candidate)&&candidate.length===3&&candidate.every(Number.isFinite))state.forward.fromArray(candidate);else state.forward.fromArray(W.state.kernel.frames[W.state.config.start][2]).negate();state.forward.addScaledVector(state.up,-state.forward.dot(state.up));if(state.forward.lengthSq()<.001)state.forward.set(0,0,1).cross(state.up);state.forward.normalize();state.velocity.set(0,0,0);state.pitch=Number.isFinite(data?.pitch)?Math.max(-1.5,Math.min(1.5,data.pitch)):0;state.initialized=true;state.ground=false;state.fall=0;}
+ function initialize(data){p.h=1.8;p.eyeHeight=1.62;p.lowPose=p.swimming=false;state.up.copy(V(W.state.kernel.normal([p.x,p.y,p.z])));const candidate=data?.forward;if(Array.isArray(candidate)&&candidate.length===3&&candidate.every(Number.isFinite))state.forward.fromArray(candidate);else state.forward.fromArray(W.state.kernel.frames[W.state.config.start][2]).negate();state.forward.addScaledVector(state.up,-state.forward.dot(state.up));if(state.forward.lengthSq()<.001)state.forward.set(0,0,1).cross(state.up);state.forward.normalize();state.velocity.set(0,0,0);state.pitch=Number.isFinite(data?.pitch)?Math.max(-1.5,Math.min(1.5,data.pitch)):0;state.initialized=true;state.ground=false;state.fall=0;state.jumpBuffer=state.coyote=0;state.jumpHeld=false;}
  function eye(){return vec(p).addScaledVector(state.up,p.eyeHeight||1.62).toArray();}
  function look(){return state.forward.clone().multiplyScalar(Math.cos(state.pitch)).addScaledVector(state.up,Math.sin(state.pitch)).normalize().toArray();}
  function collide(pos,up,velocity,radius=.29,height=1.8){
@@ -19,8 +19,8 @@ module.exports=function(E,W){
   body.x=pos.x;body.y=pos.y;body.z=pos.z;return ground;
  }
  function update(dt){dt=Math.max(0,Math.min(.05,dt));if(!state.initialized)initialize();if(p.dead)return;const keys=E.Input.keys,controls=E.Input.active(),target=V(W.state.kernel.normal([p.x,p.y,p.z])),rotation=new T.Quaternion().setFromUnitVectors(state.up,target);
-  // Transport heading and inertial velocity through the frame change. Actual
-  // position is never remapped, wrapped or teleported at an edge/corner.
+  // Transport heading through the frame change; velocity stays Cartesian.
+  // Position is never remapped, wrapped or teleported at an edge/corner.
   state.forward.applyQuaternion(rotation).normalize();state.up.copy(target);
   const [dx,dy]=E.Input.consumeMouse();if(controls){state.forward.applyAxisAngle(state.up,-dx*.0022*E.Settings.value.sensitivity);state.pitch=Math.max(-1.5,Math.min(1.5,state.pitch-dy*.0022*E.Settings.value.sensitivity));}
   const right=state.forward.clone().cross(state.up).normalize();let x=controls?(E.TouchControls.moveX||0)+(keys.KeyD?1:0)-(keys.KeyA?1:0):0,z=controls?(E.TouchControls.moveZ||0)+(keys.KeyW?1:0)-(keys.KeyS?1:0):0;
@@ -28,16 +28,28 @@ module.exports=function(E,W){
   p.sprinting=controls&&(keys.ControlLeft||keys.ControlRight)&&z>0;p.sneaking=controls&&(keys.ShiftLeft||keys.ShiftRight);const feet=vec(p).addScaledVector(state.up,.35),ey=V(eye());p.inWater=W.block(feet.x,feet.y,feet.z)===W.ids.water;p.headInWater=W.block(ey.x,ey.y,ey.z)===W.ids.water;p.inLava=W.block(feet.x,feet.y,feet.z)===W.ids.lava;
   const desired=state.forward.clone().multiplyScalar(z).addScaledVector(right,x);if(desired.length()>1)desired.normalize();desired.multiplyScalar(p.inWater?3:p.sneaking?2:p.sprinting?7:4.4);
   const radial=state.velocity.dot(state.up),tangent=state.velocity.clone().addScaledVector(state.up,-radial),blend=1-Math.exp(-(state.ground?16:5)*dt);tangent.lerp(desired,blend);state.velocity.copy(tangent).addScaledVector(state.up,radial);
-  const jump=controls&&(keys.Space||E.TouchControls.jumpHeld);if(p.flying&&E.Player.isCreative()){state.velocity.addScaledVector(state.up,((jump?7:0)-(p.sneaking?7:0)-radial)*(1-Math.exp(-12*dt)));}
-  else{if(jump&&(state.ground||p.inWater)){state.velocity.addScaledVector(state.up,(p.inWater?4:8.4)-state.velocity.dot(state.up));state.ground=false;}state.velocity.addScaledVector(state.up,-(p.inWater?6:W.state.boots?40:32)*dt);}
+  const jump=!!(controls&&keys.Space);
+  if(jump&&!state.jumpHeld)state.jumpBuffer=.14;else state.jumpBuffer=Math.max(0,state.jumpBuffer-dt);
+  state.jumpHeld=jump;
+  // Probe the tiny contact skin without moving the real body. Coyote time and
+  // input buffering prevent a brief edge/contact gap from swallowing a press.
+  if(!state.ground&&state.velocity.dot(state.up)<=0){const probe=vec(p).addScaledVector(state.up,-.045);state.ground=collide(probe,state.up,state.velocity.clone()).ground;}
+  state.coyote=state.ground ? .10 : Math.max(0,state.coyote-dt);
+  const gravity=p.inWater?6:W.state.boots?40:32;if(p.flying&&E.Player.isCreative()){state.velocity.addScaledVector(state.up,((jump?7:0)-(p.sneaking?7:0)-radial)*(1-Math.exp(-12*dt)));}
+  else{if((state.jumpBuffer>0&&state.coyote>0)||(jump&&p.inWater)){
+   // 1.65-block ballistic apex leaves clearance at both 20 and 60 Hz, even
+   // with Heavy Boots. 8.4 at gravity 32 had barely a one-block ideal apex.
+   state.velocity.addScaledVector(state.up,(p.inWater?4:Math.sqrt(2*gravity*1.65))-state.velocity.dot(state.up));
+   state.ground=false;state.jumpBuffer=state.coyote=0;
+  }state.velocity.addScaledVector(state.up,-gravity*dt);}
   const before=state.velocity.dot(state.up),wasGround=state.ground;state.ground=stepBody(p,state.velocity,state.up,dt);p.onGround=state.ground;p.vx=state.velocity.x;p.vy=state.velocity.y;p.vz=state.velocity.z;p.pitch=state.pitch;p.yaw=Math.atan2(-state.forward.x,-state.forward.z);
   if(!state.ground)state.fall=Math.max(state.fall,-before);else{if(!wasGround&&state.fall>14&&!p.inWater&&!p.flying)E.Player.damage(Math.floor((state.fall-14)*.65),'fell on a planetary surface');state.fall=0;}
-  if(p.inLava)E.Player.damage(1,'burned in planetary lava');if(vec(p).length()>W.state.config.size*6)respawn();
+  if(p.inLava)E.Player.damage(1,'burned in planetary lava');if(vec(p).length()>Math.max(16384,W.state.config.size*16))respawn();
   if(p.inWater)state.velocity.multiplyScalar(Math.exp(-1.7*dt));
  }
  function camera(dt){if(!state.initialized)initialize();const forward=V(look()),right=forward.clone().cross(state.up).normalize(),up=right.clone().cross(forward).normalize(),matrix=new T.Matrix4().makeBasis(right,up,forward.clone().negate()),q=new T.Quaternion().setFromRotationMatrix(matrix),camera=E.Game.camera;
   camera.up.copy(state.up);camera.quaternion.slerp(q,1-Math.exp(-14*Math.min(.1,Math.max(dt,.001))));camera.position.fromArray(eye());if(E.Settings.value.thirdPerson)camera.position.addScaledVector(forward,-4);
-  camera.far=Math.max(600,W.state.config.size*4);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  camera.far=Math.max(10000,vec(p).length()+W.state.config.size*2);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   // No upright first-person limb is allowed to remain floating through the view.
   E.Avatar.hand.visible=E.Avatar.offHand.visible=E.Avatar.root.visible=false;
  }

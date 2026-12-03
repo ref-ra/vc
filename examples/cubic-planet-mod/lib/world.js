@@ -1,6 +1,6 @@
 const makeKernel=require('./kernel'),makeCache=require('./cache');
 module.exports=function(ctx,E,config){
- const T=E.THREE,ids=Object.fromEntries(Object.entries(E.Blocks.byName).map(([n,d])=>[n,d.id])),defs=E.Blocks.byId.map(d=>({opaque:d.opaque,tiles:d.tiles,tint:d.tint&&typeof d.tint==='object'?d.tint.top:d.tint}));
+ const T=E.THREE,ids=Object.fromEntries(Object.entries(E.Blocks.byName).map(([n,d])=>[n,d.id])),defs=E.Blocks.byId.map(d=>({opaque:d.opaque,tiles:d.tiles,tint:d.tint}));
  if(!ids.snow_block)ids.snow_block=ids.white_wool;
  const state={config,kernel:makeKernel(config,ids),edits:new Map(),meta:new Map(),tiles:new Map(),chunks:new Map(),cache:new Map(),epoch:1,revision:0,ticks:[],time:6000,weather:0,boots:false,steadfast:0,pregen:{running:false,done:0,total:0,cursor:0,mode:'none'},error:''};
  const cache=makeCache(JSON.stringify(config)+JSON.stringify(defs));

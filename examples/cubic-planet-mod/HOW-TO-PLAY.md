@@ -1,6 +1,17 @@
-# Cubic Planet 0.1.0 — playable six-face foundation
+# Cubic Planet 0.1.0 — Atmosphere & Traversal update
 
 **This is an independent native VoxelCraft extension inspired by the supplied Cubism concept, not a complete or source-faithful port of Cubism 0.2.0.** There is no Java/Fabric/Minecraft dependency. The six faces are parts of one editable Cartesian voxel volume in one saved planet dimension, not six maps or a decorative world shell. The Overworld remains your return destination.
+
+## Updating the first ZIP safely
+
+This is the **Atmosphere & Traversal** maintenance revision. The runtime version remains **0.1.0** deliberately: VoxelCraft requires an exact version match to load an existing modded save. The dimension IDs, density/seed algorithm and save schema are unchanged; terrain is not regenerated differently. The manifest revision is `atmosphere-traversal-2`.
+
+1. **Export your world and the old mod ZIP first.** Return to the source world and export again so you have a safe return snapshot as well.
+2. In Mods, disable the old Cubic Planet. If VoxelCraft requires explicitly discarding the inactive planet snapshot before unloading, only consent **after verifying your exported backup**; that snapshot remains in your exported world, not in the discarded session.
+3. Check **Replace an installed, disabled version**, import the new ZIP, then **Review & enable** again. The installed card should say **Cubic Planet — Atmosphere & Traversal**. Updating the game or downloading a file alone does not update an installed ZIP.
+4. Load/import your exported world with this updated mod enabled. Keep both backups until you have verified your planet, builds and inventory. This replacement does not require starting over.
+
+Old derived section meshes are intentionally bypassed by a new cache namespace so incorrectly oriented textures cannot survive the update. This does not delete block edits or containers.
 
 ## Install and start
 
@@ -15,11 +26,21 @@
 ## Controls
 
 - WASD / native touch stick: tangent-plane movement. Mouse / native touch drag: look.
-- Space / Jump: jump; hold to swim upward in local gravity. Shift / Sneak: slower movement. Ctrl+forward: sprint. One-block voxel steps may require jumping.
+- Space / Jump: jump; hold to swim upward in local gravity. Shift / Sneak: slower movement. Ctrl+forward: sprint. One-block ledges are jumpable, including with Heavy Boots. Jump timing includes a short input buffer/contact grace period. Walking alone does not automatically climb full cubes.
 - Left click / Mine: native timed mining, mod-owned Cartesian block removal. Right click / Use: build, open chest, equip armor or use supported buckets/bow.
 - E / Bag: native inventory and 2×2 recipes. Numbers / wheel: hotbar. Q: drop held item. F: creative pick block.
 - Creative mode is the game's ordinary mode switch. Double-tap Jump enables native creative flight; the mod flies in the local frame. This is useful for inspecting the entire cube from space. No separate six-map skybox is substituted for the planet.
 - **P / Planet**: coordinates (face, U/V), generation settings, progress/error status, Return and rain toggle. The six-face net is a coordinate preview, **not** a live 3D terrain preview.
+
+## Surface sky and the trip to space
+
+Every face now has its own gravity-aligned blue sky, sun, soft cloud field and atmospheric horizon. **Local solar time is synchronized across faces**: walking around an edge at midday no longer drops you into a completely dark hemisphere. Night still happens as time advances, but terrain retains soft fill light so you can navigate. This is an artistic local-sun model, not one physically consistent astronomical light for all six sides.
+
+The atmosphere is deliberately tall, independent of planet size. It stays strongly blue near the surface and on ordinary towers, thins gradually over hundreds of blocks, and reaches fully starry space around **2,400 blocks above the ideal surface**. At the standard 7-block/second creative ascent, that is roughly **5 minutes 43 seconds** of continuous climbing, not a few jumps. Use creative flight to make the trip; the existing build/edit bounds are unchanged. The old short-distance auto-respawn boundary no longer interrupts the ascent. Rain ends above the low cloud/weather band. Looking back down shows the actual cube, which becomes small at such a large altitude.
+
+This is a game-scale atmospheric gradient, not a true Earth-sized atmosphere or physically simulated volumetric scattering. Clouds are procedural sky clouds, not solid blocks. The sun is overhead around local noon; look up to see its disc and glow.
+
+Block top/bottom/side tiles **and their UV directions** now follow each block's dominant local face. Grass tops and log ends point outward rather than always toward world +Y; side textures keep their local vertical. Grass tint applies to its top rather than staining every side. The underlying voxels stay Cartesian, so transitions at sharp block-frame boundaries remain discrete; this is not support for arbitrary rotated shaped blocks.
 
 ## Terrain and content in this version
 
