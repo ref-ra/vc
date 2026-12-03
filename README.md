@@ -87,6 +87,12 @@ Choose **Mods → Download Nexus ZIP · Portals & Guns**, import that ZIP, then 
 
 See the [Nexus player guide](examples/nexus-mod/HOW-TO-PLAY.md) for controls, placement, save and rendering limitations. This is separate from the original [Pocket Realm guide](examples/starter-mod/HOW-TO-PLAY.md): Pocket Realms still uses right-click / Use on its purple ring. Installed cards have **Read guide**, which never enables code. Neither example needs obsidian or flint & steel.
 
+## Cubic Planet — six-face playable foundation
+
+A separate native mod in **[examples/cubic-planet-mod/](examples/cubic-planet-mod/README.md)**. Build its importable ZIP with `node tools/package-cubic-planet.cjs`, then import/review/enable in Mods and use **◈ Cubic Planet · P**. One connected editable voxel cube has six traversable faces, rounded-edge gravity/camera transport, 3D section streaming, custom terrain/climate, configuration/presets, surface-band pre-generation, save/load and return to the untouched source world. No engine replacement or Java dependencies.
+
+**Version 0.1.0 is not complete Cubism 0.2.0 parity.** Shaped blocks, native machines/redstone, full fluid/light simulation, vehicles, Budding Bedrock and multiplayer remain unsupported. Read the [player guide](examples/cubic-planet-mod/HOW-TO-PLAY.md) and [feature/limitation matrix](examples/cubic-planet-mod/COMPATIBILITY.md) before using a valuable world. This ZIP is packaged separately, not embedded in the launcher's bundled example downloads.
+
 ## Odyssey — Moon landing & EVA
 
 The third independent example: **Mods → Download Odyssey ZIP · Rocket to Moon**. Import, review & enable, then start/resume the overworld. **J** spawns a rocket, **K** boards nearby, **L** starts a ten-second countdown and **C** cycles cameras. Ride accelerating lift-off, the Earth reveal, staging and powered lunar descent. At TOUCHDOWN, **K / Step onto Moon** enters an actual explorable, editable, saved lunar dimension. **O / Return to Earth** brings you home from anywhere on the Moon. Touch buttons, low-gravity jumps, a return lander/flag and four collectible survey samples are included.

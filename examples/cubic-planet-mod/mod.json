@@ -1,0 +1,8 @@
+{
+  "format":"voxelcraft-mod","formatVersion":1,"id":"cubic_planet",
+  "name":"Cubic Planet — Six-face survival foundation","version":"0.1.0","engine":"^1.0.0",
+  "author":"VoxelCraft examples","license":"MIT","main":"main.js",
+  "description":"One connected editable voxel cube in space, with rounded edges, transported gravity/camera, six-face biomes, caves, oceans, structures, configuration and bounded streaming. Independent concept adaptation, not complete Cubism 0.2.0 parity. Read HOW-TO-PLAY and COMPATIBILITY before enabling.",
+  "permissions":["classes","systems","events","entities","physics","render","ui","patch","dimensions","workers"],
+  "dependencies":{},"optionalDependencies":{}
+}

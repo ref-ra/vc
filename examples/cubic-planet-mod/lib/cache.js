@@ -1,0 +1,8 @@
+/* Optional derived-data cache. Never stores authoritative edits or inventory. */
+module.exports=function(namespace){
+ let hash=2166136261;for(const ch of namespace)hash=Math.imul(hash^ch.charCodeAt(0),16777619);namespace='mesh2-'+(hash>>>0).toString(36);
+ let db=null,bytes=0,disabled=false,closed=false;
+ const ready=new Promise(resolve=>{if(typeof indexedDB==='undefined'){resolve(null);return;}try{const r=indexedDB.open('voxelcraft-cubic-planet-cache-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('meshes');r.onsuccess=()=>{db=r.result;if(closed){db.close();db=null;resolve(null);return;}db.onversionchange=()=>{db?.close();db=null;};resolve(db);};r.onerror=()=>resolve(null);}catch(_){resolve(null);}});
+ async function run(mode,key,data){await ready;if(!db||disabled)return null;return new Promise(resolve=>{try{const tx=db.transaction('meshes',mode),store=tx.objectStore('meshes'),r=mode==='readonly'?store.get(namespace+':'+key):store.put(data,namespace+':'+key);r.onsuccess=()=>resolve(mode==='readonly'?r.result:true);r.onerror=()=>{disabled=true;resolve(null);};}catch(_){disabled=true;resolve(null);}});}
+ return {ready,async get(key){return run('readonly',key);},async put(key,data){const n=Object.values(data).reduce((s,a)=>s+(a?.byteLength||0),0);if(bytes+n>32*1024*1024)throw Error('Pre-generation session reached its 32 MiB cache budget; choose a smaller planet');bytes+=n;const ok=await run('readwrite',key,data);if(!ok)throw Error('Planet cache storage unavailable or full');return true;},close(){closed=true;disabled=true;db?.close();db=null;},get bytes(){return bytes;}};
+};
