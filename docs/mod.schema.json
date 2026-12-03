@@ -19,7 +19,7 @@
     "permissions": {
       "oneOf": [
         {"type": "array", "items": {"const": "*"}, "minItems": 1, "maxItems": 1},
-        {"type": "array", "uniqueItems": true, "items": {"enum": ["classes", "systems", "events", "entities", "physics", "render", "dimensions", "workers", "resources", "audio", "input", "ui", "network", "bindings", "patch"]}}
+        {"type": "array", "uniqueItems": true, "items": {"enum": ["classes", "systems", "events", "entities", "physics", "render", "dimensions", "workers", "resources", "audio", "input", "ui", "network", "bindings", "patch", "simulation"]}}
       ]
     },
     "dependencies": {"$ref": "#/$defs/dependencies"},

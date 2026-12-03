@@ -7,7 +7,7 @@ export type Constructor<T = any> = new (...args: any[]) => T;
 export type Cleanup = () => void | Promise<void>;
 export type Capability = 'classes' | 'systems' | 'events' | 'entities' | 'physics' |
   'render' | 'dimensions' | 'workers' | 'resources' | 'audio' | 'input' | 'ui' |
-  'network' | 'bindings' | 'patch';
+  'network' | 'bindings' | 'patch' | 'simulation';
 export type HookPhase = 'update' | 'tick' | 'beforeRender' | 'afterRender' |
   'input' | 'start' | 'stop' | 'ready';
 export interface ModManifest {
@@ -120,6 +120,7 @@ export interface ModContext {
   readonly package: ModPackageAssets | null;
   discover(): RuntimeDiscovery;
   inspect(id: RuntimeId): any;
+  readonly simulations: SimulationRegistry;
   readonly classes: ClassRegistry;
   readonly systems: {
     register<T>(id: RuntimeId, value: T, options?: { version?: string; metadata?: Json;
@@ -159,9 +160,70 @@ export interface ModContext {
   readonly network: { register(id: RuntimeId, transport: DataTransport): { send(data: Json): void } };
   readonly bindings: { open(): BindingSession; connect(port: MessagePort): () => void };
 }
+/** Independent state; these APIs never swap the native world singleton. */
+export interface VoxelStore {
+  readonly maxChunks: number;
+  get(x: number, y: number, z: number): number;
+  set(x: number, y: number, z: number, value: number): void;
+  compact(): void;
+  clear(): void;
+  snapshot(): {key: string; rle: number[]}[];
+  restore(data: Json): void;
+}
+export interface SimulationEnvironment {
+  readonly id: RuntimeId;
+  readonly config: any;
+  /** Require render permission; created lazily and independent of Game.scene/camera. */
+  readonly scene: any;
+  readonly camera: any;
+  provide<T>(name: string, value: T, dispose?: (value: T) => void): T;
+  get<T = any>(name: string): T;
+  defer(cleanup: () => void): void;
+  voxels(options?: {maxChunks?: number}): VoxelStore;
+  input(): {active: boolean; mouse: [number, number]; keys: Record<string, boolean>; buttons: Record<string, boolean>; moveX: number; moveZ: number};
+  submit<T = any>(type: string, options?: Record<string, any>): TaskHandle<T>;
+  invalidate(): void;
+}
+export interface SimulationAdapter {
+  update?(dt: number): void;
+  tick?(dt: number): void;
+  render?(frame: {renderer: any; scene: any; camera: any; target: any; dt: number}): void;
+  command?(data: Json): Json | void;
+  serialize?(): Json;
+  restore?(state: Json): void;
+  dispose?(): void;
+}
+export interface SimulationOptions {tickRate?: number; persistent?: boolean; paused?: boolean}
+export interface SimulationInfo {
+  id: RuntimeId; owner: string; provider: RuntimeId; version: string;
+  status: 'running' | 'paused' | 'faulted'; focused: boolean;
+  persistent: boolean; tickRate: number; elapsed: number; ticks: number;
+  droppedTime: number; pending: number;
+}
+export interface SimulationHandle {
+  readonly id: RuntimeId;
+  info(): SimulationInfo;
+  get<T = any>(service: string): T;
+  pause(): void;
+  resume(): void;
+  /** Ready game required. Suppresses native simulation/rendering, not other simulations. */
+  focus(): void;
+  release(): void;
+  command(data: Json): Json;
+  render(options: {camera: any; target?: any; dt?: number; viewport?: [number, number, number, number]; clear?: boolean}): void;
+  destroy(): boolean;
+}
+export interface SimulationRegistry {
+  register(id: RuntimeId, factory: (environment: SimulationEnvironment) => SimulationAdapter, options?: {version?: string}): () => boolean;
+  create(id: RuntimeId, provider: RuntimeId, config?: Json, options?: SimulationOptions): SimulationHandle;
+  get(id: RuntimeId): SimulationHandle;
+  list(): SimulationInfo[];
+}
 /** CommonJS ZIP entrypoints receive this narrowed context. */
 export interface PackagedModContext extends ModContext { readonly package: ModPackageAssets }
 export interface RuntimeDiscovery {
+  simulations: SimulationInfo[];
+  simulationProviders: {id: RuntimeId; owner: string; version: string}[];
   version: string;
   classes: ClassInfo[];
   systems: { id: RuntimeId; owner: string; version: string; metadata: Json }[];

@@ -200,3 +200,18 @@ LD_LIBRARY_PATH=/tmp/al2023/lib node --test --test-concurrency=1 tests/*.test.cj
 ## License
 
 [MIT](LICENSE)
+
+
+### Independent simulations and custom games
+
+Trusted mods can now request `simulation` to register independently scheduled
+world/game providers with their own state, services, scenes/cameras and worker
+jobs. A foreground driver can replace native gameplay/rendering while other
+simulations keep running. An optional signed-XYZ sparse voxel store avoids the
+native column world's height constraint. Vanilla worlds and existing mods keep
+their normal behavior unless a driver explicitly takes control.
+
+See [the API, scope and remaining adapter work](docs/SIMULATIONS.md) and the
+[Simulation Lab example](examples/simulation-lab/README.md). Build its importable
+ZIP with `node tools/package-simulation-lab.cjs`. This foundation does not yet
+make native mobs, fluids, lighting or vehicles instance-aware.

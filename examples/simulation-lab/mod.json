@@ -1,0 +1,8 @@
+{
+  "format":"voxelcraft-mod","formatVersion":1,"id":"simulation_lab",
+  "name":"Simulation Lab — Independent Worlds","version":"1.0.0","engine":"^1.0.0",
+  "main":"main.js","license":"MIT",
+  "description":"Two independently ticking custom worlds, different gravity providers, signed-height voxel storage, and a split-screen custom game driver. Requires the simulation-enabled VoxelCraft build.",
+  "permissions":["simulation","systems","events","render","input","ui"],
+  "dependencies":{},"optionalDependencies":{}
+}

@@ -189,7 +189,7 @@ const Chat = {
         e.stopImmediatePropagation();return;
       }
       if(e.ctrlKey||e.metaKey||e.altKey||BrowserShell.editable(e.target)||e.target?.tagName==='SELECT'||!Game.running||!Game.ready||Game.paused||player.dead||Screens.isOpen()||ModUI.isOpen()||ControlLayout.editing)return;
-      if(['KeyT','Enter','Slash'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();this.open(e.code==='Slash'?'/':'');}
+      if(!VoxelRuntime.simulations.exclusive()&&['KeyT','Enter','Slash'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();this.open(e.code==='Slash'?'/':'');}
     },true);
     Events.on('worldReset',()=>{this.close(false);this.messages=[];this.render();});
     this.add('system','Local single-player chat. T / Enter opens chat; / opens commands. Try /help.');
