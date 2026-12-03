@@ -101,12 +101,46 @@ exports.activate = (ctx) => {
   const panel = document.createElement("section");
   panel.setAttribute("aria-label", "Independent simulation lab");
   panel.innerHTML =
-    '<strong>SIMULATION LAB</strong><p>Two worlds · two gravity rules</p><nav><button data-action="split">Split view</button><button data-action="a">Control A</button><button data-action="b">Control B</button><button data-action="reverse">Reverse gravity B</button><button data-action="pause">Pause / resume B</button><button data-action="return">Return to VoxelCraft</button></nav><output aria-live="polite"></output>';
-  ctx.ui.mount(
+    '<strong>SIMULATION LAB</strong><p>Two worlds · two gravity rules</p><nav><button data-action="split">Split view · J</button><button data-action="a">Control A · K</button><button data-action="b">Control B · L</button><button data-action="reverse">Reverse gravity B · U</button><button data-action="pause">Pause / resume B · I</button><button data-action="return">Return to VoxelCraft · O</button></nav><output aria-live="polite"></output>';
+  panel.hidden = true;
+  const mount = ctx.ui.mount(
     panel,
     ":host{position:fixed;top:12px;left:12px;z-index:25;max-width:calc(100vw - 24px);font:13px system-ui;color:#d8f9f3}section{background:#09151ee8;padding:14px;border:1px solid #416475;border-radius:12px}p{margin:5px 0 10px}nav{display:flex;gap:6px;flex-wrap:wrap;max-width:560px}button{padding:9px;background:#193646;color:inherit;border:1px solid #476677;border-radius:5px;cursor:pointer}output{display:block;margin-top:8px}",
   );
+  // Keep this gameplay panel inside the game container, not as a separate
+  // body-level application UI. The runtime still owns and removes the mount.
+  document.getElementById("app").appendChild(mount.host);
   const output = panel.querySelector("output");
+  // Activation may happen on the title screen. Mounting is not permission to
+  // show gameplay UI over the launcher, loading screen, pause or native menus.
+  function syncVisibility() {
+    const overlays = ["start", "loading", "pause", "mods", "screen", "death"];
+    const blocked = overlays.some((id) => {
+      const node = document.getElementById(id);
+      return node && !node.classList.contains("hidden");
+    });
+    const visible = game.running && game.ready && !game.paused && !blocked;
+    panel.hidden = !visible;
+    mount.host.hidden = !visible;
+  }
+  function hide() {
+    panel.hidden = true;
+    mount.host.hidden = true;
+  }
+  hide();
+  // Pause/menu changes also happen while focused, when native render hooks and
+  // simulation updates may not run. Observe only the engine's overlay elements;
+  // never leave an untracked timer polling on the title screen.
+  const observer = new MutationObserver(syncVisibility);
+  for (const id of ["start", "loading", "pause", "mods", "screen", "death"]) {
+    const node = document.getElementById(id);
+    if (node)
+      observer.observe(node, { attributes: true, attributeFilter: ["class"] });
+  }
+  ctx.defer(() => observer.disconnect());
+  ctx.hook("start", hide);
+  ctx.hook("stop", hide);
+  ctx.hook("update", syncVisibility);
   function prepare() {
     const ids = new Set(ctx.simulations.list().map((e) => e.id));
     for (const [i, name] of ["a", "b"].entries())
@@ -122,12 +156,11 @@ exports.activate = (ctx) => {
         "simulation_lab:SplitScreen",
       );
   }
-  panel.addEventListener("click", (event) => {
-    const action = event.target.dataset.action;
+  function action(action) {
     if (!action) return;
     try {
-      if (!game.running || !game.ready)
-        throw Error("Start a VoxelCraft world first.");
+      syncVisibility();
+      if (panel.hidden) return;
       prepare();
       const a = ctx.simulations.get("simulation_lab:a"),
         b = ctx.simulations.get("simulation_lab:b"),
@@ -149,7 +182,25 @@ exports.activate = (ctx) => {
     } catch (error) {
       output.textContent = error.message;
     }
+  }
+  panel.addEventListener("click", (event) =>
+    action(event.target.dataset.action),
+  );
+  // Pointer lock sends desktop clicks to the canvas, not DOM buttons. Provide
+  // in-game shortcuts instead of requiring users to leave gameplay to operate UI.
+  const shortcuts = {
+    KeyJ: "split",
+    KeyK: "a",
+    KeyL: "b",
+    KeyU: "reverse",
+    KeyI: "pause",
+    KeyO: "return",
+  };
+  ctx.events.onEngine("keypress", (code) => action(shortcuts[code]));
+  ctx.hook("ready", () => {
+    prepare();
+    syncVisibility();
   });
-  ctx.hook("ready", prepare);
   if (game.running && game.ready) prepare();
+  syncVisibility();
 };

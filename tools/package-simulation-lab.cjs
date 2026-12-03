@@ -34,7 +34,7 @@ if (require.main === module)
     .then((bytes) => {
       const output = path.join(
         root,
-        "releases/voxelcraft-simulation-lab-1.0.0.zip",
+        "releases/voxelcraft-simulation-lab-1.0.1.zip",
       );
       fs.mkdirSync(path.dirname(output), { recursive: true });
       fs.writeFileSync(output, bytes);

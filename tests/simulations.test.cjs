@@ -601,7 +601,7 @@ test(
         ]);
         assert.equal(
           download.suggestedFilename(),
-          "voxelcraft-simulation-lab-1.0.0.zip",
+          "voxelcraft-simulation-lab-1.0.1.zip",
         );
         const filename = await download.path();
         const zip = await require("jszip").loadAsync(fs.readFileSync(filename));
@@ -643,6 +643,45 @@ test(
           ),
           3,
         );
+        // Unlike the previous import-only test, exercise the actual gameplay
+        // lifecycle. The mod must never cover the launcher or native menus.
+        const hud = page.locator(
+          '[data-runtime-owner="simulation_lab"] section',
+        );
+        assert.equal(
+          await page.evaluate(
+            () =>
+              document.querySelector('[data-runtime-owner="simulation_lab"]')
+                .parentElement.id,
+          ),
+          "app",
+        );
+        assert.equal(await hud.isVisible(), false, "hidden while Mods is open");
+        await page.locator("#mods-close").click();
+        await page.evaluate(() => Game.resume());
+        await hud.waitFor({ state: "visible" });
+        await page.keyboard.press("KeyJ");
+        assert.equal(
+          await page.evaluate(() => VoxelRuntime.simulations.exclusive()),
+          true,
+        );
+        await page.keyboard.press("KeyO");
+        assert.equal(
+          await page.evaluate(() => VoxelRuntime.simulations.exclusive()),
+          false,
+        );
+        await page.keyboard.press("KeyJ");
+        await page.evaluate(() => Game.pause());
+        await hud.waitFor({ state: "hidden" });
+        await page.evaluate(() => Game.resume());
+        await hud.waitFor({ state: "visible" });
+        await page.evaluate(() => Game.stop());
+        await hud.waitFor({ state: "hidden" });
+        assert.equal(
+          await page.evaluate(() => VoxelRuntime.simulations.records.size),
+          0,
+        );
+        await page.locator("#btn-title-mods").click();
         await card
           .getByRole("button", { name: "Disable", exact: true })
           .click();
@@ -656,7 +695,29 @@ test(
           ),
           false,
         );
+        await card.getByRole("button", { name: "Review & enable" }).click();
+        await page.waitForFunction(() => !ModUI.busy);
+        await page.locator("#mods-confirm-trust").check();
+        await page.locator("#mods-approve").click();
+        await page.waitForFunction(() => !ModUI.busy);
         await page.locator("#mods-close").click();
+        assert.equal(
+          await hud.isVisible(),
+          false,
+          "enabling at title does not show gameplay UI",
+        );
+        assert.equal(
+          await page.evaluate(() => VoxelRuntime.simulations.records.size),
+          0,
+        );
+        await page.evaluate(async () =>
+          ModPackages.disable("simulation_lab", { discardState: true }),
+        );
+        assert.equal(
+          await hud.count(),
+          0,
+          "unload removes scoped UI and observer",
+        );
       },
     );
     await t.test(

@@ -9,7 +9,7 @@ Planet**, and does not claim to be a complete alternative voxel engine.
    game is not updated by importing a mod. If there is no **Download Simulation
    Lab ZIP** button in Mods, you are using an older build.
 2. Choose **Mods → Download Simulation Lab ZIP**. Then choose **Import mod ZIPs**
-   and select `voxelcraft-simulation-lab-1.0.0.zip`.
+   and select `voxelcraft-simulation-lab-1.0.1.zip`.
 3. Choose **Review & enable**, review the source, check the trust confirmation,
    and choose **Trust & enable**. Start/resume a world; importing alone does not
    enable the mod.
@@ -26,7 +26,7 @@ node tools/package-simulation-lab.cjs
 ```
 
 In this updated VoxelCraft build, choose **Mods → Import mod ZIPs**, select
-`releases/voxelcraft-simulation-lab-1.0.0.zip`, review its source/permissions and
+`releases/voxelcraft-simulation-lab-1.0.1.zip`, review its source/permissions and
 explicitly trust and enable it. Older builds reject the new capability rather
 than silently running a reduced version.
 
@@ -47,6 +47,10 @@ simulate when viewing just one, and both use their own scene, camera and state.
 The split-screen driver is a third lightweight simulation that composes the two
 scenes. Each room also owns a sparse voxel store with a sample block at Y=1024;
 that store is a storage API demonstration, not the rendered room geometry.
+
+Desktop controls are also available while the mouse is captured: **J** split
+view, **K** control A, **L** control B, **U** reverse B gravity, **I** pause/resume
+B, **O** return to native VoxelCraft. Touch users can use the panel buttons.
 
 Global pause still applies: if the game is paused, use its normal Resume button.
 A simulation's own pause is independent of that global pause. The panel reports
@@ -79,3 +83,14 @@ provider composition, worker jobs, focus semantics and remaining engine limits.
   The Cubic Planet draft intentionally has no entrypoint and cannot be played.
 - **Already installed**: disable the old package, check **Replace an installed,
   disabled version**, and import the newly downloaded ZIP. Review/enable again.
+
+
+## UI lifecycle fix in 1.0.1
+
+The 1.0.0 example incorrectly displayed its panel immediately when enabled,
+including over the title screen. Version 1.0.1 keeps it hidden until a world is
+ready and gameplay is unpaused, hides it during native menus/loading, and hides
+it again on world exit. The menu observer is disposed on unload. Already-installed
+ZIPs are immutable: changing the game does not change an enabled 1.0.0 package.
+Disable the old example before explicitly replacing it if you want this fix.
+This fixes only the example's UI; it does not implement Cubic Planet/Cubism.
