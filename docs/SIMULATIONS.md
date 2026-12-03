@@ -1,5 +1,11 @@
 # Independent simulations and custom game drivers
 
+This document describes **engine changes**, not a ZIP that can be imported into
+an older VoxelCraft game. Open this branch's updated game first. In its Mods
+screen, use **Download Simulation Lab ZIP**, then import that downloaded file.
+Do not import the repository/source ZIP. `mods/cubic-planet` remains an unfinished
+draft and is not an installable mod.
+
 VoxelCraft's trusted extension API now has a `simulation` capability. A mod can
 own several **live, independently scheduled simulations** rather than swap the
 engine's singleton world between saved dimension snapshots. Each instance can

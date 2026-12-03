@@ -4,11 +4,29 @@ const fs = require("node:fs"),
   JSZip = require("jszip");
 const root = path.resolve(__dirname, ".."),
   directory = path.join(root, "examples/simulation-lab");
+function files() {
+  const result = {};
+  for (const name of fs.readdirSync(directory).sort())
+    result[name] = fs.readFileSync(path.join(directory, name), "utf8");
+  result["LICENSE"] = fs.readFileSync(path.join(root, "LICENSE"), "utf8");
+  result["FORMAT.md"] = fs.readFileSync(
+    path.join(root, "docs/MOD-FORMAT.md"),
+    "utf8",
+  );
+  result["mod.schema.json"] = fs.readFileSync(
+    path.join(root, "docs/mod.schema.json"),
+    "utf8",
+  );
+  const manifest = JSON.parse(result["mod.json"]);
+  if (!result[manifest.main || "main.js"])
+    throw Error(
+      "Refusing to package an incomplete mod: missing activation entrypoint",
+    );
+  return result;
+}
 async function build() {
   const zip = new JSZip();
-  for (const name of fs.readdirSync(directory).sort())
-    zip.file(name, fs.readFileSync(path.join(directory, name)));
-  zip.file("LICENSE", fs.readFileSync(path.join(root, "LICENSE")));
+  for (const [name, text] of Object.entries(files())) zip.file(name, text);
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
 if (require.main === module)
@@ -28,4 +46,4 @@ if (require.main === module)
       console.error(error);
       process.exitCode = 1;
     });
-module.exports = { build };
+module.exports = { build, files };

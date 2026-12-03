@@ -3,6 +3,8 @@
 Work on this requested mod was paused to expand the engine's modding architecture
 first. The files here are **incomplete and not an installable/playable mod**:
 there is no activation entrypoint yet. Do not ZIP/import this draft.
+The planning manifest is named `mod.draft.json`, not `mod.json`, so this folder
+is no longer presented as an installable package.
 
 The initial density/math/movement experiments have not been integrated or validated
 against gameplay. They are not a complete Cubism recreation. In particular, the

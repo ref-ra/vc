@@ -586,6 +586,128 @@ test(
         });
       },
     );
+    await t.test(
+      "downloaded ZIP imports and enables through real Mods controls",
+      async () => {
+        await page.evaluate(async () => {
+          await ModPackages.store.remove("simulation_lab");
+          document.getElementById("loading").classList.add("hidden");
+          Game.pause();
+        });
+        await page.locator("#btn-mods").click();
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page.locator("#mods-simulation-lab").click(),
+        ]);
+        assert.equal(
+          download.suggestedFilename(),
+          "voxelcraft-simulation-lab-1.0.0.zip",
+        );
+        const filename = await download.path();
+        const zip = await require("jszip").loadAsync(fs.readFileSync(filename));
+        const expected = require("../tools/package-simulation-lab.cjs").files();
+        for (const [name, text] of Object.entries(expected))
+          assert.equal(await zip.file(name).async("string"), text, name);
+        assert.equal(
+          await page.evaluate(() =>
+            VoxelRuntime.mods.records.has("simulation_lab"),
+          ),
+          false,
+        );
+        await page.locator("#mods-file").setInputFiles(filename);
+        await page.waitForFunction(() => !ModUI.busy);
+        assert.equal(
+          await page.evaluate(() =>
+            VoxelRuntime.mods.records.has("simulation_lab"),
+          ),
+          false,
+        );
+        const card = page.locator('[data-mod-id="simulation_lab"]');
+        await card.getByRole("button", { name: "Review & enable" }).click();
+        await page.waitForFunction(() => !ModUI.busy);
+        await page.locator("#mods-confirm-trust").check();
+        await page.locator("#mods-approve").click();
+        await page.waitForFunction(() => !ModUI.busy);
+        assert.equal(
+          await page.evaluate(
+            () => VoxelRuntime.mods.records.get("simulation_lab")?.status,
+          ),
+          "active",
+        );
+        assert.equal(
+          await page.evaluate(
+            () =>
+              VoxelRuntime.mods.records
+                .get("simulation_lab")
+                .context.simulations.list().length,
+          ),
+          3,
+        );
+        await card
+          .getByRole("button", { name: "Disable", exact: true })
+          .click();
+        await page.waitForFunction(() => !ModUI.busy);
+        await page.locator("#mods-discard").check();
+        await page.locator("#mods-approve").click();
+        await page.waitForFunction(() => !ModUI.busy);
+        assert.equal(
+          await page.evaluate(() =>
+            VoxelRuntime.mods.records.has("simulation_lab"),
+          ),
+          false,
+        );
+        await page.locator("#mods-close").click();
+      },
+    );
+    await t.test(
+      "incomplete packages and unavailable capabilities have actionable import errors",
+      async () => {
+        const errors = await page.evaluate(() => {
+          const base = {
+            format: "voxelcraft-mod",
+            formatVersion: 1,
+            id: "bad_import",
+            name: "Incomplete",
+            version: "1.0.0",
+            engine: "^1.0.0",
+            permissions: [],
+          };
+          const messages = [];
+          try {
+            ModArchive.manifest(
+              { ...base, main: "main.js" },
+              new Map([["mod.json", new Uint8Array()]]),
+            );
+          } catch (e) {
+            messages.push(e.message);
+          }
+          try {
+            ModArchive.manifest(
+              { ...base, permissions: ["future_simulation"] },
+              new Map([["main.js", new Uint8Array()]]),
+            );
+          } catch (e) {
+            messages.push(e.message);
+          }
+          return messages;
+        });
+        assert.match(errors[0], /main.js.*ZIP is incomplete/);
+        assert.match(
+          errors[1],
+          /future_simulation.*newer VoxelCraft game build/,
+        );
+        assert.equal(
+          fs.existsSync(path.join(__dirname, "../mods/cubic-planet/mod.json")),
+          false,
+        );
+        assert.equal(
+          fs.existsSync(
+            path.join(__dirname, "../mods/cubic-planet/mod.draft.json"),
+          ),
+          true,
+        );
+      },
+    );
     assert.deepEqual(errors, []);
   },
 );

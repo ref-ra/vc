@@ -213,5 +213,7 @@ their normal behavior unless a driver explicitly takes control.
 
 See [the API, scope and remaining adapter work](docs/SIMULATIONS.md) and the
 [Simulation Lab example](examples/simulation-lab/README.md). Build its importable
-ZIP with `node tools/package-simulation-lab.cjs`. This foundation does not yet
+ZIP with `node tools/package-simulation-lab.cjs`, or use **Mods → Download
+Simulation Lab ZIP** in this updated game. Import that mod ZIP, not the repository
+source ZIP; importing a mod cannot update an older engine. This foundation does not yet
 make native mobs, fluids, lighting or vehicles instance-aware.

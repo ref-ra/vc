@@ -206,7 +206,10 @@ those optional services. The older native dimension path remains unchanged.
 See [SIMULATIONS.md](SIMULATIONS.md) for contracts and limits. The separate
 `examples/simulation-lab/` package demonstrates two independently ticking rooms
 with different gravity, per-world stores/scenes/cameras and a split-screen game
-driver. Build it with `node tools/package-simulation-lab.cjs`, then import the ZIP
-normally. This is not automatic reuse of vanilla mobs, fluids or chunk meshes in
+driver. In this updated build use **Mods → Download Simulation Lab ZIP**,
+then import that ZIP normally. Alternatively build it with
+`node tools/package-simulation-lab.cjs`. Importing the package into an older
+game cannot install the engine changes; open the updated game first. Do not
+import the repository/source ZIP or the unfinished `mods/cubic-planet` draft. This is not automatic reuse of vanilla mobs, fluids or chunk meshes in
 custom worlds, nor a finished cube-planet mod. The capability is additive; older
 builds reject it during manifest validation.
