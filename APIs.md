@@ -49,7 +49,7 @@ const ctx = await VoxelRuntime.mods.load({
 ```
 
 - Every requested capability must be known and explicitly granted. An undeclared capability is denied through the context API. The context and its API groups are frozen; calls are revoked on unload and stay revoked if the same mod ID is later loaded again. Old unregister/patch-removal closures cannot remove newer registrations.
-- Capabilities: `classes`, `systems`, `events`, `entities`, `physics`, `render`, `dimensions`, `workers`, `resources`, `audio`, `input`, `ui`, `network`, `bindings`, `patch`.
+- Capabilities: `classes`, `systems`, `events`, `entities`, `physics`, `render`, `dimensions`, `workers`, `resources`, `audio`, `input`, `ui`, `network`, `bindings`, `patch`, `simulation`.
 - Required dependencies must already be active and version-compatible. An optional dependency may be absent, but if installed must be compatible. Cross-owner class inheritance/composition/interface use, system/resource lookup and worker-task use require a declared dependency. Instantiate a local subclass/adapter rather than owning another mod's instances.
 - Versions are numeric `major.minor.patch`. Ranges support `*`, exact versions, `=`, `>`, `>=`, `<`, `<=`, `^`, `~`, and whitespace-separated AND comparisons. Correct zero-major caret bounds are enforced. No prereleases, wildcards like `1.x`, `||` or hyphen ranges.
 - Duplicate mod/system/class/resource/task IDs and concurrent patches to the same method are rejected. There is no implicit replacement or hot-reload migration. Unload/remove the old registration only when it has no consumers, then register again.
@@ -276,3 +276,20 @@ Default limits: eight language instances, two additional worker lanes (one with 
 Tests and honest unsupported cases are documented in [EXTENSION-RUNTIME.md](docs/EXTENSION-RUNTIME.md). The precompiled example is real C++/WASM; glue tests exercise a labeled modular-factory contract fixture, not an emsdk build matrix. No Python/Lua interpreter, automatic TypeScript compiler, native process host, pthread support or physical Safari/Android certification is claimed.
 
 Language-runtime release verification: **137 passed, 0 failed** in the full sequential software-Chromium run (~400s), plus **17/17** focused extension checks after formatting/re-embedding. Strict declarations, source/embedded/template synchronization, C++ provenance, syntax and whitespace checks passed. This is not physical-browser/device certification.
+
+
+## Independent simulations and custom game drivers
+
+The additive **`simulation`** capability supports mod-owned provider factories,
+independent live worlds, arbitrary local services/rules, separate tick clocks,
+scene/camera presentation, scoped workers and persisted state. `handle.focus()`
+can replace native simulation/rendering while peer simulations keep running;
+`release()` resumes native gameplay. Optional sparse voxel storage accepts signed
+X/Y/Z coordinates, including Y outside the native world's height range.
+
+See [the complete simulation API and scope](docs/SIMULATIONS.md),
+[TypeScript contracts](types/runtime.d.ts), and the runnable
+[Simulation Lab](examples/simulation-lab/README.md). This does not turn native
+`RuntimeDimension`, mobs, fluids or physics into multiple instance-aware worlds;
+custom simulations supply those adapters. Existing dimension documentation above
+continues to describe the native dimension path.

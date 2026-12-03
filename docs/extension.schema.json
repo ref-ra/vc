@@ -75,7 +75,8 @@
           "ui",
           "network",
           "bindings",
-          "patch"
+          "patch",
+          "simulation"
         ]
       }
     },

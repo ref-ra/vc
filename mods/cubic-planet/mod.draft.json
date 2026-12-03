@@ -1,0 +1,8 @@
+{
+  "format": "voxelcraft-mod", "formatVersion": 1,
+  "id": "cubic_planet", "name": "Cubic Planet", "version": "0.1.0", "engine": "^1.0.0",
+  "main": "main.js", "license": "MIT",
+  "description": "Experimental single-volume cube planet: six connected voxel faces, rounded gravity, local movement, terrain workers and saved configuration. First milestone, not full Cubism compatibility.",
+  "permissions": ["classes", "systems", "events", "dimensions", "workers", "patch", "physics", "render", "ui"],
+  "dependencies": {}, "optionalDependencies": {}
+}

@@ -193,3 +193,23 @@ Ship `HOW-TO-PLAY.md` (preferred), `README.md`, `README.txt`, `GUIDE.md` or `GUI
 ## Optional language-runtime assets
 
 Reviewed JS ZIP entrypoints may explicitly load a managed language extension using `VoxelRuntime.extensions.load(manifest,{trusted:true,grants,packageAPI:ctx.package})`. The same importer supplies packaged `.wasm`, `.mjs` and associated files; there is no second automatic executable downloader. Use a distinct extension ID and declare dependencies/ownership for cascading unload. The [C++ Worker Lab](../examples/wasm-compute/README.md) demonstrates a bundled binary, user-triggered analysis and wrapper cleanup. See the separate [extension manifest/adapter/bridge contract](EXTENSION-RUNTIME.md); `extension.json` is not a replacement for the ZIP root `mod.json`.
+
+
+## Independent simulations / total-conversion foundation
+
+This build additionally accepts the **`simulation`** capability. Mods can register
+simulation providers, run several independent worlds at once, supply their own
+physics/world/rule services and take foreground control without patching native
+player or renderer internals. Use `render`, `input` and `workers` capabilities for
+those optional services. The older native dimension path remains unchanged.
+
+See [SIMULATIONS.md](SIMULATIONS.md) for contracts and limits. The separate
+`examples/simulation-lab/` package demonstrates two independently ticking rooms
+with different gravity, per-world stores/scenes/cameras and a split-screen game
+driver. In this updated build use **Mods → Download Simulation Lab ZIP**,
+then import that ZIP normally. Alternatively build it with
+`node tools/package-simulation-lab.cjs`. Importing the package into an older
+game cannot install the engine changes; open the updated game first. Do not
+import the repository/source ZIP or the unfinished `mods/cubic-planet` draft. This is not automatic reuse of vanilla mobs, fluids or chunk meshes in
+custom worlds, nor a finished cube-planet mod. The capability is additive; older
+builds reject it during manifest validation.
