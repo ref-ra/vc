@@ -164,7 +164,7 @@
   #bars { transform: translateX(-50%) scale(var(--hud-scale)); transform-origin: bottom center; bottom: calc(58px * var(--hud-scale) + max(8px, env(safe-area-inset-bottom))); }
   #itemname { bottom: calc(98px * var(--hud-scale) + env(safe-area-inset-bottom)); white-space: nowrap; }
   #screen-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; top: -12px; background: var(--panel); z-index: 2; }
-  #screen-tools label { display: none; }
+  #screen-tools label { display: inline; }
   .touch #screen-tools label { display: inline; }
   #touch-controls { position: absolute; inset: 0; pointer-events: none; z-index: 3; display: none; }
   .touch.playing #touch-controls { display: block; }
@@ -444,6 +444,72 @@
   #mods-panel #dropzone {padding:18px 12px;margin:12px 0;} #mods-panel #packstatus {color:#bfd7a4;}
   @media(max-width:600px){.builtin-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.tools-grid{grid-template-columns:1fr;}#chat-panel{padding:16px;}#builtin-tool-hud{top:115px;max-width:calc(100% - 24px);font-size:10px;}}
 
+/* PLAYER_EXPERIENCE_CSS_BEGIN */
+/* Fieldcraft: extends the launcher's charcoal/moss palette without changing
+   slot metrics, touch control positions or mod-owned shadow DOM. */
+#screen-panel { background:#1d2926; color:#e9eee2; border-color:#627565 #111b18 #111b18 #627565; border-radius:8px; }
+#screen-panel h2 { color:#eff3e7; letter-spacing:.03em; }
+#screen-panel #screen-tools { background:#1d2926; gap:12px; }
+#screen-panel .section .title, #screen-panel .equipment-help, #screen-panel .equip-cell small { color:#bbccc0; }
+#screen-panel .slot { background:#35423a; border-color:#14241c #70816d #70816d #14241c; }
+#screen-panel .slot:hover { background:#4b5d4c; }
+#screen-panel .slot:focus-visible { outline:3px solid #f3d38d; outline-offset:-3px; z-index:1; background:#4b5d4c; }
+#screen-panel .btn { background:#344d39; border-color:#788c67 #14251a #14251a #788c67; }
+#screen-panel .btn:hover { background:#4b664a; }
+#screen-panel #equipment-preview { border-color:#70816d; }
+#screen-panel .arrow { filter:brightness(1.5); }
+.field-guide { border:1px solid #64745d; border-radius:5px; margin:8px 0 12px; background:#15211e; width:100%; max-width:440px; }
+.field-guide[open] { max-height:min(420px,48vh); overflow:auto; overscroll-behavior:contain; }
+.field-guide summary { padding:10px; font-size:12px; color:#d5eab6; cursor:pointer; }
+.field-guide summary:focus-visible, .field-guide button:focus-visible, .field-guide input:focus-visible { outline:2px solid #f3d38d; outline-offset:-2px; }
+.field-guide > .field-note { padding:0 10px; }
+#screen-panel .field-note { color:#bbcbbf; font-size:11px; line-height:1.5; }
+.field-toolbar { display:flex; flex-wrap:wrap; gap:8px; padding:8px 10px; align-items:center; }
+.field-toolbar input[type=search] { width:100%; min-width:0; font-family:inherit; font-size:12px; padding:9px; color:#eff3e7; background:#0d1814; border:1px solid #718265; border-radius:3px; user-select:text; -webkit-user-select:text; }
+.field-toolbar label { font-size:11px; color:#d5e0ce; display:flex; align-items:center; gap:6px; min-height:28px; }
+.field-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; padding:10px; }
+.recipe-list { max-height:210px; overflow:auto; overscroll-behavior:contain; }
+.recipe-choice { display:flex; align-items:center; gap:6px; padding:8px 5px; width:100%; min-height:44px; background:transparent; border:1px solid transparent; border-bottom-color:#ffffff16; color:#e7eedc; text-align:left; font-family:inherit; font-size:11px; cursor:pointer; }
+.recipe-choice[aria-pressed=true] { background:#314a35; border-color:#9db47e; border-radius:3px; }
+.recipe-choice small { display:block; color:#b5c5b2; font-size:9px; line-height:1.5; margin-top:3px; }
+.recipe-choice img, .recipe-cell img { width:28px; height:28px; image-rendering:pixelated; }
+.recipe-choice span { overflow-wrap:anywhere; }
+.recipe-detail { min-width:0; }
+.recipe-detail h3 { font-size:12px; color:#f0e5c4; margin:0 0 6px; line-height:1.5; }
+.recipe-pattern { display:grid; gap:2px; margin:10px 0; }
+.recipe-cell { display:flex; width:32px; height:32px; align-items:center; justify-content:center; background:#334038; border:1px solid #5b705d; }
+.recipe-ingredients { padding-left:14px; font-size:10px; line-height:1.7; overflow-wrap:anywhere; }
+.recipe-ingredients .ready { color:#c9e3b1; }
+.recipe-ingredients .missing { color:#efd092; }
+.field-context { position:absolute; top:max(64px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); max-width:min(460px,65%); padding:7px 12px; text-align:center; color:#f3f1df; background:#11231dd9; border:1px solid #d4e5c133; border-radius:5px; text-shadow:0 1px 2px #000; }
+.field-context strong { display:block; font-size:12px; font-weight:normal; letter-spacing:.04em; }
+.field-context span { display:block; margin-top:4px; font-size:10px; color:#ddcfaa; line-height:1.4; }
+.field-context[hidden], .field-save[hidden], .field-receipts[hidden] { display:none; }
+.field-receipts { position:absolute; right:max(12px,env(safe-area-inset-right)); top:28%; width:min(300px,38%); }
+.field-receipt { display:flex; align-items:center; gap:8px; margin:4px 0; padding:6px 9px; background:#13251ee8; border-left:2px solid #bdd29b; color:#ebf0df; border-radius:3px; font-size:11px; line-height:1.4; }
+.field-receipt img { width:24px; height:24px; image-rendering:pixelated; }
+.field-receipt b { margin-left:auto; color:#d7e9b7; white-space:nowrap; }
+.field-save { position:absolute; bottom:max(8px,env(safe-area-inset-bottom)); left:12px; z-index:11; background:#12251eea; border:1px solid #6b825c; border-radius:4px; color:#d9e9cb; padding:7px 10px; font-size:11px; max-width:calc(100% - 24px); pointer-events:none; }
+.field-save[data-state=error] { border-color:#dbb571; color:#ffe0a6; }
+@media (max-width:600px) {
+ .field-context { top:max(62px,env(safe-area-inset-top)); max-width:85%; width:max-content; }
+ .field-receipts { top:23%; width:43%; right:8px; }
+ .field-receipt { font-size:10px; padding:5px; gap:4px; }
+ .field-receipt img { width:20px; height:20px; }
+ .field-save { bottom:calc(68px + env(safe-area-inset-bottom)); max-width:65%; font-size:10px; }
+}
+@media (max-height:480px) { .field-context { top:9px; max-width:45%; } .field-receipts { top:24%; width:28%; } }
+@media (prefers-reduced-motion:reduce) { #screen-panel * { scroll-behavior:auto; transition:none; animation:none; } }
+
+#screen-panel .inventory-feedback { padding:7px 9px; color:#d4eaba; background:#2c4431; border-left:2px solid #bbd497; font-size:11px; }
+#screen-panel .inventory-feedback[hidden] { display:none; }
+#screen-panel .inventory-input-note { color:#b5c7b7; font-size:10px; max-width:390px; line-height:1.6; }
+.touch #screen-panel .inventory-input-note { display:none; }
+
+/* Tooltips belong to the visual viewport, not a scrolled game container. */
+#tooltip { position:fixed; }
+
+/* PLAYER_EXPERIENCE_CSS_END */
 </style>
 </head>
 <body>
@@ -598,6 +664,8 @@
           <label>Touch sensitivity <output></output><input data-setting="touchSensitivity" type="range" min="0.2" max="3" step="0.1"></label>
           <label>Field of view <output></output><input data-setting="fov" type="range" min="55" max="95" step="1"></label>
           <label><input data-setting="uiSounds" type="checkbox"> Interface sounds</label>
+          <label><input data-setting="contextHints" type="checkbox"> Contextual block &amp; tool hints</label>
+          <label><input data-setting="actionReceipts" type="checkbox"> Pickup &amp; crafting receipts</label>
           <label><input data-setting="autoJump" type="checkbox"> Smooth auto-jump over blocks (sneak to bypass)</label>
           <label><input data-setting="thirdPerson" type="checkbox"> Third-person camera (F5 / View)</label>
           <label>Touch button size <output></output><input data-setting="controlSize" type="range" min="0.75" max="1.35" step="0.05"></label>
@@ -4908,21 +4976,23 @@ const AudioSystem = {
   play(kind, pos, def) {
     if(kind.startsWith('ui')&&!Settings.value.uiSounds)return;
     if(kind==='ui-hover'){const now=performance.now();if(now-(this.lastHover||0)<90)return;this.lastHover=now;}
+    const receipt=kind==='pickup'||kind==='craft';
+    if(receipt){const now=performance.now();if(now-(this.lastReceipt??-Infinity)<140)return;this.lastReceipt=now;}
     const ui=kind.startsWith('ui');
     const c = this.ctx;
     if (!c || c.state !== 'running' || this.voices.size >= 20 || Settings.value.volume === 0 || Settings.value.effectsVolume === 0) return;
-    const t = c.currentTime, duration = kind === 'break' ? 0.18 : kind === 'hurt' ? 0.22 : ui ? 0.045 : 0.1;
-    let gain = ui ? (kind==='ui-hover'?.012:.045) : kind === 'step' ? 0.15 : 0.23, pan = 0;
+    const t = c.currentTime, duration = kind === 'break' ? 0.18 : kind === 'hurt' ? 0.22 : ui ? 0.045 : receipt ? .085 : 0.1;
+    let gain = ui ? (kind==='ui-hover'?.012:.045) : receipt ? .055 : kind === 'step' ? 0.15 : 0.23, pan = 0;
     if (pos) {
       const dx = pos[0] - player.x, dz = pos[2] - player.z, d = Math.hypot(dx, pos[1] - player.y, dz);
       gain *= Math.max(0, 1 - d / 18); pan = clamp((dx * Math.cos(player.yaw) - dz * Math.sin(player.yaw)) / 8, -1, 1);
     }
     if (gain < 0.001) return;
-    const source = ui || kind === 'hurt' || kind === 'mob' ? c.createOscillator() : c.createBufferSource();
+    const source = ui || receipt || kind === 'hurt' || kind === 'mob' ? c.createOscillator() : c.createBufferSource();
     const filter = c.createBiquadFilter(), envelope = c.createGain();
     filter.type = 'lowpass'; filter.frequency.value = def && /log|plank/.test(def.name) ? 700 : kind === 'step' ? 950 : 1800;
     if ('buffer' in source) { source.buffer = this.noise; source.playbackRate.value = 0.8 + Math.random() * 0.4; }
-    else { source.type = ui ? 'sine' : 'triangle'; source.frequency.setValueAtTime(ui ? 660 : kind === 'mob' ? 170 : 120, t); source.frequency.exponentialRampToValueAtTime(ui ? 440 : 55, t + duration); }
+    else { source.type = ui || receipt ? 'sine' : 'triangle'; source.frequency.setValueAtTime(receipt ? (kind==='craft'?620:840) : ui ? 660 : kind === 'mob' ? 170 : 120, t); source.frequency.exponentialRampToValueAtTime(receipt ? (kind==='craft'?930:1120) : ui ? 440 : 55, t + duration); }
     envelope.gain.setValueAtTime(0.001, t); envelope.gain.linearRampToValueAtTime(gain, t + 0.006); envelope.gain.exponentialRampToValueAtTime(0.001, t + duration);
     source.connect(filter); filter.connect(envelope);
     const panner = c.createStereoPanner ? c.createStereoPanner() : null;
@@ -5000,6 +5070,7 @@ const Viewport = {
       panel.style.zoom = scale;
       panel.style.maxHeight = Math.max(1, h / scale) + 'px';
     });
+    if (Screens.isOpen() && document.activeElement?.matches('#screen-panel .slot')) Screens.showTooltip(document.activeElement);
   }
 };
 const RenderQuality = {
@@ -5231,7 +5302,7 @@ const Settings = {
     Ultra: { ...Environment.profiles.Ultra, distance: 9, pixelCap: 1.75, effects: true, water: true, clouds: true, shadow: 1024, post: true }
   },
   ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 30], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
-  value: { ...Environment.profiles.Medium, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
+  value: { ...Environment.profiles.Medium, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, contextHints: true, actionReceipts: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
   init() {
     if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low' });
     try {
@@ -6197,7 +6268,7 @@ const Inventory = {
     for (let i = from; i < to && left > 0; i++) if (!slots[i]) { const n = Math.min(max, left); slots[i] = { name: stack.name, count: n }; if (stack.dur) slots[i].dur = stack.dur; left -= n; }
     return left;
   },
-  addToPlayer(stack) { const left = this.add(player.inventory, stack); HUD.refreshHotbar(); return left; },
+  addToPlayer(stack) { const left = this.add(player.inventory, stack); HUD.refreshHotbar(); if(stack.count>left)Events.emit('playerItemsAdded',stack.name,stack.count-left); return left; },
   count(slots, name) { let n = 0; for (const s of slots) if (s && s.name === name) n += s.count; return n; },
   removeItem(slots, name, count) {
     if (this.count(slots, name) < count) return false;
@@ -6308,7 +6379,7 @@ const Screens = {
     HUD.refreshHotbar();
     if (Game.running && !Game.paused && !player.dead) Input.lock();
   },
-  slotHTML(c, i, cls = '') { return `<div class="slot ${cls}" data-c="${c}" data-i="${i}"><img alt=""><span class="cnt"></span><div class="dur hidden"><i></i></div></div>`; },
+  slotHTML(c, i, cls = '') { return `<div class="slot ${cls}" role="button" tabindex="0" data-c="${c}" data-i="${i}"><img alt=""><span class="cnt"></span><div class="dur hidden"><i></i></div></div>`; },
   gridHTML(c, n, cols, start = 0, cls = '') { let h = `<div class="grid" style="grid-template-columns: repeat(${cols}, 40px)">`; for (let i = 0; i < n; i++) h += this.slotHTML(c, start + i, cls); return h + '</div>'; },
   drawEquipment(){
     const cv=$('equipment-preview');if(!cv)return;const c=cv.getContext('2d'),color=(i,fallback)=>{const s=player.equipment[i];return s?Items.get(s.name)?.armor?.color||fallback:fallback;};
@@ -6349,9 +6420,10 @@ const Screens = {
       html = `<h2>Creative Inventory</h2><div class="row">${tabs}<span style="font-size:11px">Click: take stack · Click catalogue with item: delete</span></div><div class="catalog">${list.map((it, i) => this.slotHTML('catalog', i)).join('')}</div>${this.playerInvHTML()}`;
     }
     P.innerHTML = `<div id="screen-tools"><label><input type="checkbox" id="touch-split" ${TouchControls.split ? 'checked' : ''}> Split / place one</label><button class="btn small" id="screen-close">Close</button></div>` + html;
+    CraftingGuide.mount(P);PlayerExperience.attachScreen(P);
     $('screen-close').onclick = () => this.close();
     $('touch-split').onchange = (e) => { TouchControls.split = e.target.checked; };
-    Viewport.fitPanels();
+    Viewport.update();
     P.onclick = null;
     P.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { this.tab = b.dataset.tab; this.render(); }));
     P.querySelectorAll('.slot').forEach(el => {
@@ -6367,10 +6439,13 @@ const Screens = {
         tap = null;
       });
       el.addEventListener('pointercancel', () => { tap = null; });
+      el.addEventListener('focus', () => this.showTooltip(el));
+      el.addEventListener('blur', () => { $('tooltip').style.display = 'none'; });
       el.addEventListener('mouseenter', () => this.showTooltip(el));
       el.addEventListener('mouseleave', () => { $('tooltip').style.display = 'none'; });
     });
     this.refresh();
+    $('screen-close').focus({preventScroll:true});
   },
   refresh() {
     if (!this.current) return;
@@ -6381,6 +6456,7 @@ const Screens = {
       if (tile) { $('furnace-arrow').style.width = (tile.cook / Furnace.COOK_TICKS * 100) + '%'; $('furnace-flame').style.height = (tile.burnTotal ? tile.burn / tile.burnTotal * 100 : 0) + '%'; }
     }
     this.renderCursor();this.drawEquipment();HUD.refreshHotbar();
+    if($('field-guide')?.open)CraftingGuide.refresh();
   },
   renderSlot(el, s) {
     const img = el.querySelector('img'), cnt = el.querySelector('.cnt'), dur = el.querySelector('.dur');
@@ -6389,7 +6465,7 @@ const Screens = {
     cnt.textContent = s.count > 1 ? s.count : '';
     const it = Items.get(s.name);
     const durability=it&&(it.tool?.durability||it.armor?.durability);
-    el.setAttribute('aria-label',it?it.displayName:'Empty slot');
+    el.setAttribute('aria-label',it?it.displayName+', '+s.count+(durability?', durability '+Math.max(0,durability-(s.dur||0))+' of '+durability:''):'Empty slot');
     if (durability && s.dur) { dur.classList.remove('hidden'); const f = Math.max(0,1 - s.dur / durability); dur.firstElementChild.style.width = (f * 100) + '%'; dur.firstElementChild.style.background = f > 0.5 ? '#3f3' : f > 0.25 ? '#ff3' : '#f33'; }
     else dur.classList.add('hidden');
   },
@@ -6406,7 +6482,7 @@ const Screens = {
     if(it?.armor)text+=`\n${it.armor.points} armor · ${it.armor.durability-(s.dur||0)} / ${it.armor.durability} durability`;
     if (it && it.food) text += `\nRestores ${it.food.hunger / 2} hunger`;
     tip.textContent = text; tip.style.display = 'block';
-    const r = el.getBoundingClientRect(); tip.style.left = (r.right + 6) + 'px'; tip.style.top = (r.top) + 'px';
+    const r = el.getBoundingClientRect(), v=window.visualViewport, left=v?.offsetLeft||0, top=v?.offsetTop||0, w=v?.width||innerWidth, h=v?.height||innerHeight; tip.style.left = Math.max(left+4,Math.min(r.right+6,left+w-tip.offsetWidth-4))+'px'; tip.style.top = Math.max(top+4,Math.min(r.top,top+h-tip.offsetHeight-4))+'px';
   },
   updateResult() {
     if (this.current === 'inventory') this.result[0] = this.matchResult(this.craft2, 2, 2);
@@ -6429,19 +6505,21 @@ const Screens = {
     }
     if (isResult) {
       if (!s) return;
+      let crafted=0;const craftedName=s.name;
       if (shift) { // craft/take as much as possible
         let guard = 0;
         while (guard++ < 64) {
           const out = cont[0]; if (!out) break;
           if (Inventory.capacity(player.inventory, out.name) < out.count) break;
           Inventory.add(player.inventory, { name: out.name, count: out.count });
-          if (c === 'result') { this.consumeCraft(); this.updateResult(); } else { cont[0] = null; }
+          if (c === 'result') { crafted+=out.count;this.consumeCraft(); this.updateResult(); } else { cont[0] = null; }
         }
       } else {
         if (this.cursor && !(Inventory.canMerge(this.cursor, s) && this.cursor.count + s.count <= Inventory.maxStack(s.name))) return;
         if (this.cursor) this.cursor.count += s.count; else this.cursor = { name: s.name, count: s.count };
-        if (c === 'result') this.consumeCraft(); else cont[0] = null;
+        if (c === 'result') {crafted=s.count;this.consumeCraft();} else cont[0] = null;
       }
+      if(crafted)Events.emit('itemsCrafted',craftedName,crafted);
       this.refresh(); return;
     }
     if(c==='armor'&&!shift&&!Equipment.accepts(i,this.cursor))return;
@@ -7608,6 +7686,7 @@ const HUD = {
     if (p.headInWater || p.air < 300) { const bubbles = Math.ceil(p.air / 30); for (let i = 0; i < bubbles; i++) this.glyph(ctx, this.BUBBLE, 100 + (9 - i) * 8, 2, '#9fd8ff'); }
   },
   update(dt) {
+    PlayerExperience.update(dt);
     $('offhand-hud').disabled=!Input.active();
     const now = performance.now();
     this.frames++; this.uiTimer += dt;
@@ -7628,7 +7707,8 @@ const HUD = {
       const workers=EngineWorkers.snapshot();
       const sky = world.getSky(bx, by, bz), blk = world.getBlockLight(bx, by, bz);
       $('debug').textContent = `FPS ${this.fps}\nXYZ ${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(1)}\nChunk ${bx >> 4}, ${bz >> 4}  Light sky ${sky} block ${blk}\nBiome ${bio.name}  Seed ${Game.seed}\nChunks ${ChunkManager.stats.loaded} native · LOD ${TerrainLOD.snapshot().visible} tiles · gen ${ChunkManager.stats.generated} · meshed ${ChunkManager.stats.meshed}\nDraws ${Game.renderer.info.render.calls} · triangles ${Game.renderer.info.render.triangles} · GPU geometries ${Game.renderer.info.memory.geometries}\nRender ${Math.round(RenderQuality.scale*100)}% · view ${ChunkManager.renderDistance}/${Settings.value.distance} · detail ${ChunkManager.detailDistance()}\nWorkers ${workers.active}/${workers.limit} · ${workers.mode} · queued ${workers.queued} · pending ${workers.pending}\nJobs ✓${workers.metrics.completed} !${workers.metrics.failed} ×${workers.metrics.cancelled} · stale ${WorkerIntegration.staleResults} · init failures ${workers.metrics.initializationFailures}\nCore WASM normals ${CoreCompute.snapshot().totals.wasmNormals} · save RLE ${CoreCompute.snapshot().totals.wasmRle} (auto)\nLast job ${workers.recent.length?workers.recent[workers.recent.length-1].ms.toFixed(1):'0'} ms · queues ${workers.queues.join('/')}\nEntities ${Entities.list.length} · Mobs ${Mobs.list.length} · Particles ${Particles.n}\n${Interaction.target ? 'Target: ' + Blocks.byId[world.getBlock(Interaction.target.x, Interaction.target.y, Interaction.target.z)].displayName + ' meta ' + world.getMeta(Interaction.target.x, Interaction.target.y, Interaction.target.z) : ''}`;
-    } else $('debug').textContent = `FPS ${this.fps}`;
+    } else $('debug').textContent = '';
+    $('debug').hidden=!this.debug;
   }
 };
 
@@ -7761,20 +7841,22 @@ const Save = {
     return {meta,chunks};
   },
   async save(silent) {
-    this.serialize(false);
-    const revision=++this.revision,epoch=world.epoch,info={...Game.worldInfo},mode=Game.mode;
+    const revision=++this.revision,epoch=world.epoch,token=PlayerExperience.beginSave();
     try {
+      this.serialize(false);
+      const info={...Game.worldInfo},mode=Game.mode;
       const data=await WorkerIntegration.storage('storage.encode',this.snapshot(),{scope:'save:'+epoch,key:'save',replace:true,priority:'background',timeout:60000});
-      if(revision!==this.revision||epoch!==world.epoch)return false;
+      if(revision!==this.revision||epoch!==world.epoch){PlayerExperience.finishSave(token,'idle');return false;}
       await Worlds.ready;
-      if(revision!==this.revision||epoch!==world.epoch)return false;
+      if(revision!==this.revision||epoch!==world.epoch){PlayerExperience.finishSave(token,'idle');return false;}
       await Worlds.put(info,data.b64,mode);
-      if(revision!==this.revision||epoch!==world.epoch)return false;
+      if(revision!==this.revision||epoch!==world.epoch){PlayerExperience.finishSave(token,'idle');return false;}
       try{localStorage.setItem(this.KEY,data.b64);localStorage.setItem(this.KEY+'_world',info.id);}catch(e){if(!Worlds.db)throw e;}
       Worlds.render();
+      PlayerExperience.finishSave(token,'saved');
       if(!silent)HUD.message(`World saved (${(data.b64.length/1024).toFixed(0)} KB compressed, ${data.count} modified chunks)`);
       return true;
-    }catch(e){if(e.code!=='CANCELLED')HUD.message('Save failed: '+(e.name==='QuotaExceededError'?'localStorage full — use Export JSON':e.message));return false;}
+    }catch(e){if(revision===this.revision&&epoch===world.epoch){PlayerExperience.finishSave(token,e.code==='CANCELLED'?'idle':'error');if(e.code!=='CANCELLED')HUD.message('Save failed: '+(e.name==='QuotaExceededError'?'local storage full — use Export JSON':e.message));}return false;}
   },
   // Browser termination cannot await workers. Keep the existing best-effort
   // synchronous emergency snapshot; normal autosave/manual save are async.
@@ -8050,7 +8132,7 @@ const Game = {
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
     Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); AudioSystem.init();
     WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
-    TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init();
+    TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init(); PlayerExperience.init();
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
     window.addEventListener('pageshow',e=>{if(e.persisted&&EngineWorkers.closed)WorkerIntegration.init();});
     HUD.debug = false;
@@ -9204,6 +9286,254 @@ class NetherDimension extends RuntimeDimension {constructor(options){super(optio
 VoxelRuntime.classes.register('engine:NetherDimension',NetherDimension,{metadata:{native:true}});
 for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});
 for(const [id,ctor]of Object.entries({RuntimeValue,RuntimeEntity,RuntimeDimension,Rand,Noise,GrowBuf,Chunk,World,MeshBuilder,WorkerManager}))VoxelRuntime.classes.register('engine:'+id,ctor,{abstract:['RuntimeValue','RuntimeEntity','RuntimeDimension'].includes(id),metadata:{native:true}});
+
+/* PLAYER_EXPERIENCE_JS_BEGIN */
+/* Native fieldcraft presentation. No world ownership, recipe mutation, patches,
+   timers per receipt or GPU allocations. Embedded by sync-player-experience.cjs. */
+const CraftingGuide = {
+  entries: [], selected: null,
+  node(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  },
+  rebuild() {
+    this.entries = [
+      ...Recipes.shaped.map(r => ({ ...r, kind: 'shaped', specs: r.cells.filter(Boolean), station: r.w <= 2 && r.h <= 2 ? 'Hand crafting' : 'Crafting table' })),
+      ...Recipes.shapeless.map(r => ({ ...r, kind: 'shapeless', specs: r.ingredients, station: r.ingredients.length <= 4 ? 'Hand crafting' : 'Crafting table' })),
+      ...Object.entries(Recipes.smelting).map(([input, result]) => ({ result, count: 1, kind: 'smelting', specs: [input], station: 'Furnace' }))
+    ].filter(r => Items.get(r.result));
+  },
+  names(spec) {
+    if (Array.isArray(spec)) return spec;
+    return typeof spec === 'string' && spec.startsWith('tag:') ? Tags[spec.slice(4)] || [] : [spec];
+  },
+  label(spec) {
+    if (typeof spec === 'string' && spec.startsWith('tag:')) return 'Any ' + prettify(spec.slice(4));
+    return this.names(spec).map(n => Items.get(n)?.displayName || prettify(n)).join(' / ');
+  },
+  stacks() {
+    return [...player.inventory, ...Screens.craft2, ...Screens.craft9, Screens.cursor].filter(Boolean);
+  },
+  // Maximum bipartite matching, not a greedy count: overlapping tags must not
+  // spend the same log/plank twice. At most nine ingredients per native recipe.
+  availability(recipe) {
+    const units = [];
+    for (const s of this.stacks()) for (let i = 0; i < Math.min(s.count, recipe.specs.length); i++) units.push(s);
+    const owner = new Array(units.length).fill(-1);
+    const assign = (ingredient, seen) => {
+      for (let j = 0; j < units.length; j++) {
+        if (seen.has(j) || !Recipes.ingredientMatches(recipe.specs[ingredient], units[j])) continue;
+        seen.add(j);
+        if (owner[j] < 0 || assign(owner[j], seen)) { owner[j] = ingredient; return true; }
+      }
+      return false;
+    };
+    for (let i = 0; i < recipe.specs.length; i++) assign(i, new Set());
+    const matched = new Set(owner.filter(i => i >= 0));
+    return { ready: matched.size === recipe.specs.length, matched };
+  },
+  signature() {
+    return ($('recipe-search')?.value || '') + '|' + !!$('recipe-available')?.checked + '|' +
+      this.stacks().map(s => s.name + ':' + s.count).join(',');
+  },
+  refresh() {
+    if ($('field-guide')?.open && this.lastSignature !== this.signature()) this.render();
+  },
+  mount(panel) {
+    if (!['inventory', 'crafting', 'furnace', 'creative'].includes(Screens.current)) return;
+    this.rebuild(); this.lastSignature = null;
+    const guide = this.node('details', 'field-guide'); guide.id = 'field-guide';
+    const summary = this.node('summary', '', 'Field guide · recipes'); guide.append(summary);
+    const intro = this.node('p', 'field-note', 'Find a recipe. Arrange its ingredients in your crafting grid to make it.');
+    const toolbar = this.node('div', 'field-toolbar');
+    const search = this.node('input'); search.type = 'search'; search.id = 'recipe-search'; search.placeholder = 'Find an item or ingredient…'; search.maxLength = 80;
+    search.setAttribute('aria-label', 'Search recipes');
+    const label = this.node('label'), available = this.node('input'); available.type = 'checkbox'; available.id = 'recipe-available'; label.append(available, ' Ingredients owned');
+    toolbar.append(search, label);
+    const body = this.node('div', 'field-body'), list = this.node('div', 'recipe-list'); list.id = 'recipe-list'; list.setAttribute('aria-label', 'Recipes');
+    const detail = this.node('section', 'recipe-detail'); detail.id = 'recipe-detail'; detail.setAttribute('aria-label', 'Recipe instructions');
+    const count = this.node('p', 'field-note'); count.id = 'recipe-count'; count.setAttribute('role', 'status');
+    body.append(list, detail); guide.append(intro, toolbar, count, body);
+    panel.querySelector('#screen-tools').after(guide);
+    search.addEventListener('input', () => this.render()); available.addEventListener('change', () => this.render());
+    guide.addEventListener('toggle', () => { if (guide.open) this.render(); Viewport.fitPanels(); });
+    // Build icon rows only when opened; closed guidance adds no icon work.
+  },
+  render() {
+    const list = $('recipe-list'); if (!list) return;
+    this.lastSignature = this.signature();
+    const query = $('recipe-search').value.trim().toLowerCase(), owned = $('recipe-available').checked;
+    const rows = this.entries.map((recipe, id) => ({ recipe, id, availability: this.availability(recipe) })).filter(({ recipe, availability }) => {
+      const text = [Items.get(recipe.result).displayName, recipe.station, ...recipe.specs.map(s => this.label(s))].join(' ').toLowerCase();
+      return (!query || text.includes(query)) && (!owned || availability.ready);
+    });
+    list.replaceChildren();
+    $('recipe-count').textContent = rows.length + (rows.length === 1 ? ' recipe' : ' recipes') + ' · crafting & smelting reference';
+    if (!rows.some(r => r.id === this.selected)) this.selected = rows[0]?.id ?? null;
+    for (const {recipe, id, availability} of rows) {
+      const button = this.node('button', 'recipe-choice'); button.type = 'button'; button.dataset.recipe = id;
+      button.setAttribute('aria-pressed', String(this.selected === id));
+      const img = this.node('img'); img.alt = ''; img.src = Atlas.getIcon(recipe.result);
+      const text = this.node('span', '', Items.get(recipe.result).displayName);
+      text.append(this.node('small', '', recipe.station + (availability.ready ? ' · Ingredients ready' : ' · Gather ingredients')));
+      button.append(img, text); button.addEventListener('click', () => {
+        this.selected = id;
+        for (const b of list.children) b.setAttribute('aria-pressed', String(+b.dataset.recipe === id));
+        this.details(recipe, availability);
+      }); list.append(button);
+    }
+    if (!rows.length) list.append(this.node('p', 'field-note', 'No matching recipes. Try another name or clear the ingredients filter.'));
+    const selected = rows.find(r => r.id === this.selected);
+    if (selected) this.details(selected.recipe, selected.availability); else $('recipe-detail').replaceChildren();
+  },
+  details(recipe, availability) {
+    const detail = $('recipe-detail'); detail.replaceChildren();
+    detail.append(this.node('h3', '', (recipe.count > 1 ? recipe.count + ' × ' : '') + Items.get(recipe.result).displayName));
+    detail.append(this.node('p', 'field-note', recipe.station + (recipe.kind === 'shapeless' ? ' · Any arrangement' : recipe.kind === 'shaped' ? ' · Shown arrangement (mirroring works)' : ' · Input plus suitable fuel')));
+    const cells = recipe.kind === 'shaped' ? recipe.cells : recipe.specs;
+    const grid = this.node('div', 'recipe-pattern'); grid.style.gridTemplateColumns = 'repeat(' + (recipe.w || Math.min(3, cells.length)) + ', 32px)';
+    grid.setAttribute('aria-label', 'Ingredient layout');
+    for (const spec of cells) {
+      const cell = this.node('span', 'recipe-cell');
+      if (spec) { const img = this.node('img'); img.src = Atlas.getIcon(this.names(spec).find(n => Items.get(n))); img.alt = this.label(spec); cell.title = this.label(spec); cell.append(img); }
+      grid.append(cell);
+    }
+    detail.append(grid);
+    const groups = new Map();
+    recipe.specs.forEach((spec, i) => { const label = this.label(spec), row = groups.get(label) || { count: 0, have: 0 }; row.count++; if (availability.matched.has(i)) row.have++; groups.set(label, row); });
+    const ingredients = this.node('ul', 'recipe-ingredients');
+    for (const [name, row] of groups) { const li = this.node('li', row.have === row.count ? 'ready' : 'missing', name + ' · ' + row.have + '/' + row.count); ingredients.append(li); }
+    detail.append(ingredients);
+    const fits = (recipe.station === 'Hand crafting' && ['inventory','crafting'].includes(Screens.current)) || (recipe.station === 'Crafting table' && Screens.current === 'crafting') || (recipe.station === 'Furnace' && Screens.current === 'furnace');
+    detail.append(this.node('p', 'field-note', !fits ? (recipe.station === 'Hand crafting' ? 'Open your survival inventory for hand crafting.' : 'Use a ' + recipe.station.toLowerCase() + ' for this recipe.') : availability.ready ? 'Ingredients ready. Place them in your grid above or below this guide.' : 'Missing ingredients are listed above. The guide never consumes or moves items.'));
+    if (recipe.kind === 'smelting') detail.append(this.node('p', 'field-note', 'Place the input in the upper slot and fuel below it. Ingredient readiness does not include fuel.'));
+  }
+};
+
+const PlayerExperience = {
+  receipts: new Map(), elapsed: 0, saveToken: 0, saveState: 'idle',
+  init() {
+    const node = CraftingGuide.node;
+    const prompt = node('div', 'field-context'); prompt.id = 'action-context'; prompt.hidden = true;
+    const title = node('strong'), hint = node('span'); prompt.append(title, hint); $('hud').append(prompt);
+    this.context = prompt; this.contextTitle = title; this.contextHint = hint;
+    const receipts = node('div', 'field-receipts'); receipts.id = 'action-receipts'; receipts.setAttribute('role', 'status'); receipts.setAttribute('aria-live', 'polite'); receipts.setAttribute('aria-atomic', 'true'); $('hud').append(receipts); this.receiptRoot = receipts;
+    const save = node('div', 'field-save'); save.id = 'save-status'; save.hidden = true; save.setAttribute('role', 'status'); save.setAttribute('aria-live', 'polite'); $('app').append(save); this.saveRoot = save;
+    Events.on('playerItemsAdded', (name, count) => this.receipt('Collected', name, count));
+    Events.on('itemsCrafted', (name, count) => this.receipt('Crafted', name, count));
+    Events.on('worldReset', () => this.reset());
+    Events.on('atlasRebuilt', () => { if (Screens.isOpen() && $('field-guide')?.open) CraftingGuide.render(); });
+    $('screen-panel').addEventListener('keydown', e => this.inventoryKey(e));
+  },
+  attachScreen(panel) {
+    const status = CraftingGuide.node('p', 'inventory-feedback'); status.id = 'inventory-feedback';
+    status.hidden = true; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    panel.querySelector('#screen-tools').after(status);
+    const help = CraftingGuide.node('p', 'inventory-input-note', 'Keyboard: arrows move within a grid · Enter picks up / places · Shift+Enter quick-moves · Split / place one changes Enter to split');
+    panel.append(help);
+  },
+  inventoryKey(e) {
+    if (!Screens.isOpen()) return;
+    const guide = $('field-guide');
+    if (e.code === 'Escape' && guide?.open) { e.preventDefault(); e.stopPropagation(); guide.open = false; guide.querySelector('summary').focus(); return; }
+    const slot = e.target.closest('.slot');
+    if (slot && ['Enter', 'Space'].includes(e.code)) {
+      e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+      Screens.onSlot(slot.dataset.c, +slot.dataset.i, TouchControls.split ? 2 : 0, e.shiftKey); Screens.showTooltip(slot); return;
+    }
+    if (slot && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) {
+      e.preventDefault(); e.stopPropagation();
+      const slots = [...slot.parentElement.querySelectorAll('.slot')], at = slots.indexOf(slot);
+      const columns = slot.parentElement.classList.contains('grid') ? getComputedStyle(slot.parentElement).gridTemplateColumns.split(' ').length : 1;
+      const offset = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[e.code];
+      slots[Math.max(0, Math.min(slots.length - 1, at + offset))]?.focus(); return;
+    }
+    if (e.code === 'Tab') {
+      const controls = [...$('screen-panel').querySelectorAll('button,input,summary,[tabindex="0"]')].filter(el => !el.disabled && el.getClientRects().length && (!el.closest('details') || el.closest('details').open || el.tagName === 'SUMMARY'));
+      const first = controls[0], last = controls.at(-1);
+      if (e.shiftKey && e.target === first) { e.preventDefault(); last?.focus(); }
+      else if (!e.shiftKey && e.target === last) { e.preventDefault(); first?.focus(); }
+    }
+  },
+  receipt(kind, name, count) {
+    if (!Number.isInteger(count) || count <= 0 || !Items.get(name) || !Settings.value.actionReceipts) return;
+    const key = kind + ':' + name, old = this.receipts.get(key);
+    if (!old && this.receipts.size >= 4) this.receipts.delete(this.receipts.keys().next().value);
+    this.receipts.set(key, {kind, name, count: Math.min(9999, (old?.count || 0) + count), remaining: 3});
+    this.renderReceipts(); AudioSystem.play(kind === 'Crafted' ? 'craft' : 'pickup');
+  },
+  renderReceipts() {
+    if (!this.receiptRoot) return;
+    const fragment = document.createDocumentFragment();
+    for (const r of this.receipts.values()) {
+      const row = CraftingGuide.node('div', 'field-receipt'), img = CraftingGuide.node('img'); img.alt = ''; img.src = Atlas.getIcon(r.name);
+      row.append(img, CraftingGuide.node('span', '', r.kind + ' · ' + Items.get(r.name).displayName), CraftingGuide.node('b', '', '+' + r.count)); fragment.append(row);
+    }
+    this.receiptRoot.replaceChildren(fragment);
+    const status = $('inventory-feedback');
+    if (status) {
+      const crafted = [...this.receipts.values()].filter(r => r.kind === 'Crafted').at(-1);
+      status.hidden = !crafted;
+      if (crafted) status.textContent = 'Crafted · ' + Items.get(crafted.name).displayName + ' × ' + crafted.count;
+    }
+  },
+  beginSave() {
+    const token = ++this.saveToken; this.saveState = 'saving';
+    if (this.saveRoot) { this.saveRoot.hidden = false; this.saveRoot.dataset.state = 'saving'; this.saveRoot.textContent = 'Saving world…'; }
+    return token;
+  },
+  finishSave(token, state) {
+    if (token !== this.saveToken) return;
+    this.saveState = state;
+    if (!this.saveRoot) return;
+    this.saveRoot.dataset.state = state; this.saveRoot.hidden = state === 'idle'; this.saveAge = 0;
+    this.saveRoot.textContent = state === 'error' ? 'Not saved · open Menu → Export JSON to keep a backup' : state === 'saved' ? 'World saved on this device' : '';
+  },
+  target() {
+    if (!Settings.value.contextHints || !Input.active() || !['engine:overworld','engine:nether'].includes(VoxelRuntime.dimensions.active) || Interaction.targetRuntime) return null;
+    const t = Interaction.target; if (!t) return null;
+    const def = world.getDef(t.x,t.y,t.z), held = Player.held(), use = TouchControls.enabled ? 'Use' : 'Right click', mine = TouchControls.enabled ? 'Mine' : 'Left click';
+    let hint;
+    if (def.hardness < 0) hint = 'Unbreakable';
+    else if (!Player.isCreative() && !canHarvest(def, held)) {
+      const minimum = Object.entries(TOOL_TIERS).filter(([,v]) => v.level >= def.tier).sort((a,b) => a[1].level - b[1].level)[0]?.[0];
+      hint = 'Needs ' + (minimum ? prettify(minimum) + ' ' : '') + prettify(def.tool || 'tool') + ' · no drops with held item';
+    } else if (def.interactive || def.model === 'door' || def.id === B.lever) {
+      const action = {crafting:'Craft',furnace:'Smelt',chest:'Open chest',bed:'Rest',tnt:'Ignite with flint & steel'}[def.interactive] || (def.model === 'door' ? 'Open / close' : 'Interact');
+      hint = use + ' · ' + action;
+    } else hint = mine + ' · Mine' + (def.tool && !Player.isCreative() ? ' · ' + prettify(def.tool) + ' is faster' : '');
+    return {title:def.displayName, hint};
+  },
+  update(dt) {
+    if (!this.context) return;
+    if (!Game.running) { this.context.hidden = true; this.receiptRoot.hidden = true; this.saveRoot.hidden = true; return; }
+    this.receiptRoot.hidden = !Settings.value.actionReceipts || Screens.isOpen() || Game.paused || player.dead;
+    if (!Settings.value.actionReceipts && this.receipts.size) { this.receipts.clear(); this.renderReceipts(); }
+    if (!Game.paused) {
+      let dirty = false; for (const [key, r] of this.receipts) { r.remaining -= dt; if (r.remaining <= 0) { this.receipts.delete(key); dirty = true; } }
+      if (dirty) this.renderReceipts();
+    }
+    if (this.saveState === 'saved') { this.saveAge += dt; if (this.saveAge > 4) this.saveRoot.hidden = true; }
+    this.elapsed += dt; if (this.elapsed < .12) return; this.elapsed = 0;
+    const target = this.target(); this.context.hidden = !target;
+    if (target) {
+      if (this.contextTitle.textContent !== target.title) this.contextTitle.textContent = target.title;
+      if (this.contextHint.textContent !== target.hint) this.contextHint.textContent = target.hint;
+    }
+  },
+  reset() {
+    this.saveToken++; this.saveState = 'idle'; this.receipts.clear(); this.elapsed = 0;
+    if (this.context) this.context.hidden = true;
+    if (this.receiptRoot) this.receiptRoot.replaceChildren();
+    if (this.saveRoot) this.saveRoot.hidden = true;
+  }
+};
+
+/* PLAYER_EXPERIENCE_JS_END */
+VoxelRuntime.registerSystem('engine:PlayerExperience',PlayerExperience);
+VoxelRuntime.registerSystem('engine:CraftingGuide',CraftingGuide);
 
 /* ZIP packages are executable trusted code. Parsing/listing NEVER evaluates JS. */
 const ModArchive = {

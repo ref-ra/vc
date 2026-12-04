@@ -276,3 +276,8 @@ Default limits: eight language instances, two additional worker lanes (one with 
 Tests and honest unsupported cases are documented in [EXTENSION-RUNTIME.md](docs/EXTENSION-RUNTIME.md). The precompiled example is real C++/WASM; glue tests exercise a labeled modular-factory contract fixture, not an emsdk build matrix. No Python/Lua interpreter, automatic TypeScript compiler, native process host, pthread support or physical Safari/Android certification is claimed.
 
 Language-runtime release verification: **137 passed, 0 failed** in the full sequential software-Chromium run (~400s), plus **17/17** focused extension checks after formatting/re-embedding. Strict declarations, source/embedded/template synchronization, C++ provenance, syntax and whitespace checks passed. This is not physical-browser/device certification.
+
+
+### Native Fieldcraft presentation (additive)
+
+`engine:PlayerExperience` and `engine:CraftingGuide` are discoverable using the existing systems permission. They own native contextual hints, bounded transient receipts/save status and a read-only view of native recipes; they do not alter inventory transactions or world serialization. Native `Inventory.addToPlayer` emits `playerItemsAdded(name, acceptedCount)` only for amounts accepted, and successful result-slot crafting emits `itemsCrafted(name, actualCount)`. Subscribe through the existing `ctx.events.onEngine` grant; notification events do not grant inventory mutation permissions. Direct `Inventory.add` calls do not emit pickup events. Native hints yield to custom dimensions/runtime-entity targets rather than guessing mod rules. [Behavior, controls and limits](docs/FIELDCRAFT-UPDATE.md).

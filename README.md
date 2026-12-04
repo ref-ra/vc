@@ -1,12 +1,15 @@
 # Voxelcraft
 
-A Minecraft-style voxel survival game that runs in the browser from **one HTML file**. No build step, no bundler, no server required: open `index.html` and play.
+A single-player voxel sandbox for exploring, crafting and building, running in the browser from **one HTML file**. No build step, no bundler, no server required: open `index.html` and play.
 
 ![Voxelcraft forest with procedural textures](docs/screenshot.png)
 
 Built with [Three.js](https://threejs.org/) (r128) and [JSZip](https://stuk.github.io/jszip/), both loaded from cdnjs. The engine, including noise, meshing, lighting, physics, textures and UI, ships inside `index.html`; maintained runtime modules are embedded in that standalone page.
 
 ## Latest upgrade
+
+**Fieldcraft — clarity, feedback and save confidence:** the first increment of a code-audited quality programme, not a completed AAA rewrite. Bag/inventory now includes a searchable **Field guide · recipes** backed by the real crafting/smelting tables, with station requirements and accurate ingredient ownership. Native block/tool hints explain silent no-drop cases; bounded pickup/craft receipts and soft cues confirm actual transactions. Keyboard inventory works alongside touch/mouse, tooltips stay on screen, debug-off hides telemetry, and save serialization failures are contained with honest persistent status. No mod, new dependency, progression gates or save migration required. [Player guide and technical limits](docs/FIELDCRAFT-UPDATE.md) · [Full audit, creative direction and ranked roadmap](docs/QUALITY-AUDIT.md). Initial full regression: **275/275**; final affected suites: **31/31**. See the update notes for the later full-run reload timeout and verification limits.
+
 
 **Exploration streaming + 30-chunk horizon:** all view-distance controls now support **2–30**, fog follows the selected terrain edge, nearby generation cannot be blocked behind one delayed job, and bounded **4/8/16-block surface LOD** fills the distant overworld without allocating full simulation chunks everywhere. Nearby blocks retain native detail, lighting, collisions and saves. **Settings → Graphics → Distant terrain LOD** is a saved on/off choice; enabled LOD now places an immediate coarse safety surface in newly exposed areas while accurate terrain refines. Disabling it uses full-native terrain at the selected range and costs more memory. [Implementation, measurements and limits](docs/VIEW-DISTANCE-AND-LOD.md). Verified by **238/238** sequential regression checks.
 

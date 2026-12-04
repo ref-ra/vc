@@ -1,0 +1,63 @@
+/* Fieldcraft: extends the launcher's charcoal/moss palette without changing
+   slot metrics, touch control positions or mod-owned shadow DOM. */
+#screen-panel { background:#1d2926; color:#e9eee2; border-color:#627565 #111b18 #111b18 #627565; border-radius:8px; }
+#screen-panel h2 { color:#eff3e7; letter-spacing:.03em; }
+#screen-panel #screen-tools { background:#1d2926; gap:12px; }
+#screen-panel .section .title, #screen-panel .equipment-help, #screen-panel .equip-cell small { color:#bbccc0; }
+#screen-panel .slot { background:#35423a; border-color:#14241c #70816d #70816d #14241c; }
+#screen-panel .slot:hover { background:#4b5d4c; }
+#screen-panel .slot:focus-visible { outline:3px solid #f3d38d; outline-offset:-3px; z-index:1; background:#4b5d4c; }
+#screen-panel .btn { background:#344d39; border-color:#788c67 #14251a #14251a #788c67; }
+#screen-panel .btn:hover { background:#4b664a; }
+#screen-panel #equipment-preview { border-color:#70816d; }
+#screen-panel .arrow { filter:brightness(1.5); }
+.field-guide { border:1px solid #64745d; border-radius:5px; margin:8px 0 12px; background:#15211e; width:100%; max-width:440px; }
+.field-guide[open] { max-height:min(420px,48vh); overflow:auto; overscroll-behavior:contain; }
+.field-guide summary { padding:10px; font-size:12px; color:#d5eab6; cursor:pointer; }
+.field-guide summary:focus-visible, .field-guide button:focus-visible, .field-guide input:focus-visible { outline:2px solid #f3d38d; outline-offset:-2px; }
+.field-guide > .field-note { padding:0 10px; }
+#screen-panel .field-note { color:#bbcbbf; font-size:11px; line-height:1.5; }
+.field-toolbar { display:flex; flex-wrap:wrap; gap:8px; padding:8px 10px; align-items:center; }
+.field-toolbar input[type=search] { width:100%; min-width:0; font-family:inherit; font-size:12px; padding:9px; color:#eff3e7; background:#0d1814; border:1px solid #718265; border-radius:3px; user-select:text; -webkit-user-select:text; }
+.field-toolbar label { font-size:11px; color:#d5e0ce; display:flex; align-items:center; gap:6px; min-height:28px; }
+.field-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; padding:10px; }
+.recipe-list { max-height:210px; overflow:auto; overscroll-behavior:contain; }
+.recipe-choice { display:flex; align-items:center; gap:6px; padding:8px 5px; width:100%; min-height:44px; background:transparent; border:1px solid transparent; border-bottom-color:#ffffff16; color:#e7eedc; text-align:left; font-family:inherit; font-size:11px; cursor:pointer; }
+.recipe-choice[aria-pressed=true] { background:#314a35; border-color:#9db47e; border-radius:3px; }
+.recipe-choice small { display:block; color:#b5c5b2; font-size:9px; line-height:1.5; margin-top:3px; }
+.recipe-choice img, .recipe-cell img { width:28px; height:28px; image-rendering:pixelated; }
+.recipe-choice span { overflow-wrap:anywhere; }
+.recipe-detail { min-width:0; }
+.recipe-detail h3 { font-size:12px; color:#f0e5c4; margin:0 0 6px; line-height:1.5; }
+.recipe-pattern { display:grid; gap:2px; margin:10px 0; }
+.recipe-cell { display:flex; width:32px; height:32px; align-items:center; justify-content:center; background:#334038; border:1px solid #5b705d; }
+.recipe-ingredients { padding-left:14px; font-size:10px; line-height:1.7; overflow-wrap:anywhere; }
+.recipe-ingredients .ready { color:#c9e3b1; }
+.recipe-ingredients .missing { color:#efd092; }
+.field-context { position:absolute; top:max(64px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); max-width:min(460px,65%); padding:7px 12px; text-align:center; color:#f3f1df; background:#11231dd9; border:1px solid #d4e5c133; border-radius:5px; text-shadow:0 1px 2px #000; }
+.field-context strong { display:block; font-size:12px; font-weight:normal; letter-spacing:.04em; }
+.field-context span { display:block; margin-top:4px; font-size:10px; color:#ddcfaa; line-height:1.4; }
+.field-context[hidden], .field-save[hidden], .field-receipts[hidden] { display:none; }
+.field-receipts { position:absolute; right:max(12px,env(safe-area-inset-right)); top:28%; width:min(300px,38%); }
+.field-receipt { display:flex; align-items:center; gap:8px; margin:4px 0; padding:6px 9px; background:#13251ee8; border-left:2px solid #bdd29b; color:#ebf0df; border-radius:3px; font-size:11px; line-height:1.4; }
+.field-receipt img { width:24px; height:24px; image-rendering:pixelated; }
+.field-receipt b { margin-left:auto; color:#d7e9b7; white-space:nowrap; }
+.field-save { position:absolute; bottom:max(8px,env(safe-area-inset-bottom)); left:12px; z-index:11; background:#12251eea; border:1px solid #6b825c; border-radius:4px; color:#d9e9cb; padding:7px 10px; font-size:11px; max-width:calc(100% - 24px); pointer-events:none; }
+.field-save[data-state=error] { border-color:#dbb571; color:#ffe0a6; }
+@media (max-width:600px) {
+ .field-context { top:max(62px,env(safe-area-inset-top)); max-width:85%; width:max-content; }
+ .field-receipts { top:23%; width:43%; right:8px; }
+ .field-receipt { font-size:10px; padding:5px; gap:4px; }
+ .field-receipt img { width:20px; height:20px; }
+ .field-save { bottom:calc(68px + env(safe-area-inset-bottom)); max-width:65%; font-size:10px; }
+}
+@media (max-height:480px) { .field-context { top:9px; max-width:45%; } .field-receipts { top:24%; width:28%; } }
+@media (prefers-reduced-motion:reduce) { #screen-panel * { scroll-behavior:auto; transition:none; animation:none; } }
+
+#screen-panel .inventory-feedback { padding:7px 9px; color:#d4eaba; background:#2c4431; border-left:2px solid #bbd497; font-size:11px; }
+#screen-panel .inventory-feedback[hidden] { display:none; }
+#screen-panel .inventory-input-note { color:#b5c7b7; font-size:10px; max-width:390px; line-height:1.6; }
+.touch #screen-panel .inventory-input-note { display:none; }
+
+/* Tooltips belong to the visual viewport, not a scrolled game container. */
+#tooltip { position:fixed; }
