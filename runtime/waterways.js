@@ -4,22 +4,22 @@ const Survey = {
   busy:false, serial:0, icons:new Map(), lastClock:-1, elapsed:0,
   coordinates(){return [player.x,player.y,player.z].map(v=>Math.floor(v)).join(' ');},
   timeText(){return Sky.clockString()+' · '+Math.floor(Sky.time)+' ticks · '+(Sky.time>=13000&&Sky.time<23000?'Night':'Day');},
-  sync(){const playing=Game.running&&Game.ready;$('world-coordinates').value=playing?this.coordinates():'Start a world to see coordinates';$('coordinate-dimension').textContent=playing?VoxelRuntime.dimensions.active+' · '+this.timeText():'Coordinates and time refer to the current dimension.';$('copy-coordinates').disabled=!playing;},
+  sync(){if(BuiltinPacks.initialized)BuiltinPacks.update(1);},
   async copy(){
-    this.sync();if(!Game.running||!Game.ready)return;
-    const text=$('world-coordinates').value;
-    try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(text);$('coordinate-copy-status').textContent='Coordinates copied.';}
-    catch{const el=$('world-coordinates');el.focus();el.select();let copied=false;try{copied=document.execCommand('copy');}catch{}$('coordinate-copy-status').textContent=copied?'Coordinates copied.':'Coordinates selected — use your browser’s Copy action.';}
+    if(!Game.running||!Game.ready){HUD.message('Start a world to copy coordinates.');return;}
+    const text=this.coordinates();try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(text);HUD.message('Coordinates copied.');}
+    catch{const el=document.createElement('textarea');el.id='coordinate-copy-fallback';el.value=text;el.setAttribute('aria-label','Coordinates to copy');document.body.append(el);el.focus();el.select();let copied=false;try{copied=document.execCommand('copy');}catch{}if(copied)el.remove();else{HUD.message('Coordinates selected — use browser Copy.');el.addEventListener('blur',()=>queueMicrotask(()=>el.remove()),{once:true});}}
   },
   parse(tokens){
     if(tokens.length!==3)throw Error('Use /tp x y z, /tp ~ ~ ~, or /tp structure <name>.');
     const values=tokens.map((s,i)=>{if(!/^(?:~(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+))?|[+-]?(?:\d+(?:\.\d*)?|\.\d+))$/.test(s))throw Error('Coordinates must be numbers or ~ offsets.');return s[0]==='~'?[player.x,player.y,player.z][i]+Number(s.slice(1)||0):Number(s);});
     if(!values.every(Number.isFinite)||Math.abs(values[0])>523900||Math.abs(values[2])>523900||values[1]<1||values[1]>125)throw Error('Teleport bounds: X/Z ±523900; Y 1–125.');return values;
   },
-  structureNames(){return [...new Set(['dungeon','mineshaft',...Structures.kinds])];},
+  structureNames(){return [...new Set(['life_town','bandit_outpost','dungeon','mineshaft',...Structures.kinds])];},
   candidates(kind){
     if(VoxelRuntime.dimensions.active!=='engine:overworld')throw Error('Native structure search is available in the overworld.');
     if(Game.worldInfo.rules?.structures===false)throw Error('Structure generation is disabled in this world.');
+    if(['life_town','bandit_outpost'].includes(kind)){const s=LifeSites.locate(kind);return s?[{kind,x:s.x,y:s.y,z:s.z,large:true,life:s.id}]:[];}
     if(['dungeon','mineshaft'].includes(kind)){const s=DungeonWorld.locate(kind);return s?[{kind,x:s.entrance.x,y:s.entrance.y,z:s.entrance.z,large:true}]:[];}
     if(!Structures.kinds.includes(kind))throw Error('Unknown structure. Use /structures for names.');
     const rx=Math.floor(player.x/192),rz=Math.floor(player.z/192),found=[];
@@ -64,6 +64,7 @@ const Survey = {
         let landing=null;
         for(const s of options){
           await this.warm(s.x,s.z,token,epoch);
+          if(s.life&&world.getTile(floor(s.x)-2,floor(s.y),floor(s.z)-3)?.lifeSite!==s.life&&!LifeTowns.towns.has(s.life))continue;
           if(structure&&!s.large&&world.getChunk(s.cx,s.cz)?.discovery?.kind!==s.kind)continue;
           if(!structure){if(!this.safe(s.x,s.y,s.z))throw Error('Destination is blocked or hazardous. Nothing was moved.');landing=[s.x,s.y,s.z];}
           else for(let radius=0;radius<=10&&!landing;radius++)for(let i=0;i<(radius?16:1)&&!landing;i++){
@@ -74,7 +75,7 @@ const Survey = {
         }
         if(!landing)throw Error('No intact structure with a safe landing found. Try from another region or fresh terrain.');
         if(token!==this.serial||epoch!==world.epoch)throw Error('Teleport cancelled.');
-        Watercraft.leave(false);Fishing.cancel();Input.reset();Object.assign(player,{x:landing[0],y:landing[1],z:landing[2],vx:0,vy:0,vz:0,fallStart:landing[1],visualStep:0,onGround:false,inWater:false,headInWater:false});Avatar.resetMotion();ChunkManager.needsScan=true;
+        Watercraft.leave(false);RagerMount.leave(false);Fishing.cancel();Input.reset();Object.assign(player,{x:landing[0],y:landing[1],z:landing[2],vx:0,vy:0,vz:0,fallStart:landing[1],visualStep:0,onGround:false,inWater:false,headInWater:false});Avatar.resetMotion();ChunkManager.needsScan=true;
         this.sync();HUD.message('Teleported to '+landing.map(v=>v.toFixed(1)).join(' / '));Chat.add('system','Teleport complete: '+this.coordinates()+'.');return true;
       }catch(e){if(token===this.serial&&epoch===world.epoch){HUD.message(e.message);Chat.add('error',e.message);}return false;}
       finally{if(token===this.serial){
@@ -341,7 +342,6 @@ const Waterways = {
   init(){
     VoxelRuntime.classes.register('engine:Boat',NativeBoat,{metadata:{native:true}});VoxelRuntime.classes.register('engine:Aquatic',NativeAquatic,{metadata:{native:true}});
     for(const [id,system]of Object.entries({Survey,Watercraft,Fishing,AquaticLife,WaterModels}))VoxelRuntime.registerSystem('engine:'+id,system);
-    $('copy-coordinates').onclick=()=>Survey.copy();
     Events.on('worldReset',()=>{Survey.serial++;Survey.busy=false;Watercraft.leave(false);Fishing.cancel();Fishing.latch=false;AquaticLife.elapsed=0;Survey.icons.clear();$('clock-readout').hidden=true;});
   },
   update(dt){Fishing.update(dt);AquaticLife.update(dt);},

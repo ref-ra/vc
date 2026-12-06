@@ -520,6 +520,13 @@
 /* PLAYER_EXPERIENCE_CSS_END */
 .coordinate-row{display:flex;gap:8px;align-items:center}.coordinate-row input{min-width:0;flex:1;width:100%;font:inherit;user-select:text}#coordinate-dimension,#coordinate-copy-status{font-size:12px;color:#d3d7be}
 #clock-readout,#fishing-panel{position:absolute;z-index:9;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 12px;color:#f0edda;background:#14241ce8;border:1px solid #7d8b67;pointer-events:none;text-align:center;font-size:12px}#clock-readout{top:70px;white-space:nowrap}body.touch #clock-readout{top:104px}#fishing-panel{top:24%;width:280px}#fishing-track{position:relative;height:16px;margin:8px 0;background:#2d3932;border:1px solid #a0ab88;overflow:hidden}#fishing-zone{position:absolute;width:34%;height:100%;background:#658f57}#fishing-needle{position:absolute;width:4px;height:100%;background:#fff5ce;transform:translateX(-2px)}#fishing-progress{font-size:11px;margin-top:4px}
+
+#coordinate-hud{position:absolute;right:8px;top:53px;padding:5px 8px;background:#172019d9;color:#e2e8ce;font:11px/1.5 monospace;max-width:calc(100% - 24px);text-align:right;white-space:pre-line;pointer-events:none;}
+#town-status{position:absolute;left:12px;top:150px;max-width:calc(100% - 24px);padding:7px 10px;background:#18251ed9;border-left:2px solid #b7b481;color:#eee8cc;font:11px/1.6 monospace;white-space:pre-line;pointer-events:none;}
+body.touch #coordinate-hud{top:94px;font-size:10px;}
+body.coordinates-enabled #clock-readout{top:102px;}
+body.touch.coordinates-enabled #clock-readout{top:128px;}
+
 </style>
 </head>
 <body>
@@ -537,6 +544,8 @@
     <div id="crosshair"></div>
     <div id="debug"></div>
     <div id="mode"></div>
+    <div id="coordinate-hud" hidden></div>
+    <div id="town-status" hidden></div>
     <div id="msgs"></div>
     <div id="breakhint"><i></i></div>
     <div id="attack-readiness" role="progressbar" aria-label="Attack readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden><i></i><span>Ready</span></div>
@@ -627,12 +636,6 @@
   <div id="settings" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Settings">
     <div class="panel" id="settings-panel">
       <div class="settings-heading"><div><p class="eyebrow">MAKE IT YOUR WORLD</p><h1>Settings</h1></div><button class="btn small" id="settings-close">Done</button></div>
-      <details open><summary>Position &amp; navigation</summary>
-        <label for="world-coordinates">Current coordinates · X Y Z</label>
-        <div class="coordinate-row"><input id="world-coordinates" readonly aria-describedby="coordinate-dimension"><button id="copy-coordinates" class="btn small">Copy</button></div>
-        <p id="coordinate-dimension"></p><p id="coordinate-copy-status" role="status"></p>
-        <p>Chat: <code>/coords</code> · <code>/tp x y z</code> · <code>/structures</code> · <code>/tp structure cabin</code>. Relative positions: <code>/tp ~10 ~ ~-5</code>.</p>
-      </details>
       <details open><summary>Graphics &amp; performance</summary>
         <div class="setting-grid">
           <label>Rendering engine <select id="rendering-engine" aria-describedby="renderer-status"><option value="auto">Three.js · Auto (recommended)</option><option value="webgl2">Three.js · WebGL2</option><option value="webgl1">Three.js · WebGL1 compatibility</option></select></label>
@@ -2488,7 +2491,7 @@ const Terrain = {
   },
   // ---- Decoration: trees, plants, structures ----
   decorateChunk(c, cols) {
-    if(this.worldType==='flat'){if(!DungeonWorld.decorate(c))Structures.decorate(c,cols);c.recomputeHeights();return;}
+    if(this.worldType==='flat'){if(!LifeSites.decorate(c)&&!DungeonWorld.decorate(c))Structures.decorate(c,cols);c.recomputeHeights();return;}
     const r = this.chunkRand(c.cx, c.cz, 'deco');
     const ox = c.cx * CHUNK_W, oz = c.cz * CHUNK_W, bl = c.blocks;
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
@@ -2513,7 +2516,7 @@ const Terrain = {
         else if (p < bio.cactusP + bio.deadBushP) bl[bidx(x, h + 1, z)] = B.dead_bush;
       }
     }
-    if(!DungeonWorld.decorate(c))Structures.decorate(c,cols);
+    if(!LifeSites.decorate(c)&&!DungeonWorld.decorate(c))Structures.decorate(c,cols);
     c.recomputeHeights();
   },
   placeTree(x, y, z, biome, r) {
@@ -5927,7 +5930,7 @@ const Player = {
       if ((k.ControlLeft || k.ControlRight) && mz > 0 && p.hunger > 6) p.sprinting = true;
       if (mz <= 0 || p.sneaking || p.hunger <= 6) p.sprinting = false;
     } else { p.sneaking = false; p.sprinting = false; }
-    if(Watercraft.drive(dt,mx,mz))return;
+    if(RagerMount.drive(dt,mx,mz)||Watercraft.drive(dt,mx,mz))return;
     if(BowDraw.stack||Fishing.draw||ShieldGuard.hand())p.sprinting=false;
     const wantsSwim=p.inWater&&Physics.inFluid(p.x,p.y+.4,p.z,B.water)&&p.sprinting&&mz>0&&!p.flying;
     // Shrink immediately before the sweep. Never stand up into a tunnel roof,
@@ -6198,7 +6201,7 @@ const Interaction = {
     if(this.eatHand!==hand||this.eatStack!==Player.held(hand)){this.eatTimer=0;this.eatHand=hand;this.eatStack=Player.held(hand);}
     if (active && !BowDraw.stack && !ShieldGuard.hand() && (Input.buttons[2]||offUse)) Player.withHand(hand,()=>{
       const stack=Player.held(),item=stack&&Items.get(stack.name);
-      if (item?.food && !(item.name==='carrot'&&CarrotCrop.canPlant(this.target)) && (p.hunger < 20 || Player.isCreative())) {
+      if (item?.food && !this.targetRuntime && !(item.name==='carrot'&&CarrotCrop.canPlant(this.target)) && (p.hunger < 20 || Player.isCreative())) {
         this.eatTimer += dt;
         if (this.eatTimer >= 1.6) { this.eatTimer = 0; Player.eat(item); Inventory.consumeHeld(); }
       } else if (this.useCooldown <= 0) { this.eatTimer = 0; this.use(); this.useCooldown = 0.25; }
@@ -6259,7 +6262,7 @@ const Interaction = {
       const def = world.getDef(t.x, t.y, t.z);
       // Interactive blocks first (unless sneaking, like vanilla)
       if (def.interactive && !player.sneaking) {
-        if (def.interactive === 'tnt') { if (item && item.name === 'flint_and_steel') { world.setBlock(t.x, t.y, t.z, AIR); Entities.spawnTNT(t.x + 0.5, t.y, t.z + 0.5); Inventory.damageHeldTool(); return; } }
+        if (def.interactive === 'tnt') { if (item && item.name === 'flint_and_steel') { world.setBlock(t.x, t.y, t.z, AIR); Entities.spawnTNT(t.x + 0.5, t.y, t.z + 0.5,80,'player'); Inventory.damageHeldTool(); return; } }
         else { this.interact(def, t.x, t.y, t.z); return; }
       }
       if (def.model === 'door') { this.toggleDoor(t.x, t.y, t.z); return; }
@@ -6845,8 +6848,8 @@ const Entities = {
     this.scene.add(e.mesh); this.list.push(e);
     return e;
   },
-  spawnTNT(x, y, z, fuse = 80) {
-    const e = { kind: 'tnt', x, y, z, vx: (rng.next() - 0.5) * 0.4, vy: 4, vz: (rng.next() - 0.5) * 0.4, w: 0.49, h: 0.98, fuse, age: 0, onGround: false, stepHeight: 0 };
+  spawnTNT(x, y, z, fuse = 80, owner=null) {
+    const e = { kind: 'tnt', x, y, z, vx: (rng.next() - 0.5) * 0.4, vy: 4, vz: (rng.next() - 0.5) * 0.4, w: 0.49, h: 0.98, fuse, owner, age: 0, onGround: false, stepHeight: 0 };
     const b = this.builder; b.reset();
     const def = Blocks.byName.tnt, light=[world.getSky(floor(x),floor(y),floor(z)),world.getBlockLight(floor(x),floor(y),floor(z)),3], cl = [light,light,light,light];
     for (let f = 0; f < 6; f++) Mesher.emitFace(b, f, 0.01, 0, 0.01, 0.99, 0.98, 0.99, def.tiles[f], cl, WHITE_RGB, FACE_SHADE[f], null, false);
@@ -6900,13 +6903,14 @@ const Entities = {
         const s = 1 + 0.15 * Math.max(0, Math.sin(e.age * 12));
         e.mesh.scale.set(s, s, s); e.mesh.position.set(e.x, e.y, e.z);
         if (rng.chance(dt * 12)) Particles.burst(e.x, e.y + 1, e.z, 1, [0.8, 0.8, 0.8], 0.5);
-        if (e.fuse <= 0) { this.remove(e); this.explode(e.x, e.y + 0.5, e.z, 4); }
+        if (e.fuse <= 0) { this.remove(e); this.explode(e.x, e.y + 0.5, e.z, 4,e.owner); }
       } else if (e.kind === 'arrow') {
         if (e.stuck) { if (e.age > 60) this.remove(e); continue; }
         e.vy -= 20 * dt; e.vx *= 0.995; e.vz *= 0.995;
         const nx = e.x + e.vx * dt, ny = e.y + e.vy * dt, nz = e.z + e.vz * dt;
         const len = Math.hypot(nx - e.x, ny - e.y, nz - e.z);
         const hit = len > 0 ? Interaction.raycast(e.x, e.y, e.z, (nx - e.x) / len, (ny - e.y) / len, (nz - e.z) / len, len) : null;
+        if(LifeCombat.arrow(e,nx,ny,nz,hit?.dist??len)){this.remove(e);continue;}
         // Mob / player hits
         let victim = null;
         if (e.owner === 'player') { for (const m of Mobs.list) if (!m.dead && Math.abs(m.x - nx) < m.w + 0.2 && Math.abs(m.z - nz) < m.w + 0.2 && ny > m.y - 0.2 && ny < m.y + m.h + 0.2) { victim = m; break; } }
@@ -6947,7 +6951,7 @@ const Entities = {
   },
 
   // Explosion: destroys blocks in a jittered sphere, damages entities, chains TNT.
-  explode(x, y, z, power) {
+  explode(x, y, z, power, owner=null) {
     const R = power;
     Particles.burst(x, y, z, 80, [1, 0.8, 0.4], 6); Particles.burst(x, y, z, 60, [0.4, 0.4, 0.4], 3);
     const chain = [];
@@ -6962,15 +6966,16 @@ const Entities = {
       if (rng.chance(0.3)) for (const dr of blockDrops(def, world.getMeta(bx, by, bz), null)) this.spawnItem(bx + 0.5, by + 0.5, bz + 0.5, { name: dr.item, count: dr.count });
       world.setBlock(bx, by, bz, AIR, 0, SET_NO_NOTIFY);
     }
-    for (const [bx, by, bz] of chain) { world.setBlock(bx, by, bz, AIR); this.spawnTNT(bx + 0.5, by, bz + 0.5, 10 + rng.int(20)); }
+    for (const [bx, by, bz] of chain) { world.setBlock(bx, by, bz, AIR); this.spawnTNT(bx + 0.5, by, bz + 0.5, 10 + rng.int(20),owner); }
     // Neighbour notifications for the crater rim (fluids, supports)
     for (let dx = -R - 1; dx <= R + 1; dx += 1) for (let dz = -R - 1; dz <= R + 1; dz += 1) for (let dy = -R - 1; dy <= R + 1; dy++) { const id = world.getBlock(floor(x) + dx, floor(y) + dy, floor(z) + dz); if (id !== AIR) { const def = Blocks.byId[id]; if (def.liquid) Fluids.schedule(floor(x) + dx, floor(y) + dy, floor(z) + dz, 1); else if (def.needsSupport) Interaction.checkSupport(floor(x) + dx, floor(y) + dy, floor(z) + dz); else if (def.gravity) Scheduler.add(floor(x) + dx, floor(y) + dy, floor(z) + dz, 2, TICK_FALL); } }
     // Entity damage
     const hurt = (ex, ey, ez) => { const d = Math.sqrt(dist2(ex, ey, ez, x, y, z)); if (d > R * 2) return 0; return (1 - d / (R * 2)) * power * 7; };
     const pd = hurt(player.x, player.y + 1, player.z);
     if (pd > 0) Player.damage(Math.round(pd), 'blew up', [(player.x - x) * 3, 4, (player.z - z) * 3]);
+    for(const o of LifeCombat.list()){const amount=hurt(o.x,o.y+o.h/2,o.z);if(amount>0)o.hurt(Math.round(amount),owner==='player'?'player':'explosion');}
     for (const m of Mobs.list) { const md = hurt(m.x, m.y + m.h / 2, m.z); if (md > 0) m.hurt(Math.round(md), 'explosion', [(m.x - x) * 3, 4, (m.z - z) * 3]); }
-    for (const e of this.list) if (e.kind === 'tnt' && !e.dead && dist2(e.x, e.y, e.z, x, y, z) < R * R) e.fuse = Math.min(e.fuse, 10);
+    for (const e of this.list) if (e.kind === 'tnt' && !e.dead && dist2(e.x, e.y, e.z, x, y, z) < R * R) {e.fuse = Math.min(e.fuse, 10);if(owner==='player')e.owner='player';}
   }
 };
 const TICK_FLUID = 0, TICK_FALL = 1, TICK_REDSTONE = 2, TICK_FIRE = 3;
@@ -7167,6 +7172,8 @@ const Mobs = {
       if (feet.id === B.water) m.fire = 0;
       if (m.fire > 0) { m.fire--; if (m.age % 20 === 0) this.hurt(m, 1, 'fire'); if (rng.chance(0.3)) Particles.burst(m.x, m.y + m.h * 0.5, m.z, 1, [1, 0.5, 0.1], 1); }
       if (feet.id === B.cactus && m.age % 10 === 0) this.hurt(m, 1, 'cactus');
+      // Native town targets share the same hostile combat/movement loop.
+      if(aggressive&&LifeCombat.nativeTurn(m,dist))continue;
       // Behaviour
       const canSeePlayer = !p.dead && !Player.isCreative() && dist < 24 && this.lineOfSight(m);
       if(d.explodes&&DungeonActors.explosiveTick(m,dist,canSeePlayer))continue;
@@ -8020,7 +8027,7 @@ const Save = {
       const left = Inventory.add(inventory, s); if (left) pending.push({ ...s, count: left });
     }
     const extension=VoxelRuntime.snapshot();
-    return { version: 1, worldInfo:{...(Game.worldInfo||{id:Worlds.id(),name:'My world',type:'infinite',created:Date.now(),seed:String(Game.seed)})},nether:Nether.snapshot(),mobs:Mobs.snapshot(), seed: Game.seed, time: Sky.time, day: Sky.day, mode: Game.mode, raining: Weather.raining, thunder:WorldAtmosphere.thunder,
+    return { version: 1, worldInfo:{...(Game.worldInfo||{id:Worlds.id(),name:'My world',type:'infinite',created:Date.now(),seed:String(Game.seed)})},nether:Nether.snapshot(),lifeTowns:LifeTowns.snapshot(),mobs:Mobs.snapshot(), seed: Game.seed, time: Sky.time, day: Sky.day, mode: Game.mode, raining: Weather.raining, thunder:WorldAtmosphere.thunder,
       player: { x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: p.pitch, health: p.health, hunger: p.hunger, saturation: p.saturation, inventory, equipment:p.equipment.map(s=>s?{...s}:null),offhand:p.offhand.map(s=>s?{...s}:null), pending, hotbar: p.hotbar, spawn: p.spawn, flying: p.flying, lowPose:!!p.lowPose },
       chunks, deepOcean:DeepOcean.snapshot(), ...(extension?{runtime:extension}:{}) };
   },
@@ -8063,7 +8070,7 @@ const Save = {
     catch(e){if(e.code!=='CANCELLED')HUD.message('Load failed: '+e.message);return null;}
   },
   validate(data) {
-    DeepOcean.validate(data?.deepOcean);Waterways.validateRuntime(data?.runtime);
+    DeepOcean.validate(data?.deepOcean);Waterways.validateRuntime(data?.runtime);LifeTowns.validate(data?.lifeTowns);LifeTowns.validateRuntime(data?.runtime);
     const need = (ok, message) => { if (!ok) throw new Error(message); };
     const finite = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
     need(data&&typeof data==='object','Unsupported world format');
@@ -8322,7 +8329,7 @@ const Game = {
     Events.on('atlasRebuilt', () => Blocks.resolveTiles(Atlas));
     Mesher.init(); ChunkManager.init(this.scene); Entities.init(this.scene); Mobs.init(this.scene); Particles.init(this.scene);
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
-    Waterways.init();Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); RendererChoice.init(); AudioSystem.init();
+    Waterways.init();LifeTowns.init();Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); RendererChoice.init(); AudioSystem.init();
     WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
     Events.on('worldReset',()=>DungeonWorld.reset());DungeonActors.init();TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init(); PlayerExperience.init(); Events.on('worldReset',()=>BowDraw.cancel());
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
@@ -8344,7 +8351,7 @@ const Game = {
     this.seed = String(seed);this.worldInfo=data?.worldInfo?{...data.worldInfo}:{id:Worlds.id(),name:options.name||'My world',type:options.type==='flat'?'flat':'infinite',rules:{structures:options.rules?.structures!==false,hostiles:options.rules?.hostiles!==false},created:Date.now(),seed:this.seed};
     Nether.reset(data?.nether);
     Beds.cancel();WorldAtmosphere.reset();
-    world.reset(this.seed); Terrain.init(this.seed,this.worldInfo.type);DeepOcean.restore(data?.deepOcean); Scheduler.clear(); Entities.clear(); Mobs.clear(); Particles.clear();
+    world.reset(this.seed); Terrain.init(this.seed,this.worldInfo.type);DeepOcean.restore(data?.deepOcean);LifeTowns.restore(data?.lifeTowns); Scheduler.clear(); Entities.clear(); Mobs.clear(); Particles.clear();
     ChunkManager.needsScan = true; ChunkManager.pcx = 1e9; ChunkManager.stats = { generated: 0, meshed: 0, loaded: 0 };
     Sky.time = 1000; Sky.day = 0; Weather.raining = false; Weather.amount = 0;Weather.coverage=0;Weather.wasVisible=false;Weather.points.visible=Weather.rain.visible=false;
     if (data) {
@@ -8446,7 +8453,7 @@ const Game = {
         this.tickAccum += dt;
         let n = 0; while (this.tickAccum >= TICK_DT && n++ < 4) { this.tickAccum -= TICK_DT; this.tick(); }
         if(!Beds.active&&!Beds.choosing)Interaction.update(dt);
-        Waterways.update(dt);
+        Waterways.update(dt);LifeTowns.update(dt);
         Entities.update(dt);
         VoxelRuntime.update(dt);
         Nether.update(dt);
@@ -8460,8 +8467,9 @@ const Game = {
       if (!Input.active() && BowDraw.stack) BowDraw.cancel();
       if (!Input.active() && (Fishing.draw||Fishing.state)) Fishing.cancel();
       const p = player;
-      Avatar.update(dt);Waterways.presentation(dt);
+      Avatar.update(dt);Waterways.presentation(dt);LifeTowns.hud();
       Beds.update(dt);WorldAtmosphere.deathCamera(dt);
+      if(RagerMount.riding&&Settings.value.thirdPerson){for(const leg of Avatar.legs)leg.rotation.x=1.3;Avatar.root.position.y-=.5;}
       this.fov += (Player.fovTarget - this.fov) * Math.min(1, dt * 8);
       if (Math.abs(this.camera.fov - this.fov) > 0.05) { this.camera.fov = this.fov; this.camera.updateProjectionMatrix(); }
       Sky.update(dt, this.camera, this.scene);
@@ -9004,7 +9012,7 @@ const ActorLighting = {
 };
 
 const BuiltinPacks = {
-  KEY: 'voxelcraft_builtin_packs_v1', initialized: false, style: 'default', explorer: false, ruler: false,
+  KEY: 'voxelcraft_builtin_packs_v1', initialized: false, style: 'default', explorer: false, ruler: false, coordinates:false,
   waypoints: {}, marks: [], lastWorld: '', elapsed: 0,
   shaders: {
     default: { name:'Original',tag:'CLEAN BASELINE',description:'Unstyled world. Your own graphics and grading settings remain in control.',source:null },
@@ -9045,12 +9053,13 @@ const BuiltinPacks = {
   init() {
     try { const s = JSON.parse(localStorage.getItem(this.KEY)); if (s) {
       const id=this.resolveStyle(s.style);if(Object.hasOwn(this.shaders,id))this.style=id;
-      this.explorer = s.explorer === true; this.ruler = s.ruler === true;
+      this.explorer = s.explorer === true; this.ruler = s.ruler === true;this.coordinates=s.coordinates===true;
       if (s.waypoints && typeof s.waypoints === 'object') for (const [id, p] of Object.entries(s.waypoints).slice(-8)) if (id.length <= 128 && p && [p.x,p.y,p.z].every(Number.isFinite) && Math.abs(p.x) < 524288 && Math.abs(p.z) < 524288 && typeof p.dimension === 'string') this.waypoints[id] = p;
     }} catch {}
     this.initialized = true; this.selectShader(this.style, false);
     $('builtin-packs').addEventListener('click', e => {
       const shader = e.target.closest('[data-builtin-shader]'); if (shader) this.selectShader(shader.dataset.builtinShader);
+      if(e.target.closest('[data-coordinate-copy]'))Survey.copy();
       const tool = e.target.closest('[data-builtin-tool]'); if (tool) this.toggle(tool.dataset.builtinTool);
     });
     $('chat-pin').onclick = () => {if(!this.explorer)this.toggle('explorer');Chat.run('/waypoint set');};
@@ -9061,7 +9070,7 @@ const BuiltinPacks = {
     Events.on('worldReset', () => this.resetWorld());
     this.render();
   },
-  persist() { try { localStorage.setItem(this.KEY, JSON.stringify({ style: this.style, explorer: this.explorer, ruler: this.ruler, waypoints: this.waypoints })); } catch {} },
+  persist() { try { localStorage.setItem(this.KEY, JSON.stringify({ style: this.style, explorer: this.explorer, ruler: this.ruler, coordinates:this.coordinates, waypoints: this.waypoints })); } catch {} },
   resolveStyle(id) { const aliases={natural:'default',amber:'nostalgic',slate:'graphite'};return Object.hasOwn(aliases,id)?aliases[id]:id; },
   nightLight() {
     if(VoxelRuntime.dimensions.active!=='engine:overworld')return .025;
@@ -9077,7 +9086,7 @@ const BuiltinPacks = {
   },
   customShader() { this.style = 'custom'; this.persist(); this.render(); },
   toggle(id) {
-    if (!['explorer', 'ruler'].includes(id)) return;
+    if (!['explorer', 'ruler','coordinates'].includes(id)) return;
     this[id] = !this[id]; if (id === 'ruler' && !this.ruler) this.clearRuler();
     this.persist(); this.render(); this.update(1);
   },
@@ -9094,6 +9103,10 @@ const BuiltinPacks = {
     }
     root.append(node('p','pack-notes','Reference-inspired world styles, not copies of another shader. One composite pass; no new shadow or reflection passes. Retro deliberately lowers world detail; menus stay sharp. Original restores your unchanged quality settings.'));
     root.append(node('p','pack-notes','The old Natural / Amber / Silver styles and compass/ruler pack cards have been retired. Imported mods and saved worlds are untouched. Waypoint and measuring utilities remain in Chat. Engineering is being designed separately; no vehicle or farm pack is advertised as playable.'));
+    root.append(node('h2','pack-section-title','Gameplay overlays'));
+    const card=node('article','builtin-card coordinate-card'+(this.coordinates?' selected':''));card.append(node('small','pack-tag','POSITION · OPTIONAL HUD'),node('h3','','Coordinates'),node('p','','Show X / Y / Z directly under the day and time while playing. Does not enable waypoint or measuring overlays.'));
+    const toggle=node('button','btn small',this.coordinates?'Disable coordinates':'Enable coordinates');toggle.dataset.builtinTool='coordinates';toggle.setAttribute('aria-pressed',String(this.coordinates));card.append(toggle);
+    const copy=node('button','btn small','Copy current coordinates');copy.dataset.coordinateCopy='true';card.append(copy);root.append(card);
     $('chat-pin').disabled=false;for(const id of ['chat-ruler-a','chat-ruler-b','chat-ruler-clear'])$(id).disabled=false;
     Viewport.fitPanels();
   },
@@ -9130,10 +9143,11 @@ const BuiltinPacks = {
     const lines = [];
     if (visible && this.explorer) {
       const degrees = ((player.yaw*180/Math.PI)%360+360)%360, facing=['N','W','S','E'][Math.round(degrees/90)%4];
-      lines.push('TRAIL · '+facing+'  '+[player.x,player.y,player.z].map(v=>v.toFixed(1)).join(' / '));
+      lines.push('WAYPOINT · facing '+facing);
       const p=this.waypoints[Game.worldInfo?.id]; if(p)lines.push(p.dimension===VoxelRuntime.dimensions.active?'Waypoint · '+Math.hypot(player.x-p.x,player.y-p.y,player.z-p.z).toFixed(1)+' m away':'Waypoint · '+p.dimension);
     }
     if (visible && this.ruler) { const [a,b]=this.marks; if(a&&b){const sizes=[Math.abs(a.x-b.x)+1,Math.abs(a.y-b.y)+1,Math.abs(a.z-b.z)+1];lines.push('RULER · '+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z).toFixed(2)+' m · '+sizes.join(' × ')+' · '+sizes.reduce((v,n)=>v*n,1).toLocaleString()+' blocks');}else lines.push('RULER · '+(a?'A marked. Aim at B → Chat.':'Aim at a block → Chat → Mark A.')); }
+    const showCoordinates=visible&&this.coordinates;$('coordinate-hud').hidden=!showCoordinates;$('coordinate-hud').textContent=showCoordinates?'XYZ  '+Survey.coordinates():'';document.body.classList.toggle('coordinates-enabled',showCoordinates);
     $('builtin-tool-hud').textContent=lines.join('\n');$('builtin-tool-hud').classList.toggle('hidden',!lines.length);
     if(this.outline)this.outline.visible=visible&&this.ruler;
   }
@@ -9187,6 +9201,9 @@ const Chat = {
   command(text) {
     const [raw,...args]=text.slice(1).toLowerCase().split(/\s+/),cmd=({day:'day',night:'night',rain:'rain',clear:'clear'})[raw]||raw;
     if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /coords · /tp x y z (or ~ offsets) · /structures · /locate <name> · /tp structure <name> · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite. Chat is local only; no server or AI bot.';
+    if(cmd==='town'){
+      if(args.length)throw Error('Use /town for current settlement status.');const t=LifeTowns.nearby;return LifeTowns.title()+' · global reputation '+LifeTowns.reputation+(t?' · '+t.site.name+' · local '+t.local+' · supplies '+t.supplies+(t.event?' · '+WorldEventDirector.labels[t.event.type]+' / '+t.event.phase:''):' · No Life Town nearby.');
+    }
     if(cmd==='coords'||cmd==='coordinates'){if(args.length)throw Error('Use /coords.');return 'Coordinates: '+Survey.coordinates()+' · '+VoxelRuntime.dimensions.active;}
     if(cmd==='structures'){if(args.length)throw Error('Use /structures.');return 'Structures: '+Survey.structureNames().join(', ')+'. /locate <name> finds one; /tp structure <name> travels there.';}
     if(cmd==='tp'||cmd==='teleport'){
@@ -9196,6 +9213,7 @@ const Chat = {
     }
     if(cmd==='locate'){
       if(args.length!==1)throw Error('Use /locate <structure name>; /structures lists names.');
+      if(['life_town','bandit_outpost'].includes(args[0])){const site=LifeSites.locate(args[0]);return site?site.name+': '+site.x+' / '+site.y+' / '+site.z+'. /tp structure '+args[0]:'No suitable settlement in this bounded search.';}
       if(!['dungeon','mineshaft'].includes(args[0]))return Survey.locate(args[0]);
       const site=DungeonWorld.locate(args[0]);if(!site)return 'No dry '+args[0]+' entrance found within the bounded search.';return site.theme+' '+site.kind+' entrance: '+site.entrance.x+' / '+site.entrance.y+' / '+site.entrance.z+'. Follow the stairs down. Existing saved chunks may predate this layout. Use /tp structure '+args[0]+' to travel.';
     }
@@ -9903,7 +9921,7 @@ class RuntimeDimensions {
     const previous=this.active,source=this.current(),sourceSave=source.save;
     let data=target.save?RuntimeUtil.json(target.save,32*1024*1024):RuntimeUtil.json(sourceSave,32*1024*1024);
     if(!target.save){data.seed=target.instance?.seed||sourceSave.seed;data.chunks=[];data.mobs=[];data.time=1000;data.day=0;data.raining=false;}
-    data.worldInfo=sourceSave.worldInfo;data.nether=sourceSave.nether;data.player={...sourceSave.player};data.mode=sourceSave.mode;
+    data.worldInfo=sourceSave.worldInfo;data.nether=sourceSave.nether;data.lifeTowns=sourceSave.lifeTowns;data.player={...sourceSave.player};data.mode=sourceSave.mode;
     [data.player.x,data.player.y,data.player.z]=spawn;data.player.spawn=spawn.slice();Save.validate(data);
     this.invoke('onLeave',id);this.switching=true;this.active=id;
     try{Game.start(String(data.seed),data);this.runtime.objects.restore(target.objects);if(!this.invoke('restore',target.state).ok||!this.invoke('onEnter',previous).ok)throw new Error('Dimension activation failed');}
@@ -10045,22 +10063,22 @@ const Survey = {
   busy:false, serial:0, icons:new Map(), lastClock:-1, elapsed:0,
   coordinates(){return [player.x,player.y,player.z].map(v=>Math.floor(v)).join(' ');},
   timeText(){return Sky.clockString()+' · '+Math.floor(Sky.time)+' ticks · '+(Sky.time>=13000&&Sky.time<23000?'Night':'Day');},
-  sync(){const playing=Game.running&&Game.ready;$('world-coordinates').value=playing?this.coordinates():'Start a world to see coordinates';$('coordinate-dimension').textContent=playing?VoxelRuntime.dimensions.active+' · '+this.timeText():'Coordinates and time refer to the current dimension.';$('copy-coordinates').disabled=!playing;},
+  sync(){if(BuiltinPacks.initialized)BuiltinPacks.update(1);},
   async copy(){
-    this.sync();if(!Game.running||!Game.ready)return;
-    const text=$('world-coordinates').value;
-    try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(text);$('coordinate-copy-status').textContent='Coordinates copied.';}
-    catch{const el=$('world-coordinates');el.focus();el.select();let copied=false;try{copied=document.execCommand('copy');}catch{}$('coordinate-copy-status').textContent=copied?'Coordinates copied.':'Coordinates selected — use your browser’s Copy action.';}
+    if(!Game.running||!Game.ready){HUD.message('Start a world to copy coordinates.');return;}
+    const text=this.coordinates();try{if(!navigator.clipboard?.writeText)throw Error('Clipboard unavailable');await navigator.clipboard.writeText(text);HUD.message('Coordinates copied.');}
+    catch{const el=document.createElement('textarea');el.id='coordinate-copy-fallback';el.value=text;el.setAttribute('aria-label','Coordinates to copy');document.body.append(el);el.focus();el.select();let copied=false;try{copied=document.execCommand('copy');}catch{}if(copied)el.remove();else{HUD.message('Coordinates selected — use browser Copy.');el.addEventListener('blur',()=>queueMicrotask(()=>el.remove()),{once:true});}}
   },
   parse(tokens){
     if(tokens.length!==3)throw Error('Use /tp x y z, /tp ~ ~ ~, or /tp structure <name>.');
     const values=tokens.map((s,i)=>{if(!/^(?:~(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+))?|[+-]?(?:\d+(?:\.\d*)?|\.\d+))$/.test(s))throw Error('Coordinates must be numbers or ~ offsets.');return s[0]==='~'?[player.x,player.y,player.z][i]+Number(s.slice(1)||0):Number(s);});
     if(!values.every(Number.isFinite)||Math.abs(values[0])>523900||Math.abs(values[2])>523900||values[1]<1||values[1]>125)throw Error('Teleport bounds: X/Z ±523900; Y 1–125.');return values;
   },
-  structureNames(){return [...new Set(['dungeon','mineshaft',...Structures.kinds])];},
+  structureNames(){return [...new Set(['life_town','bandit_outpost','dungeon','mineshaft',...Structures.kinds])];},
   candidates(kind){
     if(VoxelRuntime.dimensions.active!=='engine:overworld')throw Error('Native structure search is available in the overworld.');
     if(Game.worldInfo.rules?.structures===false)throw Error('Structure generation is disabled in this world.');
+    if(['life_town','bandit_outpost'].includes(kind)){const s=LifeSites.locate(kind);return s?[{kind,x:s.x,y:s.y,z:s.z,large:true,life:s.id}]:[];}
     if(['dungeon','mineshaft'].includes(kind)){const s=DungeonWorld.locate(kind);return s?[{kind,x:s.entrance.x,y:s.entrance.y,z:s.entrance.z,large:true}]:[];}
     if(!Structures.kinds.includes(kind))throw Error('Unknown structure. Use /structures for names.');
     const rx=Math.floor(player.x/192),rz=Math.floor(player.z/192),found=[];
@@ -10105,6 +10123,7 @@ const Survey = {
         let landing=null;
         for(const s of options){
           await this.warm(s.x,s.z,token,epoch);
+          if(s.life&&world.getTile(floor(s.x)-2,floor(s.y),floor(s.z)-3)?.lifeSite!==s.life&&!LifeTowns.towns.has(s.life))continue;
           if(structure&&!s.large&&world.getChunk(s.cx,s.cz)?.discovery?.kind!==s.kind)continue;
           if(!structure){if(!this.safe(s.x,s.y,s.z))throw Error('Destination is blocked or hazardous. Nothing was moved.');landing=[s.x,s.y,s.z];}
           else for(let radius=0;radius<=10&&!landing;radius++)for(let i=0;i<(radius?16:1)&&!landing;i++){
@@ -10115,7 +10134,7 @@ const Survey = {
         }
         if(!landing)throw Error('No intact structure with a safe landing found. Try from another region or fresh terrain.');
         if(token!==this.serial||epoch!==world.epoch)throw Error('Teleport cancelled.');
-        Watercraft.leave(false);Fishing.cancel();Input.reset();Object.assign(player,{x:landing[0],y:landing[1],z:landing[2],vx:0,vy:0,vz:0,fallStart:landing[1],visualStep:0,onGround:false,inWater:false,headInWater:false});Avatar.resetMotion();ChunkManager.needsScan=true;
+        Watercraft.leave(false);RagerMount.leave(false);Fishing.cancel();Input.reset();Object.assign(player,{x:landing[0],y:landing[1],z:landing[2],vx:0,vy:0,vz:0,fallStart:landing[1],visualStep:0,onGround:false,inWater:false,headInWater:false});Avatar.resetMotion();ChunkManager.needsScan=true;
         this.sync();HUD.message('Teleported to '+landing.map(v=>v.toFixed(1)).join(' / '));Chat.add('system','Teleport complete: '+this.coordinates()+'.');return true;
       }catch(e){if(token===this.serial&&epoch===world.epoch){HUD.message(e.message);Chat.add('error',e.message);}return false;}
       finally{if(token===this.serial){
@@ -10382,7 +10401,6 @@ const Waterways = {
   init(){
     VoxelRuntime.classes.register('engine:Boat',NativeBoat,{metadata:{native:true}});VoxelRuntime.classes.register('engine:Aquatic',NativeAquatic,{metadata:{native:true}});
     for(const [id,system]of Object.entries({Survey,Watercraft,Fishing,AquaticLife,WaterModels}))VoxelRuntime.registerSystem('engine:'+id,system);
-    $('copy-coordinates').onclick=()=>Survey.copy();
     Events.on('worldReset',()=>{Survey.serial++;Survey.busy=false;Watercraft.leave(false);Fishing.cancel();Fishing.latch=false;AquaticLife.elapsed=0;Survey.icons.clear();$('clock-readout').hidden=true;});
   },
   update(dt){Fishing.update(dt);AquaticLife.update(dt);},
@@ -10395,6 +10413,570 @@ const Waterways = {
 };
 
 /* WATERWAYS_END */
+
+/* LIFE_SITES_BEGIN */
+/* Seeded, chunk-owned surface settlements. Plans never edit resident neighbors. */
+const LifeSites={
+  cache:new Map(),plans:new Map(),
+  names:['Market Cross','Twin Courts','Long Green','Citadel Ward','Orchard Ring','Riverside Row','Three Commons','Crescent Yard','Four Gates','Craft Quarter','Watch Hill','Garden Borough'],
+  layouts:[
+    [[-20,-17],[0,-20],[20,-17],[-20,6],[20,6],[0,22]],
+    [[-24,-20],[-9,-20],[13,-22],[27,-7],[-24,4],[-9,19],[12,20]],
+    [[-21,-25],[0,-25],[21,-25],[-21,-8],[21,-8],[-21,14],[21,14]],
+    [[-20,-20],[0,-20],[20,-20],[-20,0],[20,0],[-20,20],[0,20],[20,20]],
+    [[-24,-16],[-8,-24],[12,-24],[26,-8],[-26,4],[-13,21],[8,24],[25,14]],
+    [[-23,-22],[-6,-22],[12,-22],[26,-7],[-23,7],[-6,22],[12,22]],
+    [[-25,-24],[-9,-24],[13,-23],[27,-8],[-25,0],[-25,19],[-7,22],[14,22]],
+    [[-26,-19],[-8,-25],[12,-22],[26,-6],[23,14],[5,25],[-17,19]],
+    [[-24,-24],[-5,-24],[17,-24],[-24,-5],[22,-3],[-24,18],[-4,23],[19,21]],
+    [[-25,-21],[-9,-21],[9,-21],[25,-21],[-23,4],[-7,23],[11,23],[27,5]],
+    [[-23,-25],[-4,-25],[18,-25],[-26,-5],[26,-2],[-20,18],[0,24],[20,18]],
+    [[-26,-22],[-8,-25],[13,-24],[27,-7],[-25,1],[-22,20],[-3,24],[18,20]]
+  ],
+  outpostNames:['Axe Camp','Split Stockade','Ranger Yard','Broken Keep','Twin Bastions','Long Barracks','Quarry Fort','Watch Ring','Caravan Trap','Three Towers','Timber Redoubt','Leader Stronghold'],
+  // Independently arranged camps: axe lodges, split courts, range wings,
+  // keep compound, paired bastions, long barracks, quarry rim, watch ring,
+  // caravan ambush lane, triangular forts, timber zigzag, leader precinct.
+  // Entries carry their own footprint; these are not town subsets/rotations.
+  outpostLayouts:[
+    [[-18,-16,5,4],[17,-11,4,3],[-11,17,3,4]],
+    [[-23,-20,4,4],[-23,5,4,5],[20,-17,5,3],[20,18,4,4]],
+    [[-24,-23,4,3],[-24,-6,4,3],[-24,15,4,4],[12,-22,6,3],[20,16,4,5]],
+    [[0,-23,6,5],[-22,-6,4,4],[22,-6,4,4],[-14,20,4,3],[15,20,4,3]],
+    [[-21,-21,6,5],[21,18,6,5],[-23,17,3,3],[22,-20,3,3]],
+    [[-22,-22,4,4],[-6,-22,3,4],[15,-22,6,4],[-21,12,5,6],[16,17,6,3]],
+    [[-24,-20,3,5],[-9,-25,3,3],[15,-21,5,3],[25,-4,3,3],[19,18,4,4],[-17,21,5,3]],
+    [[0,-25,3,3],[22,-14,3,4],[24,10,3,3],[6,25,4,3],[-18,20,3,3],[-25,-4,3,5]],
+    [[-23,-23,5,3],[20,-24,4,3],[-24,-5,4,3],[22,9,5,3],[-21,19,4,4],[15,26,6,3]],
+    [[0,-24,5,4],[-23,17,5,4],[23,17,5,4],[-20,-7,3,3],[20,-7,3,3]],
+    [[-24,-22,4,4],[-7,-13,3,3],[14,-24,5,3],[25,-7,3,3],[-22,12,5,3],[-5,25,3,3],[17,17,4,4]],
+    [[0,-24,6,5],[-24,-18,3,3],[24,-18,3,3],[-23,2,4,4],[23,2,4,4],[-17,23,5,3],[17,23,5,3]]
+  ],
+  region(seed,rx,rz){
+    const key=String(seed)+':'+Terrain.worldType+':'+rx+':'+rz;if(this.cache.has(key))return this.cache.get(key);
+    const r=new Rand(hashString(key+':life-sites:1'));let site=null;
+    if(r.chance(.62)){
+      const x=rx*768+176+r.int(400),z=rz*768+176+r.int(400),kind=r.chance(.65)?'life_town':'bandit_outpost';
+      const samples=[];for(let a=-42;a<=42;a+=14)for(let b=-42;b<=42;b+=14)samples.push(Terrain.sample(x+a,z+b));
+      const low=Math.min(...samples.map(s=>s.h)),high=Math.max(...samples.map(s=>s.h));
+      let valid=low>=SEA_LEVEL+1&&high<=99&&high-low<=5&&samples.every(s=>![BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH,BIO_MOUNTAINS].includes(s.biome));
+      // No interpenetrating dungeon stairs or old discoveries in this footprint.
+      if(valid)for(let a=-3;a<=3&&valid;a++)for(let b=-3;b<=3&&valid;b++){
+        const cx=(x>>4)+a,cz=(z>>4)+b;
+        if(DungeonWorld.forChunk(cx,cz)||Structures.candidate(Terrain.seed,cx,cz))valid=false;
+      }
+      if(valid)site={id:'life.'+rx+'.'+rz+'.'+(hashString(String(seed))>>>0).toString(36),kind,x,z,y:high+1,variant:r.int(12),seed:hashString(key+':plan'),name:''};
+      if(site)site.name=(kind==='life_town'?this.names:this.outpostNames)[site.variant]+' '+((hashString(key+':name')>>>0)%900+100);
+    }
+    return DungeonWorld.remember(this.cache,key,site,64);
+  },
+  forChunk(cx,cz){const s=this.region(Terrain.seed,Math.floor(cx*16/768),Math.floor(cz*16/768));return s&&Math.abs(cx*16+8-s.x)<52&&Math.abs(cz*16+8-s.z)<52?s:null;},
+  locate(kind){
+    if(VoxelRuntime.dimensions.active!=='engine:overworld')throw Error('Life settlements are in the overworld.');
+    if(Game.worldInfo.rules?.structures===false)throw Error('Structures are disabled in this world.');
+    let best=null,dist=Infinity;const rx=Math.floor(player.x/768),rz=Math.floor(player.z/768);
+    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){const s=this.region(Terrain.seed,rx+a,rz+b);if(!s||s.kind!==kind)continue;const d=Math.hypot(s.x-player.x,s.z-player.z);if(d<dist){dist=d;best=s;}}
+    return best;
+  },
+  plan(site){
+    const key=[site.id,site.variant,site.kind,site.seed,site.x,site.y,site.z].join(':');if(this.plans.has(key))return this.plans.get(key);
+    const writes=new Map(),tiles=[],r=new Rand(site.seed),houses=[],posts=[],roads=new Set(),blocked=new Set(),y=site.y-1,town=site.kind==='life_town',v=site.variant;
+    const put=(x,h,z,id,meta=0)=>{if(Math.abs(x)>40||Math.abs(z)>40||h<1||h>115)throw Error('Life site bounds');writes.set(x+','+h+','+z,{x:site.x+x,y:h,z:site.z+z,id,meta});};
+    const box=(x0,h0,z0,x1,h1,z1,id)=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(let h=h0;h<=h1;h++)put(x,h,z,id);};
+    // Low-slope sites get supported foundations and a walkable common grade.
+    for(let x=-38;x<=38;x++)for(let z=-38;z<=38;z++){const h=Terrain.heightAt(site.x+x,site.z+z);box(x,Math.max(1,Math.min(h,y)-2),z,x,y,z,B.dirt);put(x,y,z,B.grass_block);box(x,y+1,z,x,y+15,z,AIR);}
+    const wood=[B.oak_planks,B.spruce_planks,B.birch_planks][v%3],wall=v%3===0?B.cobblestone:v%3===1?B.stone_bricks:wood;
+    const building=(x,z,rx,rz,i,tower=false)=>{
+      const h=tower?7:4+(i+v)%2;
+      box(x-rx,y+1,z-rz,x+rx,y+h,z+rz,wall);box(x-rx+1,y+1,z-rz+1,x+rx-1,y+h-1,z+rz-1,AIR);box(x-rx,y,z-rz,x+rx,y,z+rz,wood);
+      box(x-rx,y+h,z-rz,x+rx,y+h,z+rz,wood);
+      if(!tower&&(i+v)%3!==0)for(let k=1;k<=rx;k++)box(x-rx+k,y+h+k,z-rz,x+rx-k,y+h+k,z+rz,wood);
+      // Clear two-wide open doorways: NPCs use real paths, never phase through walls.
+      box(x,y+1,z+rz,x+1,y+3,z+rz,AIR);put(x-rx,y+2,z,B.glass);put(x+rx,y+2,z,B.glass);put(x-rx+1,y+1,z-rz+1,(i+v)%3===0?B.furnace:B.crafting_table);put(x+rx-1,y+2,z-rz+1,B.glowstone);
+      for(let xx=x-rx;xx<=x+rx;xx++)for(let zz=z-rz;zz<=z+rz;zz++)blocked.add(xx+','+zz);
+      blocked.delete(x+','+(z+rz));blocked.delete((x+1)+','+(z+rz));
+      const home={x:site.x+x+.5,y:site.y,z:site.z+z+.5},door={x,z:z+rz+1};
+      for(const [xx,zz]of [[x-rx,z-rz],[x+rx,z-rz],[x-rx,z+rz],[x+rx,z+rz]])box(xx,y+1,zz,xx,y+h-1,zz,B.oak_log);
+      if(!tower&&i===0&&!town){const xx=x+rx-1,zz=z-rz+1;put(xx,y+1,zz,B.chest);tiles.push({x:site.x+xx,y:y+1,z:site.z+zz,data:{type:'chest',slots:Terrain.lootChest(r,'dungeon')}});}
+      houses.push({x,z,rx,rz,h,home,door,tower});return home;
+    };
+    const chosen=town?this.layouts[v]:this.outpostLayouts[v];
+    for(const [i,[x,z,rx,rz]]of chosen.entries())building(x,z,rx??3+(i+v)%2,rz??3+(i*2+v)%2,i);
+    const corners=[[-33,-32],[33,-32],[-33,30],[33,30]],towerCount=town?2+v%3:2+Math.floor(v/4);
+    for(let i=0;i<towerCount;i++){const [x,z]=corners[(i+v)%4];building(x,z,2,2,20+i,true);posts.push({x:site.x+x,y:site.y,z:site.z+z+4});}
+    // Different palisade lengths, gaps and bastions; gates align with road exits.
+    for(let x=-37;x<=37;x++)if(Math.abs(x)>3){if(town?v%3!==1:true)box(x,y+1,-37,x,y+2+(v%2),-37,B.oak_log);if(v%3!==2)box(x,y+1,37,x,y+2,37,B.oak_log);}
+    if(v%2||!town)for(let z=-36;z<=36;z++)if(Math.abs(z)>3){box(-37,y+1,z,-37,y+2,z,B.oak_log);box(37,y+1,z,37,y+2,z,B.oak_log);}
+    // Connected roads are found around actual building footprints. Interiors
+    // connect through their open doorway; furnishings stay off that route.
+    const connect=(tx,tz)=>{
+      const queue=[[0,0]],prev=new Map([['0,0',null]]);let end=null;
+      for(let k=0;k<queue.length;k++){const [x,z]=queue[k],key=x+','+z;if(x===tx&&z===tz){end=key;break;}for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz,n=nx+','+nz;if(Math.abs(nx)>36||Math.abs(nz)>36||blocked.has(n)||prev.has(n))continue;prev.set(n,key);queue.push([nx,nz]);}}
+      if(!end)throw Error('Disconnected life building '+v+' '+tx+','+tz);
+      for(let key=end;key;key=prev.get(key)){roads.add(key);const [x,z]=key.split(',').map(Number);put(x,y,z,B.gravel);}
+    };
+    for(const h of houses)connect(h.door.x,h.door.z);
+    for(const [x,z]of [[0,-36],[0,36],[-36,0],[36,0]])connect(x,z);
+    box(-4,y,-4,4,y,4,town?B.stone_bricks:B.gravel);
+    // Square fountain/firepit, benches and lamps leave cross-axis paths open.
+    box(-3,y+1,-3,-2,y+1,-2,B.cobblestone);put(-3,y+2,-3,town?B.glowstone:B.fire);
+    for(const [x,z]of [[6,6],[-6,6],[6,-6],[-6,-6]]){box(x,y+1,z,x,y+3,z,B.oak_log);put(x,y+4,z,B.glowstone);}
+    for(let i=0;i<3+v%4;i++){const x=-5+i*3;put(x,y+1,9,B.oak_planks);}
+    // An ordinary native chest tile carries a deterministic generation marker.
+    // Its metadata survives native/worker save paths; old chunks without this
+    // marker never acquire phantom inhabitants just because the seed matches.
+    put(-2,y+1,-3,B.chest);tiles.push({x:site.x-2,y:y+1,z:site.z-3,data:{type:'chest',slots:town?new Array(27).fill(null):Terrain.lootChest(r,'discovery'),lifeSite:site.id}});
+    // Gate approaches descend by at most one block per step into surrounding
+    // terrain, so raiders/visitors can reach a raised foundation naturally.
+    for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const end=Terrain.heightAt(site.x+dx*40,site.z+dz*40);
+      for(let k=34;k<=40;k++){const h=Math.round(lerp(y,end,(k-34)/6));for(let side=-2;side<=2;side++){
+        const x=dx*k+dz*side,z=dz*k+dx*side;box(x,h+1,z,x,y+8,z,AIR);box(x,Math.min(h,y)-3,z,x,h,z,B.dirt);put(x,h,z,B.gravel);
+      }}
+    }
+    const chunks=new Map();for(const p of writes.values()){const k=chunkKey(p.x>>4,p.z>>4);if(!chunks.has(k))chunks.set(k,[]);chunks.get(k).push(p);}
+    return DungeonWorld.remember(this.plans,key,{site,houses,posts,roads,chunks,tiles,blocks:writes.size},2);
+  },
+  decorate(c){
+    if(c.modified||Game.worldInfo?.rules?.structures===false||VoxelRuntime.dimensions.active!=='engine:overworld')return false;
+    const site=this.forChunk(c.cx,c.cz);if(!site)return false;const part=this.plan(site).chunks.get(c.key);if(!part)return false;
+    for(const p of part){const i=bidx(p.x&15,p.y,p.z&15);c.blocks[i]=p.id;c.meta[i]=p.meta;c.tiles.delete(i);}for(const p of this.plan(site).tiles)if((p.x>>4)===c.cx&&(p.z>>4)===c.cz)c.tiles.set(bidx(p.x&15,p.y,p.z&15),JSON.parse(JSON.stringify(p.data)));c.lifeSite={...site};c.recomputeHeights();return true;
+  }
+};
+
+/* LIFE_SITES_END */
+
+/* LIFE_ACTORS_BEGIN */
+/* Shared traits, native collision/pathing and faction-aware combat. */
+const Personality={
+  profiles:{aggressive:[.95,.85,.2,.15,.25],territorial:[.7,.75,.25,.4,.6],timid:[.15,.15,.4,.95,.4],friendly:[.05,.55,.95,.5,.8],protective:[.35,.95,.65,.3,.95],loyal:[.2,.9,.8,.4,1],brave:[.45,1,.55,.15,.85]},
+  register(id,values){if(!/^[a-z][\w:-]{0,63}$/.test(id)||!Array.isArray(values)||values.length!==5||!values.every(v=>Number.isFinite(v)&&v>=0&&v<=1))throw Error('Invalid personality profile');this.profiles[id]=values.slice();},
+  create(seed,label='friendly'){const base=this.profiles[label];if(!base)throw Error('Unknown personality');const r=new Rand(hashString(String(seed)));const t=base.map(v=>clamp(v+r.range(-.1,.1),0,1));return {label,aggression:t[0],courage:t[1],social:t[2],caution:t[3],loyalty:t[4]};},
+  valid(p){return p&&typeof p.label==='string'&&p.label.length<=64&&['aggression','courage','social','caution','loyalty'].every(k=>Number.isFinite(p[k])&&p[k]>=0&&p[k]<=1);}
+};
+const LifeNav={
+  budget:2,
+  clear(o,x,y,z){return world.isLoaded(floor(x),floor(z))&&!Physics.intersects({x,y,z,w:o.w,h:o.h})&&![B.water,B.lava,B.fire,B.cactus].includes(world.getBlock(floor(x),floor(y),floor(z)))&&world.isSolid(floor(x),floor(y-.05),floor(z));},
+  ground(o,x,z,near){for(const dy of [0,1,-1]){const y=floor(near)+dy;if(y>0&&y<124&&this.clear(o,x,y,z))return {x,y,z};}return null;},
+  route(o,goal){
+    const sx=floor(o.x),sz=floor(o.z),tx=floor(goal.x),tz=floor(goal.z);
+    if(this.budget<=0)return null;this.budget--;
+    const queue=[{x:sx,z:sz,y:floor(o.y),g:0}],seen=new Map([[sx+','+sz,null]]),points=new Map([[sx+','+sz,queue[0]]]);let end=null,nodes=0,best=Math.abs(sx-tx)+Math.abs(sz-tz);
+    while(queue.length&&nodes++<500){
+      queue.sort((a,b)=>(a.g+Math.abs(a.x-tx)+Math.abs(a.z-tz))-(b.g+Math.abs(b.x-tx)+Math.abs(b.z-tz)));
+      const a=queue.shift(),key=a.x+','+a.z,distance=Math.abs(a.x-tx)+Math.abs(a.z-tz);
+      // Return useful bounded progress for exterior raiders whose destination
+      // lies beyond the local search window, then replan as they approach.
+      if(distance<best){best=distance;end=key;}if(distance<=1){end=key;break;}
+      for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){const x=a.x+dx,z=a.z+dz,k=x+','+z;if(seen.has(k)||Math.abs(x-sx)>48||Math.abs(z-sz)>48)continue;const p=this.ground(o,x+.5,z+.5,a.y);if(!p)continue;seen.set(k,key);points.set(k,{x,z,y:p.y});queue.push({x,z,y:p.y,g:a.g+1});}
+    }
+    if(!end)return [];const path=[];for(let k=end;k&&seen.get(k)!==null;k=seen.get(k)){const p=points.get(k);path.push({x:p.x+.5,y:p.y,z:p.z+.5});}return path.reverse();
+  },
+  move(o,goal,dt,speed){
+    if(!goal)return;
+    o.pathTimer-=dt;const moved=!o.pathGoal||Math.hypot(o.pathGoal.x-goal.x,o.pathGoal.z-goal.z)>3;
+    if(moved||o.pathTimer<=0){const route=this.route(o,goal);if(route){o.pathTimer=1.5+o.personality.caution;o.pathGoal={x:goal.x,y:goal.y,z:goal.z};o.path=route;}}
+    while(o.path?.length&&Math.hypot(o.path[0].x-o.x,o.path[0].z-o.z)<.28)o.path.shift();
+    const target=o.path?.[0];if(!target){o.vx=o.vz=0;Physics.move(o,0,Physics.gravityStep(o,dt),0);return;}
+    const dx=target.x-o.x,dz=target.z-o.z,len=Math.hypot(dx,dz)||1;
+    if(target.y>o.y+.5&&o.onGround)o.vy=Physics.JUMP_VEL;
+    o.yaw=Motion.angle(o.yaw,Math.atan2(-dx,-dz),8,dt);o.vx=dx/len*speed;o.vz=dz/len*speed;
+    Physics.move(o,o.vx*dt,Physics.gravityStep(o,dt),o.vz*dt);
+  }
+};
+const LifeModels={
+  build(o){
+    const g=new THREE.Group(),p={legs:[],arms:[]},box=(...a)=>Mobs.box(...a),r=new Rand(hashString(o.key));
+    if(o.kind==='rager'||o.kind==='threat'){
+      const color=o.kind==='threat'?'#5b4540':o.naturalFriendly?'#a28867':'#756854';
+      p.body=box(g,19,15,27,0,18,0,color);p.head=box(g,15,14,14,0,24,-19,color,{neck:true});
+      for(const x of [-6,6]){box(p.head,3,8,3,x,6,-5,'#ded0a3');box(p.head,2,2,1,x*.7,1,-7.2,o.naturalFriendly?'#8fc6a4':'#be6653');}
+      box(p.head,12,5,7,0,-1,-10,'#524a40');
+      for(const [x,z]of [[-6,-9],[6,-9],[-6,9],[6,9]])p.legs.push(box(g,5,13,5,x,13,z,'#45443a',{pivotTop:true}));
+      if(o.tamed){box(g,19,2,17,0,27,0,'#815a3b');box(g,3,4,18,-10,21,0,'#c0a978');}
+      if(o.kind==='threat')g.scale.setScalar(.72);
+    }else if(o.kind==='golem'){
+      p.body=box(g,18,23,12,0,28,0,'#7b8279');p.head=box(g,12,11,10,0,46,-1,'#95988b',{neck:true});
+      for(const x of [-6,6])p.legs.push(box(g,7,17,8,x,17,0,'#646e67',{pivotTop:true}));
+      for(const x of [-13,13])p.arms.push(box(g,8,27,9,x,38,0,'#727b71',{pivotTop:true}));
+      for(const x of [-3,3])box(p.head,2,2,1,x,1,-5.2,'#b5c88f');box(p.body,5,10,1,-4,1,-6.2,'#526a43');
+    }else{
+      const bandit=o.kind==='bandit',guard=o.kind==='guard',trade=['trader','merchant'].includes(o.kind),skin=['#b78c69','#9d7155','#ceab82'][r.int(3)],coat=bandit?['#6a4239','#49454a','#63543c'][o.equipment==='leader'?2:o.equipment==='ranged'?1:0]:guard?'#718283':trade?'#4d7366':['#87755c','#7d645e','#65776b'][r.int(3)];
+      p.body=box(g,8,12,5,0,18,0,coat);p.head=box(g,7.5,8,7.5,0,28,0,skin,{face:Mobs.faceTexture('player',skin),neck:true});
+      for(const x of [-2.2,2.2])p.legs.push(box(g,4,12,4,x,12,0,'#414e4c',{pivotTop:true}));
+      for(const x of [-6,6])p.arms.push(box(g,4,12,4,x,24,0,coat,{pivotTop:true}));
+      box(p.body,8.5,1.4,5.5,0,-3,0,'#3c332c');
+      if(guard||bandit){box(p.head,9,3,9,0,6,0,bandit?'#4c3b32':'#7b8c89');box(p.head,9,3,1.5,0,2,-4,bandit?'#5d4a41':'#9da49b');}
+      if(trade){box(p.head,10,2,9,0,6,0,'#a59762');box(g,7,9,5,0,18,5,'#78583c');}
+      if(guard||bandit){
+        const name=bandit?(o.equipment==='ranged'?'bow':o.equipment==='leader'?'iron_axe':'stone_axe'):'iron_sword',geometry=Entities.itemGeometry(name,o.x,o.y+1,o.z),uv=geometry.attributes.uv,tiles=geometry.attributes.tile;
+        for(let i=0;i<uv.count;i++){const t=tiles.getX(i);uv.setXY(i,((t%Atlas.tilesPerRow)+clamp(uv.getX(i),.002,.998))/Atlas.tilesPerRow,(floor(t/Atlas.tilesPerRow)+clamp(uv.getY(i),.002,.998))/Atlas.tilesPerRow);}
+        const weapon=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({map:Atlas.texture,alphaTest:.1}));weapon.position.set(0,-.65,-.1);p.arms[1].add(weapon);if(name==='bow')BowDraw.rig(weapon);p.weapon=weapon;
+      }
+    }
+    // Small health bar only appears briefly after injury; no permanent labels.
+    p.hp=new THREE.Mesh(new THREE.PlaneGeometry(.7,.07),new THREE.MeshBasicMaterial({color:'#b4c98c',depthTest:true}));p.hp.position.y=o.h+.25;p.hp.visible=false;g.add(p.hp);
+    o.mesh=g;o.parts=p;
+  },
+  animate(o,dt){
+    o.phase+=Math.hypot(o.vx,o.vz)*dt*5;for(const [i,leg]of o.parts.legs.entries())leg.rotation.x=Math.sin(o.phase+i*Math.PI)*.6;
+    for(const [i,arm]of o.parts.arms.entries())arm.rotation.x=o.attackFlash>0?-.8+Math.sin(o.attackFlash*20)*.6:Math.sin(o.phase+i*Math.PI)*.25;
+    o.mesh.rotation.y=o.yaw;o.parts.hp.visible=o.hurtFlash>0;o.parts.hp.scale.x=Math.max(.01,o.health/o.maxHealth);o.parts.hp.quaternion.copy(Game.camera.quaternion);
+    o.lightTimer-=dt;if(o.lightTimer<=0){o.lightTimer=.3;ActorLighting.sample(o.mesh,o.x,o.y+o.h*.7,o.z);}
+    if(o.parts.weapon?.userData.bowRig)BowDraw.pose(o.parts.weapon,o.target?clamp(1-o.attackCooldown/2.4,0,1):0);
+  }
+};
+const LifeCombat={
+  list(){return [...VoxelRuntime.objects.records.keys()].filter(o=>o instanceof NativeLifeActor&&!o.dead);},
+  faction(o){if(o===player)return 'player';if(o instanceof NativeLifeActor)return ['bandit','threat'].includes(o.kind)?'raider':o.kind==='rager'?'wild':'town';return o?.def?.hostile?'raider':'neutral';},
+  active(o){const t=LifeTowns.towns.get(o.town);return !t||Math.hypot(t.site.x-player.x,t.site.z-player.z)<=100;},
+  valid(o){return o===player?!player.dead&&!Player.isCreative():!!o&&!o.dead&&(o instanceof NativeLifeActor?VoxelRuntime.objects.records.has(o)&&this.active(o)&&world.isLoaded(floor(o.x),floor(o.z)):Mobs.list.includes(o));},
+  enemy(a,b){
+    if(a===b||!this.valid(b))return false;
+    if(a.kind==='rager')return b===a.attacker&&LifeTowns.clock<a.angryUntil||!a.tamed&&b===player&&['aggressive','territorial'].includes(a.personality.label)&&Math.hypot(a.x-player.x,a.z-player.z)<(a.personality.label==='territorial'?6:13)||((a.tamed||a.personality.label==='protective')&&['bandit','threat'].includes(b.kind)&&Math.hypot(b.x-a.x,b.z-a.z)<16);
+    const fa=this.faction(a),fb=this.faction(b);
+    if(fa==='raider')return fb==='town'||b===player;
+    if(fa==='town')return fb==='raider'||b===player&&(LifeTowns.hostile(a.town)||LifeTowns.clock<a.angryUntil);
+    return false;
+  },
+  nearest(o,radius=24){let best=null,dist=radius;for(const t of [...this.list(),...Mobs.list,player]){if(!this.enemy(o,t))continue;const d=Math.hypot(t.x-o.x,t.z-o.z);if(d<dist){best=t;dist=d;}}return best;},
+  hit(target,amount,source){if(!this.valid(target))return;if(target===player)Player.damage(amount,'was struck by '+(source.kind==='golem'?'a Rocky Golem':source.kind==='rager'?'a Rager':'bandits'),[Math.sin(source.yaw)*-2,1,Math.cos(source.yaw)*-2],{x:source.x,z:source.z});else if(target instanceof NativeLifeActor)target.hurt(amount,source);else target.hurt(amount,'life');},
+  nativeTurn(m,playerDistance){
+    if(!m.def.hostile)return false;let target=null,best=Math.min(22,playerDistance);
+    for(const o of this.list())if(this.faction(o)==='town'&&this.valid(o)){const d=Math.hypot(m.x-o.x,m.z-o.z);if(d<best){target=o;best=d;}}
+    if(!target)return false;const dx=target.x-m.x,dy=target.y+target.h*.6-(m.y+m.h*.7),dz=target.z-m.z,len=Math.hypot(dx,dy,dz)||1;
+    if(Interaction.raycast(m.x,m.y+m.h*.7,m.z,dx/len,dy/len,dz/len,len))return false;
+    m.state='chase';m.yaw=Math.atan2(-dx,-dz);m.moveX=best>1.6?dx/(best||1):0;m.moveZ=best>1.6?dz/(best||1):0;
+    if(m.def.explodes){DungeonActors.explosiveTick(m,best,true);return true;}
+    if(m.attackCooldown<=0&&Math.abs(target.y-m.y)<3){
+      if(m.def.ranged&&m.role!=='sword'&&best<16){m.attackCooldown=40;Entities.spawnArrow(m.x,m.y+m.h*.7,m.z,dx/len*22,dy/len*22,dz/len*22,'skeleton',3);}
+      else if(best<2){m.attackCooldown=20;target.hurt(m.def.damage,m);}
+    }
+    return true;
+  },
+  arrow(e,nx,ny,nz,terrain){
+    const dx=nx-e.x,dy=ny-e.y,dz=nz-e.z,len=Math.hypot(dx,dy,dz);if(!len)return false;
+    const source=e.owner==='player'?player:this.list().find(o=>o.runtimeId===e.owner),dirs=[dx/len,dy/len,dz/len];let best=null,max=Math.min(len,terrain);
+    const native=Mobs.raycast([e.x,e.y,e.z],dirs,max);if(e.owner==='player'&&native)max=native.dist;
+    if(source&&source!==player&&!Player.isCreative()&&!player.dead){const h=rayBox(e.x,e.y,e.z,...dirs,...[player.x-.3,player.y,player.z-.3,player.x+.3,player.y+player.h,player.z+.3]);if(h&&h[0]>=0&&h[0]<max){max=h[0];best=player;}}
+    for(const o of this.list()){
+      if(!this.valid(o)||o===source||source&&source!==player&&!this.enemy(source,o)||!source&&this.faction(o)!=='town')continue;
+      const h=rayBox(e.x,e.y,e.z,...dirs,...o.bounds());if(h&&h[0]>=0&&h[0]<=max){best=o;max=h[0];}
+    }
+    if(!best)return false;if(best===player)this.hit(best,e.damage,source);else best.hurt(e.damage,source||'hostile');return true;
+  }
+};
+class NativeLifeActor extends RuntimeEntity{
+  constructor(data={}){
+    super();NativeLifeActor.validate(data);this.restore(data);this.w=this.kind==='golem'?.78:this.kind==='rager'?.8:this.kind==='threat'?.55:.3;this.h=this.kind==='golem'?3.2:this.kind==='rager'?2:this.kind==='threat'?1.5:1.95;this.stepHeight=.6;
+    this.maxHealth=this.kind==='golem'?100:this.kind==='rager'?45:this.equipment==='leader'?40:this.kind==='guard'?28:18;this.health=data.health??this.maxHealth;
+    this.phase=0;this.lightTimer=0;this.thinkTimer=0;this.attackCooldown=0;this.attackFlash=0;this.hurtFlash=0;this.pathTimer=0;this.path=[];this.target=null;this.attacker=null;this.goal=null;this.fallStart=this.y;this.environmentTimer=0;LifeModels.build(this);
+  }
+  static validate(d){
+    if(!d||!['civilian','guard','trader','golem','bandit','merchant','threat','rager'].includes(d.kind)||![d.x,d.y,d.z].every(Number.isFinite)||Math.abs(d.x)>523950||Math.abs(d.z)>523950||d.y< -1000000||d.y>126||!Personality.valid(d.personality)||typeof d.key!=='string'||d.key.length>128||!/^[a-zA-Z][a-zA-Z0-9_.-]*$/.test(d.key)||typeof d.town!=='string'||d.town.length>80)throw Error('Invalid Life actor');
+    for(const k of ['health','yaw','trust','nextTrust','angryUntil','born','expires'])if(d[k]!==undefined&&(!Number.isFinite(d[k])||Math.abs(d[k])>1e10))throw Error('Invalid Life actor number');
+    const max=d.kind==='golem'?100:d.kind==='rager'?45:d.equipment==='leader'?40:d.kind==='guard'?28:18;
+    for(const k of ['tamed','naturalFriendly'])if(d[k]!==undefined&&typeof d[k]!=='boolean')throw Error('Invalid Life actor flag');
+    if(d.health!==undefined&&(d.health<=0||d.health>max)||d.trust!==undefined&&(!Number.isInteger(d.trust)||d.trust<0||d.trust>4)||d.tamed&&!d.naturalFriendly||d.naturalFriendly&&d.personality.label!=='friendly')throw Error('Invalid Life actor trust/health');
+    if(d.ownerId!==undefined&&(typeof d.ownerId!=='string'||!/^[a-zA-Z0-9_.-]{1,80}$/.test(d.ownerId)))throw Error('Invalid Rager owner');
+    if(!d.home||![d.home.x,d.home.y,d.home.z].every(Number.isFinite)||Object.values(d.home).some(v=>Math.abs(v)>524000))throw Error('Invalid Life actor home');
+    if(d.equipment!==undefined&&!['melee','ranged','leader'].includes(d.equipment)||d.event!==undefined&&(typeof d.event!=='string'||d.event.length>80)||d.mode!==undefined&&!['follow','stay'].includes(d.mode))throw Error('Invalid Life actor role');
+  }
+  restore(d){for(const k of ['x','y','z','kind','key','town','home','personality','equipment','event','naturalFriendly','tamed','trust','nextTrust','angryUntil','yaw','born','expires','mode','ownerId'])this[k]=d[k]??({trust:0,nextTrust:0,angryUntil:0,yaw:0,tamed:false,naturalFriendly:false,mode:'follow'}[k]??this[k]);if(d.health!==undefined)this.health=d.health;if(this.tamed&&!this.ownerId)this.ownerId=LifeTowns.playerId;}
+  serialize(){const d={};for(const k of ['x','y','z','health','kind','key','town','home','personality','equipment','event','naturalFriendly','tamed','trust','nextTrust','angryUntil','yaw','born','expires','mode','ownerId'])if(this[k]!==undefined)d[k]=this[k];return JSON.parse(JSON.stringify(d));}
+  think(){
+    this.state='idle';this.goal=null;const town=LifeTowns.towns.get(this.town),ev=town?.event;
+    const danger=LifeCombat.nearest(this,this.kind==='golem'?32:12+this.personality.aggression*16);this.target=null;
+    if(this.kind==='rager'){
+      if(LifeTowns.clock<this.angryUntil&&LifeCombat.valid(this.attacker))this.target=this.attacker;
+      else if(!this.tamed&&['aggressive','territorial'].includes(this.personality.label)&&!player.dead&&!Player.isCreative()&&Math.hypot(this.x-player.x,this.z-player.z)<(this.personality.label==='territorial'?6:13))this.target=player;
+      else if(this.tamed||this.personality.label==='protective')this.target=danger;
+      if((this.personality.label==='timid'||this.naturalFriendly&&player.sprinting)&&!this.tamed&&Math.hypot(this.x-player.x,this.z-player.z)<10){this.state='flee';this.goal={x:this.x+(this.x-player.x)*2,y:this.y,z:this.z+(this.z-player.z)*2};}
+      else if(RagerMount.owns(this)&&this.mode==='follow'&&Math.hypot(this.x-player.x,this.z-player.z)>4&&Math.hypot(this.x-player.x,this.z-player.z)<55){this.state='follow';this.goal={x:player.x,y:player.y,z:player.z};}
+    }else if(['civilian','trader','merchant'].includes(this.kind)){
+      const scared=!!danger&&this.personality.courage<.5||LifeTowns.hostile(this.town)||!!ev&&['bandit_raid','creature_threat'].includes(ev.type)||LifeTowns.clock<this.angryUntil;
+      if(scared){this.state='shelter';this.goal=this.home;}
+      else if(ev?.type==='celebration'){this.state='celebrate';this.goal={x:town.site.x+2,y:town.site.y,z:town.site.z+2};}
+      else if(this.personality.social>.6&&Math.hypot(this.x-player.x,this.z-player.z)<7&&LifeTowns.reputation>=0){this.state='greet';this.yaw=Math.atan2(this.x-player.x,this.z-player.z);}
+    }else{
+      this.target=danger;
+      if(this.kind==='bandit'&&ev?.focusKey&&this.equipment!=='ranged'){const focus=LifeTowns.actors(this.town).find(o=>o.key===ev.focusKey);if(LifeCombat.valid(focus))this.target=focus;}
+      if(this.kind==='golem'&&this.personality.loyalty>.7){const civilians=LifeTowns.actors(this.town).filter(o=>o.kind==='civilian');const threats=LifeCombat.list().filter(o=>LifeCombat.enemy(this,o)&&Math.hypot(o.x-this.x,o.z-this.z)<32);threats.sort((a,b)=>Math.min(Infinity,...civilians.map(c=>Math.hypot(c.x-a.x,c.z-a.z)))-Math.min(Infinity,...civilians.map(c=>Math.hypot(c.x-b.x,c.z-b.z))));if(threats[0])this.target=threats[0];}
+      if(danger&&this.personality.courage<.35&&(this.health<this.maxHealth*.65||this.kind==='bandit'&&LifeTowns.actors(this.town).filter(o=>o.kind==='bandit').length<2)){this.state='flee';this.goal=this.home;this.target=null;}
+      else if(!danger&&ev&&['detection','warning','preparation'].includes(ev.phase)&&['guard','golem'].includes(this.kind)){this.state='defend';this.goal=town.posts?.[0]||this.home;}
+      else if(!danger&&['bandit','threat'].includes(this.kind)&&town?.site){this.state='advance';if(town.site.kind==='bandit_outpost'){const angle=LifeTowns.clock*.025+(hashString(this.key)%6);this.state='patrol';this.goal={x:town.site.x+Math.cos(angle)*22,y:town.site.y,z:town.site.z+Math.sin(angle)*22};}else{const focus=LifeTowns.actors(this.town).find(o=>o.key===ev?.focusKey);if(focus&&this.equipment!=='ranged')this.target=focus;const flank=this.equipment==='ranged'?10:0;this.goal={x:town.site.x+flank,y:town.site.y,z:town.site.z};}}
+      else if(!danger&&ev?.type==='guard_patrol'&&this.kind==='guard'){this.state='patrol';const angle=LifeTowns.clock*.03+(hashString(this.key)%6);this.goal={x:town.site.x+Math.cos(angle)*29,y:town.site.y,z:town.site.z+Math.sin(angle)*29};}
+    }
+    if(this.target){this.state='combat';this.goal=this.target;}
+    if(this.kind==='rager'&&!this.tamed&&this.personality.label==='loyal'&&!this.target){const peer=LifeCombat.list().find(o=>o!==this&&o.kind==='rager'&&Math.hypot(o.x-this.x,o.z-this.z)<20);if(peer&&Math.hypot(peer.x-this.x,peer.z-this.z)>4){this.state='follow';this.goal=peer;}}
+    if(!this.goal&&this.state==='idle'){
+      const r=new Rand(hashString(this.key+':'+floor(LifeTowns.clock/8))),a=r.next()*Math.PI*2,d=2+r.next()*5;
+      this.goal={x:this.home.x+Math.cos(a)*d,y:this.home.y,z:this.home.z+Math.sin(a)*d};
+    }
+  }
+  update(dt){
+    if(Game.paused||!Game.ready||!Game.running)return;dt=Math.min(dt,.05);const near=Math.hypot(this.x-player.x,this.z-player.z)<110;
+    this.mesh.visible=near&&LifeCombat.active(this)&&world.isLoaded(floor(this.x),floor(this.z));if(!this.mesh.visible)return;
+    if(Game.worldInfo.rules?.hostiles===false&&['bandit','threat'].includes(this.kind)){LifeTowns.forget(this);return;}
+    if(this.expires&&!this.event&&LifeTowns.clock>this.expires){LifeTowns.forget(this);return;}
+    this.environmentTimer-=dt;
+    this.underwater=Physics.inFluid(this.x,this.y+this.h*.9,this.z,B.water)?(this.underwater||0)+dt:0;
+    if(this.environmentTimer<=0){this.environmentTimer=1;if(this.underwater>10){this.hurt(2,'drowned');if(this.dead)return;}const b=world.getBlock(floor(this.x),floor(this.y+.2),floor(this.z));if([B.lava,B.fire,B.cactus].includes(b)){this.hurt(b===B.lava?6:2,'environment');if(this.dead)return;}}
+    if(this.onGround){const fall=this.fallStart-this.y;if(fall>3){this.hurt(floor(fall-3),'fall');if(this.dead)return;}this.fallStart=this.y;}else this.fallStart=Math.max(this.fallStart,this.y);
+    this.attackCooldown-=dt;this.attackFlash=Math.max(0,this.attackFlash-dt);this.hurtFlash=Math.max(0,this.hurtFlash-dt);
+    if(RagerMount.riding===this){RagerMount.update(this,dt);LifeModels.animate(this,dt);return;}
+    if(this.thinkTimer<=0){this.thinkTimer=.5+this.personality.caution*.3;this.think();}else this.thinkTimer-=dt;
+    if(this.target&&!LifeCombat.valid(this.target)){this.target=null;this.goal=null;}
+    const distance=this.target?Math.hypot(this.x-this.target.x,this.z-this.target.z):Infinity,range=this.kind==='golem'?2.7:this.equipment==='ranged'?15:2;
+    if(this.target&&distance<range&&Math.abs(this.target.y-this.y)<3&&LifeCombat.enemy(this,this.target)){
+      const eye=[this.x,this.y+this.h*.75,this.z],dest=[this.target.x,this.target.y+(this.target.h||1.8)*.6,this.target.z],delta=dest.map((v,i)=>v-eye[i]),len=Math.hypot(...delta),blocked=Interaction.raycast(...eye,...delta.map(v=>v/len),len);
+      if(!blocked&&this.attackCooldown<=0){
+        this.attackCooldown=this.equipment==='ranged'?2.4:this.kind==='golem'?1.5:1.15;this.attackFlash=.45;
+        if(this.equipment==='ranged'){const horizontal=Math.max(.1,Math.hypot(delta[0],delta[2])),time=horizontal/19;Entities.spawnArrow(...eye,delta[0]/horizontal*19,delta[1]/time+10*time,delta[2]/horizontal*19,this.runtimeId,3);}
+        else LifeCombat.hit(this.target,this.kind==='golem'?12:this.kind==='rager'?6:this.equipment==='leader'?6:3,this);
+      }
+      if(!blocked&&this.equipment!=='ranged')this.goal=null;
+      else if(!blocked&&distance>7)this.goal=null;
+    }
+    this.vx=this.vz=0;
+    if(this.goal)LifeNav.move(this,this.goal,dt,this.state==='flee'?2.8:this.kind==='golem'?1.7:this.kind==='rager'?3:this.state==='combat'||this.state==='advance'?2.3:1.2);
+    else Physics.move(this,0,Physics.gravityStep(this,dt),0);
+    // A moved/edited home cannot trap an NPC forever inside a solid wall.
+    if(Physics.intersects(this)&&this.onGround!==true){this.stuck=(this.stuck||0)+dt;if(this.stuck>2){const p=LifeTowns.clearNear(this,this.home,4);if(p)Object.assign(this,p);this.stuck=0;}}else this.stuck=0;
+    LifeModels.animate(this,dt);
+  }
+  hurt(amount,source){
+    if(this.dead||!LifeCombat.active(this)||!Number.isFinite(amount)||amount<=0||this.hurtFlash>0)return;this.hurtFlash=.25;this.health-=amount;this.attacker=source==='player'?player:source;this.angryUntil=LifeTowns.clock+35;this.thinkTimer=0;
+    const byPlayer=source===player||source==='player';
+    if(byPlayer&&['civilian','guard','trader','golem','merchant'].includes(this.kind))LifeTowns.change(this.town,this.kind==='golem'?-12:-8,'attacked '+this.kind);
+    if(byPlayer&&['bandit','threat'].includes(this.kind)){const town=LifeTowns.towns.get(this.town);if(town?.event)town.event.contribution+=amount;}
+    if(this.health<=0){
+      this.dead=true;const town=LifeTowns.towns.get(this.town);
+      if(byPlayer&&['civilian','guard','trader','golem','merchant'].includes(this.kind))LifeTowns.change(this.town,-25,'killed '+this.kind);
+      if(byPlayer&&['bandit','threat'].includes(this.kind)&&town?.site.kind==='life_town')LifeTowns.change(this.town,2,'defeated a town attacker');
+      if(town&&['civilian','trader'].includes(this.kind))town.supplies=Math.max(0,town.supplies-3);
+      if(['bandit','threat'].includes(this.kind))Entities.spawnItem(this.x,this.y+.5,this.z,{name:this.kind==='bandit'?'emerald':'leather',count:1});
+      LifeTowns.recordDeath(this);VoxelRuntime.objects.destroy(this);
+    }
+  }
+  interact({action}){
+    if(action==='attack'){this.hurt(Items.get(Player.held()?.name)?.damage||1,'player');Inventory.damageHeldTool();return;}
+    if(action!=='use'||LifeTowns.clock<(this.nextTalk||0))return;this.nextTalk=LifeTowns.clock+.75;
+    if(this.kind==='rager'){RagerMount.interact(this);return;}
+    if(['trader','merchant'].includes(this.kind)){LifeTowns.trade(this);return;}
+    if(this.kind==='civilian'){LifeTowns.assist(this);return;}
+    if(this.kind==='guard'||this.kind==='golem')HUD.message(LifeTowns.hostile(this.town)?'Leave. Your actions are remembered.':LifeTowns.title()==='Heroic Knight'?'Welcome, Heroic Knight. We remember your help.':'We keep this town safe. Protect our people.');
+  }
+  onDestroy(){if(RagerMount.riding===this)RagerMount.leave(false);}
+}
+const RagerMount={
+  riding:null,
+  owns(o){return o.tamed&&o.ownerId===LifeTowns.playerId;},
+  interact(o){
+    if(o.tamed&&!this.owns(o)){HUD.message('This Rager recognizes a different owner.');return;}
+    if(o.tamed){if(player.sneaking){o.mode=o.mode==='follow'?'stay':'follow';HUD.message('Rager: '+o.mode);return;}if(this.riding||Watercraft.riding)return;
+      if(!LifeNav.clear({...o,w:.35,h:3},o.x,o.y,o.z)){HUD.message('The Rager needs more headroom.');return;}this.riding=o;Fishing.cancel();Input.reset();HUD.message('Riding Rager · move to steer, Jump, Sneak / Down to dismount.');return;}
+    if(!o.naturalFriendly){HUD.message('This '+o.personality.label+' Rager cannot be tamed.');return;}
+    if(!player.sneaking||player.sprinting){HUD.message('A friendly Rager. Sneak and offer an apple calmly.');return;}
+    if(LifeTowns.clock<o.nextTrust){HUD.message('Let the Rager get used to you before offering another apple.');return;}
+    if(Player.held()?.name!=='apple'){HUD.message('Offer an apple to earn its trust.');return;}
+    Inventory.consumeHeld();o.trust=Math.min(4,o.trust+1);o.nextTrust=LifeTowns.clock+20;
+    HUD.message('Rager trust '+o.trust+'/4'+(o.trust===4?' · Tamed! Use to ride.':' · It is beginning to trust you.'));
+    if(o.trust===4){o.tamed=true;o.ownerId=LifeTowns.playerId;o.mode='follow';Resources.disposeTree(o.mesh);LifeModels.build(o);Game.scene.add(o.mesh);VoxelRuntime.objects.sync(o);Events.emit('ragerTamed',o);}
+  },
+  drive(dt,mx,mz){const o=this.riding;if(!o)return false;if(player.dead||!VoxelRuntime.objects.records.has(o)){this.leave(false);return false;}if(player.sneaking){this.leave();return !!this.riding;}o.riderInput=Input.active()?{mx,mz,jump:!!Input.keys.Space}:null;player.flying=player.swimming=player.lowPose=false;player.h=1.8;player.eyeHeight=1.4;player.vx=player.vy=player.vz=0;return true;},
+  update(o,dt){
+    if(player.dead){this.leave(false);return;}const i=Input.active()?o.riderInput:null,dir=Player.forward(),right=[Math.cos(player.yaw),-Math.sin(player.yaw)],mx=i?.mx||0,mz=i?.mz||0,len=Math.max(1,Math.hypot(mx,mz)),speed=7;
+    o.vx=(dir[0]*mz+right[0]*mx)/len*speed;o.vz=(dir[2]*mz+right[1]*mx)/len*speed;o.yaw=Motion.angle(o.yaw,player.yaw,7,dt);if(i?.jump&&o.onGround)o.vy=8;
+    const old=[o.x,o.y,o.z];Physics.move(o,o.vx*dt,Physics.gravityStep(o,dt),o.vz*dt);
+    if(Physics.intersects({x:o.x,y:o.y+1.25,z:o.z,w:.3,h:1.8})){[o.x,o.y,o.z]=old;o.vx=o.vz=0;}
+    Object.assign(player,{x:o.x,y:o.y+1.25,z:o.z,onGround:true,fallStart:o.y+1.25,inWater:false,headInWater:false});
+  },
+  leave(safe=true){const o=this.riding;if(!o)return true;if(safe){let p=null;for(let i=0;i<12&&!p;i++){const a=i*Math.PI/6;p=LifeNav.ground(player,o.x+Math.cos(a)*2.3,o.z+Math.sin(a)*2.3,o.y);}if(!p){HUD.message('Move to clear ground before dismounting.');return false;}Object.assign(player,p,{vx:0,vy:0,vz:0,fallStart:p.y});}this.riding=null;o.riderInput=null;o.vx=o.vz=0;return true;}
+};
+
+/* LIFE_ACTORS_END */
+
+/* LIFE_TOWNS_BEGIN */
+/* Persistent per-world society state; nearby actors use the native object manager.
+   Distant rosters/events are frozen snapshots, not always-running simulations. */
+const LifeTowns={
+  playerId:'local-player',towns:new Map(),reputation:0,clock:0,activeMajor:null,scan:0,ragerTimer:0,notice:0,nearby:null,
+  title(){return this.reputation>=40?'Heroic Knight':this.reputation<=-40?'Black Knight':'Traveler';},
+  hostile(id){const t=this.towns.get(id);return !!t&&(this.clock<t.alarmUntil||t.local<=-20||this.reputation+t.local*.3<-(35+t.strictness*30));},
+  change(id,delta,reason){
+    const t=this.towns.get(id);if(!t||!Number.isFinite(delta))return;
+    const before=this.title();this.reputation=clamp(this.reputation+delta,-200,200);t.local=clamp(t.local+delta,-200,200);t.incidents.push({at:this.clock,delta,reason:String(reason).slice(0,100)});if(t.incidents.length>16)t.incidents.shift();
+    if(delta<0)t.alarmUntil=this.clock+40;
+    Events.emit('townReputation',{town:id,delta,reason,title:this.title(),global:this.reputation,local:t.local});
+    if(this.clock>=this.notice||before!==this.title()){this.notice=this.clock+3;HUD.message((delta>0?'+':'')+delta+' reputation · '+reason+(before!==this.title()?' · '+this.title():''));}
+  },
+  ensure(site){
+    if(this.towns.has(site.id))return this.towns.get(site.id);
+    if(this.towns.size>=96){if(!this.capNotice||this.clock>=this.capNotice){HUD.message('Settlement memory limit (96) reached; existing town histories are retained.');this.capNotice=this.clock+60;}return null;} // Never silently forget a town's serious incidents.
+    const plan=LifeSites.plan(site),r=new Rand(site.seed),t={site:{...site},local:0,strictness:r.next(),alarmUntil:0,supplies:12,aidDay:-1,gift:'',cooldown:this.clock+90,incidents:[],members:[],event:null,posts:plan.posts};
+    const add=(kind,home,index,equipment)=>{const key=site.id+'.'+index,profile=kind==='bandit'?(index%3===0?'timid':'aggressive'):kind==='guard'?(index%2?'brave':'protective'):kind==='golem'?'protective':index%3===0?'timid':'friendly';t.members.push({key,kind,town:site.id,home:{...home},x:home.x,y:home.y,z:home.z,personality:Personality.create(key,profile),...(equipment?{equipment}:{})});};
+    let i=0;
+    if(site.kind==='life_town'){
+      for(const h of plan.houses.filter(h=>!h.tower))add('civilian',h.home,i++);
+      add('trader',{x:site.x+2.5,y:site.y,z:site.z+3.5},i++);
+      for(let n=0;n<2+site.variant%3;n++)add('guard',plan.posts[n%plan.posts.length],i++);
+      add('golem',{x:site.x+5,y:site.y,z:site.z},i++);
+    }else for(let n=0;n<5+site.variant%3;n++)add('bandit',plan.houses[n%plan.houses.length].home,i++,n===0?'leader':n%2?'ranged':'melee');
+    this.towns.set(site.id,t);Events.emit('townDiscovered',{id:site.id,site:t.site});return t;
+  },
+  clearNear(o,p,radius=3){for(let r=0;r<=radius;r++)for(let i=0;i<(r?12:1);i++){const a=i*Math.PI/6,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,point=LifeNav.ground(o,x,z,p.y);if(point)return point;}return null;},
+  actors(id){return LifeCombat.list().filter(o=>o.town===id);},
+  capture(t){for(const o of this.actors(t.site.id)){if(o.event)continue;const at=t.members.findIndex(d=>d.key===o.key);if(at>=0)t.members[at]=o.serialize();}},
+  activate(t){
+    if(VoxelRuntime.objects.records.size>=180)return;
+    const present=new Set(LifeCombat.list().map(o=>o.key));
+    for(const d of t.members){
+      if(present.has(d.key)||d.dead&&this.clock<d.respawnAt)continue;
+      if(d.dead){delete d.dead;delete d.respawnAt;delete d.health;Object.assign(d,{x:d.home.x,y:d.home.y,z:d.home.z});}
+      if(['bandit','threat'].includes(d.kind)&&Game.worldInfo.rules?.hostiles===false)continue;
+      if(!world.isLoaded(floor(d.x),floor(d.z)))continue;
+      const c=world.chunkAt(floor(d.x),floor(d.z));if(!c||c.state<CH_LIT)continue;
+      const size={w:d.kind==='golem'?.78:d.kind==='rager'?.8:.3,h:d.kind==='golem'?3.2:1.95};const p=this.clearNear(size,d,4);if(!p)continue;
+      VoxelRuntime.objects.spawn('engine:LifeActor',{...d,...p},'engine:'+d.key);if(VoxelRuntime.objects.records.size>=180)break;
+    }
+  },
+  recordDeath(o){const t=this.towns.get(o.town);if(!t||o.event)return;const i=t.members.findIndex(d=>d.key===o.key);if(i>=0)t.members[i]={...o.serialize(),health:1,dead:true,respawnAt:this.clock+900};},
+  forget(o){const t=this.towns.get(o.town);if(t&&!o.event){const i=t.members.findIndex(d=>d.key===o.key);if(i>=0)t.members[i]={...o.serialize(),health:Math.max(1,o.health)};}VoxelRuntime.objects.destroy(o);},
+  assist(o){
+    const t=this.towns.get(o.town);if(!t)return;
+    if(this.hostile(o.town)){HUD.message('Stay away! This town remembers what you did.');return;}
+    if(Player.held()?.name!=='bread'){HUD.message(this.title()==='Heroic Knight'?'Welcome back, Heroic Knight! Your help is remembered. Offer bread to restock our stores.':o.personality.label==='timid'?'Please keep us safe. Offer bread to help the town.':'Welcome! Offer bread to support our stores (once per town each day).');return;}
+    const day=floor((this.clock+1)/1200);if(t.aidDay===day){HUD.message('Our stores have your help today. Thank you.');return;}
+    Inventory.consumeHeld();t.aidDay=day;t.supplies=Math.min(24,t.supplies+4);this.change(o.town,4,'supplied town food');
+  },
+  trade(o){
+    const t=this.towns.get(o.town);if(!t)return;
+    if(this.hostile(o.town)){HUD.message('No trade. Leave our town.');return;}
+    const special=player.sneaking,discount=this.title()==='Heroic Knight'||t.event?.type==='special_trading_day'||o.kind==='merchant'||o.personality.social>.95&&t.local>=8,cost=special?(discount?2:3):(discount?1:2),item=special?'iron_ingot':'bread',count=special?3:4;
+    if(t.supplies<1){HUD.message('Stores are empty after recent troubles. Help with bread or wait for the next town event.');return;}
+    if(t.event?.type==='celebration'&&t.gift!==t.event.id){t.gift=t.event.id;const left=Inventory.addToPlayer({name:'bread',count:2});if(left)Entities.spawnItem(o.x,o.y+1,o.z,{name:'bread',count:left});HUD.message('Town celebration · two loaves for our guest!');return;}
+    if(Player.held()?.name!=='emerald'||Player.held().count<cost){HUD.message(cost+' emerald'+(cost>1?'s':'')+' → '+count+' '+item.replaceAll('_',' ')+'. Hold emeralds and Use; Sneak for iron.');return;}
+    for(let n=0;n<cost;n++)Inventory.consumeHeld();const left=Inventory.addToPlayer({name:item,count});if(left)Entities.spawnItem(o.x,o.y+1,o.z,{name:item,count:left});t.supplies--;HUD.refreshHotbar();HUD.message('Traded '+cost+' emeralds for '+count+' '+item.replaceAll('_',' '));Events.emit('townTrade',{town:o.town,item,cost});
+  },
+  update(dt){
+    LifeNav.budget=2;if(!Game.running||!Game.ready||Game.paused||VoxelRuntime.dimensions.active!=='engine:overworld')return;
+    this.clock+=Math.min(dt,.1);this.scan-=dt;this.ragerTimer-=dt;
+    if(this.scan<=0){this.scan=2;const sites=new Map();
+      for(const c of world.chunks.values()){if(c.state<CH_LIT||Math.hypot(c.cx*16+8-player.x,c.cz*16+8-player.z)>100)continue;const site=LifeSites.forChunk(c.cx,c.cz);if(site)sites.set(site.id,site);}
+      for(const site of sites.values())if(world.isLoaded(site.x,site.z)){const marker=world.getTile(site.x-2,site.y,site.z-3);if(marker?.lifeSite===site.id)this.ensure(site);}
+      for(const o of LifeCombat.list())if(o.kind==='rager'&&!o.tamed&&Math.hypot(o.x-player.x,o.z-player.z)>140)VoxelRuntime.objects.destroy(o);
+      this.nearby=null;let dist=90;
+      for(const t of this.towns.values()){
+        const d=Math.hypot(t.site.x-player.x,t.site.z-player.z);
+        if(d<100){this.activate(t);if(t.site.kind==='life_town'&&d<dist){dist=d;this.nearby=t;}}
+        else{this.capture(t);for(const o of this.actors(t.site.id))if(!o.event&&!o.tamed)VoxelRuntime.objects.destroy(o);}
+      }
+    }
+    WorldEventDirector.update(dt);
+    if(this.ragerTimer<=0){this.ragerTimer=25;this.spawnRager();}
+  },
+  spawnRager(){
+    if(LifeCombat.list().filter(o=>o.kind==='rager').length>=4||VoxelRuntime.objects.records.size>175||!rng.chance(.35))return null;
+    const a=rng.next()*Math.PI*2,x=player.x+Math.cos(a)*35,z=player.z+Math.sin(a)*35,y=world.getHeight(floor(x),floor(z));
+    if(![BIO_PLAINS,BIO_MEADOW,BIO_FOREST,BIO_TAIGA].includes(world.getBiome(floor(x),floor(z))))return null;
+    const p=this.clearNear({w:.8,h:2},{x,y,z},2);if(!p)return null;
+    const n=rng.next(),profile=n<.015?'friendly':n<.465?'aggressive':n<.815?'territorial':n<.935?'timid':n<.98?'protective':'loyal',key='rager.'+(hashString(Game.seed+':'+this.clock+':'+x)>>>0).toString(36);
+    if(Game.worldInfo.rules?.hostiles===false&&['aggressive','territorial'].includes(profile))return null;
+    return VoxelRuntime.objects.spawn('engine:LifeActor',{...p,key,town:'',kind:'rager',home:{...p},personality:Personality.create(key,profile),naturalFriendly:profile==='friendly',born:this.clock});
+  },
+  snapshot(){for(const t of this.towns.values()){this.capture(t);if(t.event)t.event.actors=this.actors(t.site.id).filter(o=>o.event===t.event.id).map(o=>o.serialize());}return JSON.parse(JSON.stringify({version:1,playerId:this.playerId,reputation:this.reputation,clock:this.clock,activeMajor:this.activeMajor,towns:[...this.towns.values()]}));},
+  validate(d){
+    if(d===undefined)return;if(!d||d.version!==1||!Number.isFinite(d.reputation)||Math.abs(d.reputation)>200||!Number.isFinite(d.clock)||d.clock<0||d.clock>1e10||!Array.isArray(d.towns)||d.towns.length>96)throw Error('Invalid Life Town state');
+    if(d.playerId!==undefined&&(typeof d.playerId!=='string'||!/^[a-zA-Z0-9_.-]{1,80}$/.test(d.playerId)))throw Error('Invalid player identity');
+    const ids=new Set();for(const t of d.towns){
+      const s=t.site;if(!s||typeof s.id!=='string'||s.id.length>80||ids.has(s.id)||!['life_town','bandit_outpost'].includes(s.kind)||!Number.isInteger(s.variant)||s.variant<0||s.variant>11||![s.x,s.y,s.z,s.seed].every(Number.isFinite)||Math.abs(s.x)>523800||Math.abs(s.z)>523800||s.y<2||s.y>100||typeof s.name!=='string'||s.name.length>100)throw Error('Invalid settlement site');ids.add(s.id);
+      for(const k of ['local','strictness','supplies','cooldown','alarmUntil','aidDay'])if(!Number.isFinite(t[k])||Math.abs(t[k])>1e10)throw Error('Invalid settlement state');
+      if(t.local<-200||t.local>200||t.strictness<0||t.strictness>1||t.supplies<0||t.supplies>24||!Array.isArray(t.members)||t.members.length>32||!Array.isArray(t.incidents)||t.incidents.length>16||!Array.isArray(t.posts)||t.posts.length>4)throw Error('Invalid settlement limits');
+      const keys=new Set();for(const o of t.members){NativeLifeActor.validate(o);if(o.town!==s.id||keys.has(o.key))throw Error('Invalid settlement roster');keys.add(o.key);if(o.dead&&(!Number.isFinite(o.respawnAt)||o.respawnAt<0))throw Error('Invalid recovery timer');}
+      for(const p of t.posts)if(![p.x,p.y,p.z].every(Number.isFinite)||Math.abs(p.x-s.x)>50||Math.abs(p.z-s.z)>50)throw Error('Invalid guard post');
+      for(const i of t.incidents)if(!Number.isFinite(i.at)||!Number.isFinite(i.delta)||typeof i.reason!=='string'||i.reason.length>100)throw Error('Invalid town history');
+      if(t.event)WorldEventDirector.validate(t.event);
+    }
+    if(d.activeMajor!==null&&(typeof d.activeMajor!=='string'||!ids.has(d.activeMajor)))throw Error('Invalid major event owner');
+  },
+  validateRuntime(d){if(!d)return;const check=list=>{for(const o of list||[])if(o.classId==='engine:LifeActor')NativeLifeActor.validate(o.data);};check(d.objects);for(const dim of d.dimensions||[])check(dim.objects);},
+  restore(d){this.validate(d);this.playerId=d?.playerId||'player.'+Date.now().toString(36)+'.'+Math.random().toString(36).slice(2,10);this.towns=new Map((d?.towns||[]).map(t=>[t.site.id,JSON.parse(JSON.stringify(t))]));this.reputation=d?.reputation||0;this.clock=d?.clock||0;this.activeMajor=d?.activeMajor||null;this.scan=0;this.ragerTimer=20;this.notice=0;this.nearby=null;},
+  hud(){
+    const el=$('town-status'),visible=Game.running&&Game.ready&&!player.dead&&!Game.paused;el.hidden=!visible;if(!visible)return;
+    const t=this.nearby&&VoxelRuntime.dimensions.active==='engine:overworld'?this.nearby:null,ev=t?.event;
+    el.textContent=(this.title()==='Traveler'&&!t?'':this.title()+' · reputation '+this.reputation)+(t?'\n'+t.site.name+' · '+(this.hostile(t.site.id)?'Hostile':t.local>=12?'Welcoming':'Watchful'):'')+(ev?'\n'+WorldEventDirector.labels[ev.type]+' · '+ev.phase+(ev.phase==='attack'?' · '+this.actors(t.site.id).filter(o=>o.event===ev.id&&['bandit','threat'].includes(o.kind)).length+' threats':''):'');el.hidden=!el.textContent;
+  },
+  init(){
+    VoxelRuntime.classes.register('engine:LifeActor',NativeLifeActor,{metadata:{native:true,personalities:true}});
+    for(const [id,value]of Object.entries({LifeSites,LifeTowns,WorldEventDirector,Personality,LifeCombat,RagerMount}))VoxelRuntime.registerSystem('engine:'+id,value);
+    Events.on('worldReset',()=>{LifeSites.cache.clear();LifeSites.plans.clear();RagerMount.leave(false);this.scan=0;this.nearby=null;});
+  }
+};
+const WorldEventDirector={
+  labels:{bandit_raid:'Bandit Raid',merchant_arrival:'Merchant Arrival',celebration:'Town Celebration',creature_threat:'Creature Threat',guard_patrol:'Guard Patrol',special_trading_day:'Special Trading Day'},
+  timer:0,
+  validate(e){if(!e||!Object.hasOwn(this.labels,e.type)||!['detection','warning','preparation','attack','active','aftermath'].includes(e.phase)||typeof e.id!=='string'||e.id.length>80||![e.remaining,e.contribution,e.duration].every(Number.isFinite)||e.remaining<0||e.remaining>1000||e.duration<0||e.duration>1000||e.contribution<0||e.contribution>1e8||!Array.isArray(e.actors)||e.actors.length>12)throw Error('Invalid town event');if(e.focusKey!==undefined&&(typeof e.focusKey!=='string'||e.focusKey.length>128))throw Error('Invalid raid focus');for(const d of e.actors)NativeLifeActor.validate(d);},
+  start(id,type){
+    const t=LifeTowns.towns.get(id);if(!t||t.site.kind!=='life_town'||!Object.hasOwn(this.labels,type)||t.event||LifeTowns.activeMajor)return false;
+    const major=['bandit_raid','creature_threat'].includes(type);if(major&&Game.worldInfo.rules?.hostiles===false)return false;
+    t.event={id:id+'.event.'+floor(LifeTowns.clock*10),type,phase:major?'detection':'active',remaining:major?3:120,duration:0,contribution:0,actors:[]};
+    if(major)LifeTowns.activeMajor=id;
+    if(type==='celebration'){t.supplies=Math.min(24,t.supplies+3);for(const o of LifeTowns.actors(id))o.health=Math.min(o.maxHealth,o.health+6);}
+    if(type==='merchant_arrival'){t.supplies=Math.min(24,t.supplies+4);this.spawn(t,'merchant',0,false);}
+    HUD.message(t.site.name+' · '+this.labels[type]+(major?' — guards are raising the alarm!':''));Events.emit('townEvent',{town:id,type,phase:t.event.phase});return true;
+  },
+  spawn(t,kind,index,raid=true){
+    const e=t.event,angle=index*Math.PI*.55+(t.site.variant%4)*Math.PI/2,radius=raid?60:32,p=LifeTowns.clearNear({w:.3,h:1.95},{x:t.site.x+Math.cos(angle)*radius,y:t.site.y,z:t.site.z+Math.sin(angle)*radius},4);
+    if(!p||VoxelRuntime.objects.records.size>=195)return null;
+    const key=e.id+'.'+index,profile=kind==='bandit'?(index%4===1?'timid':'aggressive'):kind==='merchant'?'friendly':'territorial';
+    const d={...p,key,town:t.site.id,kind,home:kind==='merchant'?{x:t.site.x+2.5,y:t.site.y,z:t.site.z+2.5}:{...p},event:e.id,personality:Personality.create(key,profile),...(kind==='bandit'?{equipment:index===0?'leader':index%3===0?'ranged':'melee'}:{}),expires:LifeTowns.clock+600};
+    const o=VoxelRuntime.objects.spawn('engine:LifeActor',d,'engine:'+key);e.actors.push(d);return o;
+  },
+  cancel(t){const e=t.event;if(!e)return;for(const o of LifeTowns.actors(t.site.id))if(o.event===e.id)VoxelRuntime.objects.destroy(o);if(LifeTowns.activeMajor===t.site.id)LifeTowns.activeMajor=null;t.event=null;t.cooldown=LifeTowns.clock+300;Events.emit('townEvent',{town:t.site.id,type:e.type,phase:'cancelled'});},
+  finish(t,success){
+    const e=t.event;if(!e)return;
+    if(['bandit_raid','creature_threat'].includes(e.type)){
+      if(success){t.supplies=Math.min(24,t.supplies+4);if(e.contribution>=3&&!LifeTowns.hostile(t.site.id))LifeTowns.change(t.site.id,e.type==='bandit_raid'?20:10,'defended '+t.site.name);HUD.message(t.site.name+' defended! '+(e.contribution<3?'The guards held the line.':'Your help is remembered.'));}
+      else{t.supplies=Math.max(0,t.supplies-8);HUD.message(t.site.name+' suffered losses. Shops have fewer supplies; residents will recover.');}
+      LifeTowns.activeMajor=null;
+    }
+    for(const o of LifeTowns.actors(t.site.id))if(o.event===e.id)VoxelRuntime.objects.destroy(o);
+    e.actors=[];e.phase='aftermath';e.remaining=15;e.success=!!success;t.cooldown=LifeTowns.clock+300;
+    Events.emit('townEvent',{town:t.site.id,type:e.type,phase:'aftermath',success:!!success});
+  },
+  update(dt){
+    for(const t of LifeTowns.towns.values()){
+      const e=t.event;if(!e||Math.hypot(t.site.x-player.x,t.site.z-player.z)>100||!world.isLoaded(t.site.x,t.site.z))continue;
+      // Leaving a town freezes its event; no off-screen slaughter or rewards.
+      const live=LifeTowns.actors(t.site.id).filter(o=>o.event===e.id);
+      if(e.phase==='attack'&&(!e.focusKey||!LifeTowns.actors(t.site.id).some(o=>o.key===e.focusKey))){const defenders=LifeTowns.actors(t.site.id).filter(o=>['guard','golem'].includes(o.kind));e.focusKey=defenders.sort((a,b)=>a.health-b.health)[0]?.key||'';}
+      e.remaining=Math.max(0,e.remaining-dt);e.duration+=dt;
+      if(Game.worldInfo.rules?.hostiles===false&&['bandit_raid','creature_threat'].includes(e.type)&&e.phase!=='aftermath'){this.cancel(t);continue;}
+      if(e.phase==='attack'){
+        const residents=LifeTowns.actors(t.site.id).filter(o=>['civilian','guard','trader'].includes(o.kind));
+        if(!live.some(o=>['bandit','threat'].includes(o.kind))){this.finish(t,true);continue;}
+        if(e.remaining<=0||residents.length<2){this.finish(t,false);continue;}
+      }else if(e.remaining<=0){
+        if(e.phase==='detection'){e.phase='warning';e.remaining=5;HUD.message('Raid warning · '+t.site.name+'! Residents are seeking shelter.');}
+        else if(e.phase==='warning'){e.phase='preparation';e.remaining=10;}
+        else if(e.phase==='preparation'){
+          const progression=player.equipment.filter(Boolean).length+(Player.held()?.name?.startsWith('diamond')?2:0),count=e.type==='creature_threat'?2:clamp(3+floor(t.members.length/4)+progression,4,10);
+          for(let i=0;i<count;i++)this.spawn(t,e.type==='creature_threat'?'threat':'bandit',i,true);
+          if(!e.actors.length){this.finish(t,false);continue;}e.phase='attack';e.remaining=180;
+        }else if(e.phase==='active')this.finish(t,true);
+        else if(e.phase==='aftermath'){t.event=null;}
+      }
+    }
+    this.timer-=dt;if(this.timer>0)return;this.timer=10;
+    const t=LifeTowns.nearby;if(!t||t.event||LifeTowns.clock<t.cooldown||LifeTowns.activeMajor||!rng.chance(.15))return;
+    const choice=rng.next(),type=choice<.24?'bandit_raid':choice<.44?'merchant_arrival':choice<.58?'celebration':choice<.74?'creature_threat':choice<.88?'guard_patrol':'special_trading_day';this.start(t.site.id,type);
+  }
+};
+
+/* LIFE_TOWNS_END */
+
+
 
 /* PLAYER_EXPERIENCE_JS_BEGIN */
 /* Native fieldcraft presentation. No world ownership, recipe mutation, patches,

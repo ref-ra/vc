@@ -4,7 +4,7 @@ Native base-game features: no mod import or new runtime dependency. Existing ter
 
 ## Coordinates and travel
 
-Open **Settings → Position & navigation** for floored X/Y/Z, active dimension, current world time and **Copy**. Clipboard-denied/file launches fall back to selected text and browser Copy.
+Open **Packs → Coordinates** to enable floored X/Y/Z beneath the day/time while playing, or disable it there. **Copy current coordinates** is on the same card. Clipboard-denied/file launches fall back to selected text and browser Copy. This replaces the earlier Settings coordinates control. See [Life Towns](LIFE-TOWNS.md) for settlements and `/town`.
 
 Open Chat with `T`, `Enter`, `/`, or the touch **Chat** button:
 
@@ -25,7 +25,7 @@ Native structure search requires the overworld and enabled structure generation.
 
 ## Clock
 
-Craft four **gold ingots** around one **redstone** in a cross. The clock has a live 32-frame day/night icon in inventory/hotbar and a live face on the held solid model. Hold it in either hand for the numeric day/time, native ticks and Day/Night readout; Use also reports time. Settings includes time without requiring a clock. The icon reflects the existing world cycle, not real wall time (native tick 0 is 06:00).
+Craft four **gold ingots** around one **redstone** in a cross. The clock has a live 32-frame day/night icon in inventory/hotbar and a live face on the held solid model. Hold it in either hand for the numeric day/time, native ticks and Day/Night readout; Use also reports time. The gameplay day/time readout remains visible without requiring a clock. The icon reflects the existing world cycle, not real wall time (native tick 0 is 06:00).
 
 ## Boats
 

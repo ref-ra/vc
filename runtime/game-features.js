@@ -132,7 +132,7 @@ const ActorLighting = {
 };
 
 const BuiltinPacks = {
-  KEY: 'voxelcraft_builtin_packs_v1', initialized: false, style: 'default', explorer: false, ruler: false,
+  KEY: 'voxelcraft_builtin_packs_v1', initialized: false, style: 'default', explorer: false, ruler: false, coordinates:false,
   waypoints: {}, marks: [], lastWorld: '', elapsed: 0,
   shaders: {
     default: { name:'Original',tag:'CLEAN BASELINE',description:'Unstyled world. Your own graphics and grading settings remain in control.',source:null },
@@ -173,12 +173,13 @@ const BuiltinPacks = {
   init() {
     try { const s = JSON.parse(localStorage.getItem(this.KEY)); if (s) {
       const id=this.resolveStyle(s.style);if(Object.hasOwn(this.shaders,id))this.style=id;
-      this.explorer = s.explorer === true; this.ruler = s.ruler === true;
+      this.explorer = s.explorer === true; this.ruler = s.ruler === true;this.coordinates=s.coordinates===true;
       if (s.waypoints && typeof s.waypoints === 'object') for (const [id, p] of Object.entries(s.waypoints).slice(-8)) if (id.length <= 128 && p && [p.x,p.y,p.z].every(Number.isFinite) && Math.abs(p.x) < 524288 && Math.abs(p.z) < 524288 && typeof p.dimension === 'string') this.waypoints[id] = p;
     }} catch {}
     this.initialized = true; this.selectShader(this.style, false);
     $('builtin-packs').addEventListener('click', e => {
       const shader = e.target.closest('[data-builtin-shader]'); if (shader) this.selectShader(shader.dataset.builtinShader);
+      if(e.target.closest('[data-coordinate-copy]'))Survey.copy();
       const tool = e.target.closest('[data-builtin-tool]'); if (tool) this.toggle(tool.dataset.builtinTool);
     });
     $('chat-pin').onclick = () => {if(!this.explorer)this.toggle('explorer');Chat.run('/waypoint set');};
@@ -189,7 +190,7 @@ const BuiltinPacks = {
     Events.on('worldReset', () => this.resetWorld());
     this.render();
   },
-  persist() { try { localStorage.setItem(this.KEY, JSON.stringify({ style: this.style, explorer: this.explorer, ruler: this.ruler, waypoints: this.waypoints })); } catch {} },
+  persist() { try { localStorage.setItem(this.KEY, JSON.stringify({ style: this.style, explorer: this.explorer, ruler: this.ruler, coordinates:this.coordinates, waypoints: this.waypoints })); } catch {} },
   resolveStyle(id) { const aliases={natural:'default',amber:'nostalgic',slate:'graphite'};return Object.hasOwn(aliases,id)?aliases[id]:id; },
   nightLight() {
     if(VoxelRuntime.dimensions.active!=='engine:overworld')return .025;
@@ -205,7 +206,7 @@ const BuiltinPacks = {
   },
   customShader() { this.style = 'custom'; this.persist(); this.render(); },
   toggle(id) {
-    if (!['explorer', 'ruler'].includes(id)) return;
+    if (!['explorer', 'ruler','coordinates'].includes(id)) return;
     this[id] = !this[id]; if (id === 'ruler' && !this.ruler) this.clearRuler();
     this.persist(); this.render(); this.update(1);
   },
@@ -222,6 +223,10 @@ const BuiltinPacks = {
     }
     root.append(node('p','pack-notes','Reference-inspired world styles, not copies of another shader. One composite pass; no new shadow or reflection passes. Retro deliberately lowers world detail; menus stay sharp. Original restores your unchanged quality settings.'));
     root.append(node('p','pack-notes','The old Natural / Amber / Silver styles and compass/ruler pack cards have been retired. Imported mods and saved worlds are untouched. Waypoint and measuring utilities remain in Chat. Engineering is being designed separately; no vehicle or farm pack is advertised as playable.'));
+    root.append(node('h2','pack-section-title','Gameplay overlays'));
+    const card=node('article','builtin-card coordinate-card'+(this.coordinates?' selected':''));card.append(node('small','pack-tag','POSITION · OPTIONAL HUD'),node('h3','','Coordinates'),node('p','','Show X / Y / Z directly under the day and time while playing. Does not enable waypoint or measuring overlays.'));
+    const toggle=node('button','btn small',this.coordinates?'Disable coordinates':'Enable coordinates');toggle.dataset.builtinTool='coordinates';toggle.setAttribute('aria-pressed',String(this.coordinates));card.append(toggle);
+    const copy=node('button','btn small','Copy current coordinates');copy.dataset.coordinateCopy='true';card.append(copy);root.append(card);
     $('chat-pin').disabled=false;for(const id of ['chat-ruler-a','chat-ruler-b','chat-ruler-clear'])$(id).disabled=false;
     Viewport.fitPanels();
   },
@@ -258,10 +263,11 @@ const BuiltinPacks = {
     const lines = [];
     if (visible && this.explorer) {
       const degrees = ((player.yaw*180/Math.PI)%360+360)%360, facing=['N','W','S','E'][Math.round(degrees/90)%4];
-      lines.push('TRAIL · '+facing+'  '+[player.x,player.y,player.z].map(v=>v.toFixed(1)).join(' / '));
+      lines.push('WAYPOINT · facing '+facing);
       const p=this.waypoints[Game.worldInfo?.id]; if(p)lines.push(p.dimension===VoxelRuntime.dimensions.active?'Waypoint · '+Math.hypot(player.x-p.x,player.y-p.y,player.z-p.z).toFixed(1)+' m away':'Waypoint · '+p.dimension);
     }
     if (visible && this.ruler) { const [a,b]=this.marks; if(a&&b){const sizes=[Math.abs(a.x-b.x)+1,Math.abs(a.y-b.y)+1,Math.abs(a.z-b.z)+1];lines.push('RULER · '+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z).toFixed(2)+' m · '+sizes.join(' × ')+' · '+sizes.reduce((v,n)=>v*n,1).toLocaleString()+' blocks');}else lines.push('RULER · '+(a?'A marked. Aim at B → Chat.':'Aim at a block → Chat → Mark A.')); }
+    const showCoordinates=visible&&this.coordinates;$('coordinate-hud').hidden=!showCoordinates;$('coordinate-hud').textContent=showCoordinates?'XYZ  '+Survey.coordinates():'';document.body.classList.toggle('coordinates-enabled',showCoordinates);
     $('builtin-tool-hud').textContent=lines.join('\n');$('builtin-tool-hud').classList.toggle('hidden',!lines.length);
     if(this.outline)this.outline.visible=visible&&this.ruler;
   }
@@ -315,6 +321,9 @@ const Chat = {
   command(text) {
     const [raw,...args]=text.slice(1).toLowerCase().split(/\s+/),cmd=({day:'day',night:'night',rain:'rain',clear:'clear'})[raw]||raw;
     if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /coords · /tp x y z (or ~ offsets) · /structures · /locate <name> · /tp structure <name> · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite. Chat is local only; no server or AI bot.';
+    if(cmd==='town'){
+      if(args.length)throw Error('Use /town for current settlement status.');const t=LifeTowns.nearby;return LifeTowns.title()+' · global reputation '+LifeTowns.reputation+(t?' · '+t.site.name+' · local '+t.local+' · supplies '+t.supplies+(t.event?' · '+WorldEventDirector.labels[t.event.type]+' / '+t.event.phase:''):' · No Life Town nearby.');
+    }
     if(cmd==='coords'||cmd==='coordinates'){if(args.length)throw Error('Use /coords.');return 'Coordinates: '+Survey.coordinates()+' · '+VoxelRuntime.dimensions.active;}
     if(cmd==='structures'){if(args.length)throw Error('Use /structures.');return 'Structures: '+Survey.structureNames().join(', ')+'. /locate <name> finds one; /tp structure <name> travels there.';}
     if(cmd==='tp'||cmd==='teleport'){
@@ -324,6 +333,7 @@ const Chat = {
     }
     if(cmd==='locate'){
       if(args.length!==1)throw Error('Use /locate <structure name>; /structures lists names.');
+      if(['life_town','bandit_outpost'].includes(args[0])){const site=LifeSites.locate(args[0]);return site?site.name+': '+site.x+' / '+site.y+' / '+site.z+'. /tp structure '+args[0]:'No suitable settlement in this bounded search.';}
       if(!['dungeon','mineshaft'].includes(args[0]))return Survey.locate(args[0]);
       const site=DungeonWorld.locate(args[0]);if(!site)return 'No dry '+args[0]+' entrance found within the bounded search.';return site.theme+' '+site.kind+' entrance: '+site.entrance.x+' / '+site.entrance.y+' / '+site.entrance.z+'. Follow the stairs down. Existing saved chunks may predate this layout. Use /tp structure '+args[0]+' to travel.';
     }

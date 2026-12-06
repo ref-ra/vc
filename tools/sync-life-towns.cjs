@@ -1,0 +1,3 @@
+const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..'),file=path.join(root,'index.html');let html=fs.readFileSync(file,'utf8'),original=html;
+for(const [name,tag]of [['life-sites','LIFE_SITES'],['life-actors','LIFE_ACTORS'],['life-towns','LIFE_TOWNS']]){const begin='/* '+tag+'_BEGIN */',end='/* '+tag+'_END */',i=html.indexOf(begin),j=html.indexOf(end);if(i<0||j<i)throw Error('Missing '+tag);html=html.slice(0,i)+begin+'\n'+fs.readFileSync(path.join(root,'runtime/'+name+'.js'),'utf8')+'\n'+end+html.slice(j+end.length);}
+if(process.argv.includes('--check')){if(html!==original)throw Error('Life Town source/HTML mismatch');console.log('Life Town source/HTML parity OK');}else fs.writeFileSync(file,html);

@@ -196,3 +196,73 @@ declare global {
   const VoxelRuntime: RuntimeHost;
   interface Window { readonly VoxelRuntime: RuntimeHost }
 }
+
+/** Concrete shared traits; persist values, not just a profile name. */
+export interface LifePersonality {
+  label: string;
+  aggression: number; courage: number; social: number; caution: number; loyalty: number;
+}
+export interface LifePersonalitySystem {
+  profiles: Record<string, [number, number, number, number, number]>;
+  register(id: string, values: [number, number, number, number, number]): void;
+  create(seed: string | number, label?: string): LifePersonality;
+  valid(value: unknown): boolean;
+}
+export type LifeActorKind = 'civilian' | 'guard' | 'trader' | 'golem' | 'bandit' | 'merchant' | 'threat' | 'rager';
+export type LifeEventType = 'bandit_raid' | 'merchant_arrival' | 'celebration' | 'creature_threat' | 'guard_patrol' | 'special_trading_day';
+export interface LifePoint { x: number; y: number; z: number }
+export interface LifeSite extends LifePoint {
+  id: string; kind: 'life_town' | 'bandit_outpost'; variant: number; seed: number; name: string;
+}
+export interface LifeActorSnapshot extends LifePoint {
+  key: string; kind: LifeActorKind; town: string; home: LifePoint; personality: LifePersonality;
+  health?: number; yaw?: number; equipment?: 'melee' | 'ranged' | 'leader'; event?: string;
+  naturalFriendly?: boolean; tamed?: boolean; trust?: number; nextTrust?: number;
+  ownerId?: string; mode?: 'follow' | 'stay'; angryUntil?: number; born?: number; expires?: number;
+}
+export interface LifeEvent {
+  id: string; type: LifeEventType;
+  phase: 'detection' | 'warning' | 'preparation' | 'attack' | 'active' | 'aftermath';
+  remaining: number; duration: number; contribution: number; actors: LifeActorSnapshot[];
+  focusKey?: string; success?: boolean;
+}
+export interface LifeTown {
+  site: LifeSite; local: number; strictness: number; alarmUntil: number; supplies: number;
+  aidDay: number; gift: string; cooldown: number; posts: LifePoint[];
+  incidents: { at: number; delta: number; reason: string }[];
+  members: (LifeActorSnapshot & { dead?: boolean; respawnAt?: number })[];
+  event: LifeEvent | null;
+}
+export interface LifeTownsSystem {
+  towns: Map<string, LifeTown>; readonly playerId: string; reputation: number; clock: number;
+  activeMajor: string | null; nearby: LifeTown | null;
+  title(): 'Traveler' | 'Heroic Knight' | 'Black Knight';
+  hostile(townId: string): boolean;
+  change(townId: string, delta: number, reason: string): void;
+  actors(townId: string): LifeActorValue[];
+}
+export interface LifeEventDirectorSystem {
+  labels: Record<LifeEventType, string>;
+  start(townId: string, type: LifeEventType): boolean;
+  cancel(town: LifeTown): void;
+}
+
+export type LifeActorValue = RuntimeEntityValue & LifeActorSnapshot & {
+  health: number; maxHealth: number; dead?: boolean;
+  hurt(amount: number, source: 'player' | string | object): void;
+};
+export interface LifeSitesSystem {
+  locate(kind: LifeSite['kind']): LifeSite | null;
+}
+export interface RagerMountSystem {
+  readonly riding: LifeActorValue | null;
+  owns(actor: LifeActorValue): boolean;
+  interact(actor: LifeActorValue): void;
+  leave(safe?: boolean): boolean;
+}
+export interface LifeCombatSystem {
+  list(): LifeActorValue[];
+  faction(actor: object): 'player' | 'raider' | 'town' | 'wild' | 'neutral';
+  valid(actor: unknown): boolean;
+  enemy(actor: object, target: object): boolean;
+}

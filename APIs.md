@@ -353,3 +353,67 @@ without generating rewards or accidentally launching the float. Clock faces use 
 Maintain the embedded modules with `node tools/sync-waterways.cjs` / `--check`;
 chat command maintenance also uses `tools/sync-game-features.cjs`. See
 [waterways controls and scope](docs/WATERWAYS-AND-NAVIGATION.md).
+
+### Native Life Towns and personalities
+
+The existing trusted system registry exposes `engine:LifeSites`,
+`engine:LifeTowns`, `engine:WorldEventDirector`, `engine:Personality`,
+`engine:LifeCombat` and `engine:RagerMount`. `engine:LifeActor` extends the
+native `RuntimeEntity`. These are implementation systems, not new permissions,
+a second AI loop or a multiplayer service. Types for the stable data surface
+are in `types/runtime.d.ts`.
+
+```js
+const traits = ctx.systems.get('engine:Personality');
+traits.register('my-mod:watchful', [0.2, 0.8, 0.7, 0.9, 1]);
+const personality = traits.create('stable-entity-key', 'my-mod:watchful');
+// Values: aggression, courage, social, caution, loyalty; each is in [0, 1].
+// Persist the resulting DTO with your own entity; label alone is not enough.
+```
+
+Profiles are shared across native actor types. Register profiles on every mod
+activation; registration itself is not serialized and has no unregister helper.
+Avoid overwriting base profiles. Concrete trait values and their label are saved
+on each actor, so already-saved actors retain their traits without the profile.
+Custom labels do not implicitly add a Rager behavior branch or make one tameable:
+only naturally friendly native Ragers qualify. Custom actors can consume these
+same traits using their existing update/combat/interaction hooks.
+
+`LifeTowns.title()` returns Traveler / Heroic Knight / Black Knight.
+`LifeTowns.change(townId, delta, reason)` adjusts global and local reputation,
+records a bounded incident and emits feedback. `LifeTowns.hostile(townId)` uses
+local memory, global reputation, alarms and town strictness. `LifeTowns.actors(id)`
+returns live runtime actors (possibly frozen when distant).
+`LifeSites.locate('life_town' | 'bandit_outpost')` performs bounded seeded lookup;
+it does not guarantee construction or a result. Use native Survey travel for
+verified landings rather than mutating player coordinates around generation.
+
+`WorldEventDirector.start(townId, type)` returns false for unsupported/ineligible,
+busy or disabled-hostile events. Types: `bandit_raid`, `merchant_arrival`,
+`celebration`, `creature_threat`, `guard_patrol`, `special_trading_day`.
+`cancel(town)` explicitly clears an event without raid-loss/reward side effects.
+Do not bypass its major-event lock or treat event labels as proof of an enemy kill.
+Distant event actors and timers freeze; event resolution is only local.
+
+Engine events, observed with `ctx.events.onEngine`:
+
+- `townDiscovered`: `{id, site}`.
+- `townReputation`: `{town, delta, reason, title, global, local}`.
+- `townTrade`: `{town, item, cost}` after a successful paid exchange.
+- `townEvent`: `{town, type, phase, success?}`; phases include `cancelled` and
+  `aftermath`. Not every internal timer phase emits a separate event.
+- `ragerTamed`: the runtime actor instance, not a portable JSON snapshot.
+
+Actor snapshots include position, key, kind, town/home, concrete personality,
+health, optional equipment/event, Rager natural friendliness/trust/cooldowns,
+taming/owner ID and follow/stay. Paths, targets, mesh animation and riding are
+transient. `LifeTowns` version-1 save data also persists `playerId`, reputation,
+town histories/rosters/stores and events; this is saved once per world outside
+individual dimensions. Missing legacy owner IDs on already-tamed actors migrate
+to the world's single-player identity. Ownership is local recognition, not
+cryptographic identity. Never change `playerId` to commandeer a mount.
+
+No arbitrary block reconstruction, unlimited settlement history, cross-dimension
+companion teleport or full distant economy is provided. See
+[Life Towns scope and verification](docs/LIFE-TOWNS.md). Sync maintained sources
+with `node tools/sync-life-towns.cjs` and verify with `--check`.

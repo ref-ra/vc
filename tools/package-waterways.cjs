@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process'),Zip=require('jszip');
 const root=path.join(__dirname,'..');
 (async()=>{
- for(const tool of ['sync-waterways.cjs','sync-dungeons.cjs','sync-game-features.cjs','sync-survival-combat.cjs'])execFileSync(process.execPath,[path.join(__dirname,tool),'--check'],{cwd:root,stdio:'inherit'});
+ for(const tool of ['sync-life-towns.cjs','sync-waterways.cjs','sync-dungeons.cjs','sync-game-features.cjs','sync-survival-combat.cjs'])execFileSync(process.execPath,[path.join(__dirname,tool),'--check'],{cwd:root,stdio:'inherit'});
  execFileSync(process.execPath,[path.join(__dirname,'package-offline.cjs')],{cwd:root,stdio:'inherit'});
  const zip=new Zip();
  const files={
@@ -22,7 +22,7 @@ Extract and open voxelcraft-offline.html in a WebGL browser.
 This is the native game, NOT a mod ZIP. Do not import it through Mods.
 Three.js, JSZip and the existing workers are bundled for offline play.
 
-Settings > Position & navigation: current coordinates and Copy.
+Packs > Coordinates: enable/disable XYZ beneath day/time, or Copy.
 Chat: /coords, /tp x y z, /tp ~10 ~ ~-5, /structures,
 /locate dungeon, /tp structure dungeon, /tp structure cabin.
 Structure search is bounded and can refuse edited/unsafe sites.

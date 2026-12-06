@@ -12,7 +12,7 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(e.type()==='error'&&/WebGL|shader|THREE\./i.test(e.text()))errors.push(e.text());});
   const url=`http://127.0.0.1:${server.address().port}`;await page.goto(url);await page.waitForFunction(()=>BuiltinPacks.initialized&&ControlLayout.initialized);await page.evaluate(()=>{Game.loop=()=>{};});
   await t.test('Packs styles compile, select exclusively, persist and restore without altering quality settings',async()=>{
-    await page.locator('#launcher-packs').click();assert.equal(await page.locator('#builtin-packs .builtin-card').count(),4);assert.equal(await page.locator('#dropzone').isVisible(),false);
+    await page.locator('#launcher-packs').click();assert.equal(await page.locator('#builtin-packs .builtin-card').count(),5);assert.equal(await page.locator('#dropzone').isVisible(),false);
     const r=await page.evaluate(()=>{const settings=JSON.stringify(Settings.value),sources=[];Settings.value.post=false;for(const id of Object.keys(BuiltinPacks.shaders)){BuiltinPacks.selectShader(id);Graphics.render(.016);sources.push(Graphics.quad.material.fragmentShader);}const exclusive=document.querySelectorAll('[data-builtin-shader][aria-pressed=true]').length;BuiltinPacks.selectShader('slate');Settings.value.post=JSON.parse(settings).post;return {count:new Set(sources).size,exclusive,settings:settings===JSON.stringify(Settings.value),stored:JSON.parse(localStorage.getItem(BuiltinPacks.KEY)).style};});assert.equal(r.count,4);assert.equal(r.exclusive,1);assert.equal(r.settings,true);assert.equal(r.stored,'graphite');
     await page.reload();await page.waitForFunction(()=>BuiltinPacks.initialized);assert.equal(await page.evaluate(()=>BuiltinPacks.style),'graphite');await page.evaluate(()=>{Game.loop=()=>{};BuiltinPacks.selectShader('default');});
     await page.locator('#btn-title-mods').click();assert.equal(await page.locator('#dropzone').isVisible(),true);assert.equal(await page.locator('#mods-drop').isVisible(),true);await page.locator('#mods-close').click();
@@ -82,7 +82,7 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
     });assert.match(r.text,/4 × 3 × 5 · 60 blocks/);for(const k of ['outline','stored','unchanged','disposed','hidden'])assert.equal(r[k],true,k);
   });
   await t.test('retired tool cards stay absent; Chat enables waypoint and measuring tools directly',async()=>{
-    assert.equal(await page.locator('[data-builtin-tool]').count(),0);
+    assert.equal(await page.locator('[data-builtin-tool=explorer], [data-builtin-tool=ruler]').count(),0);
     await page.evaluate(()=>{BuiltinPacks.explorer=BuiltinPacks.ruler=false;Chat.open();});
     await page.locator('#chat-pin').click();assert.equal(await page.evaluate(()=>BuiltinPacks.explorer),true);
     await page.evaluate(()=>{Interaction.target={x:1,y:64,z:1};});await page.locator('#chat-ruler-a').click();

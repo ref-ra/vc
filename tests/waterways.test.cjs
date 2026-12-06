@@ -25,11 +25,11 @@ test('coordinates, verified travel, live clock and native waterways',{timeout:30
    return Fishing.state;
   };waterReset();
  });
- await t.test('settings shows live floor coordinates/dimension, copies plain coordinates and offers a selected-text fallback',async()=>{
-  await page.evaluate(()=>{waterReset();Object.assign(player,{x:12.75,y:64.2,z:-3.1});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text;}}});Settings.open();});
-  assert.equal(await page.locator('#world-coordinates').inputValue(),'12 64 -4');await page.locator('#copy-coordinates').click();assert.equal(await page.evaluate(()=>window.copied),'12 64 -4');assert.match(await page.locator('#coordinate-dimension').innerText(),/engine:overworld/);
-  const r=await page.evaluate(async()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined});await Survey.copy();const e=$('world-coordinates');return {start:e.selectionStart,end:e.selectionEnd,text:e.value};});assert.equal(r.start,0);assert.equal(r.end,r.text.length);
-  await page.locator('#settings-close').click();await page.evaluate(()=>Game.paused=false);
+ await t.test('Packs coordinates shows live floor positions, copies plain coordinates and offers a selected-text fallback',async()=>{
+  await page.evaluate(()=>{waterReset();Object.assign(player,{x:12.75,y:64.2,z:-3.1});BuiltinPacks.coordinates=true;BuiltinPacks.render();BuiltinPacks.update(1);Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text;}}});});
+  assert.equal(await page.locator('#coordinate-hud').innerText(),'XYZ 12 64 -4');await page.evaluate(()=>Survey.copy());assert.equal(await page.evaluate(()=>window.copied),'12 64 -4');
+  const r=await page.evaluate(async()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined});const original=document.execCommand;document.execCommand=()=>false;try{await Survey.copy();const e=$('coordinate-copy-fallback');return {start:e.selectionStart,end:e.selectionEnd,text:e.value};}finally{document.execCommand=original;$('coordinate-copy-fallback')?.remove();}});assert.equal(r.start,0);assert.equal(r.end,r.text.length);
+  await page.evaluate(()=>{BuiltinPacks.coordinates=false;BuiltinPacks.update(1);});
  });
  await t.test('coordinate commands accept strict absolute/relative values without resetting inventory, survival state or spawn',async()=>{
   const r=await page.evaluate(async()=>{
@@ -245,7 +245,7 @@ test('coordinates, verified travel, live clock and native waterways',{timeout:30
  await t.test('portrait/landscape settings and the fishing skill HUD fit without page overflow',async()=>{
   for(const [width,height]of [[390,844],[844,390]]){
    await page.setViewportSize({width,height});await page.waitForFunction(w=>Viewport.w===w,width);
-   const r=await page.evaluate(()=>{waterReset();document.body.classList.add('touch','playing');Settings.open();const a=$('world-coordinates').getBoundingClientRect();$('settings').classList.add('hidden');Game.paused=false;Input.buttons[2]=true;Fishing.use();Fishing.update(.016);const b=$('fishing-panel').getBoundingClientRect();Avatar.update(.016);Graphics.render(.016);return {coord:a.left>=0&&a.right<=innerWidth,panel:b.left>=0&&b.right<=innerWidth,overflow:document.documentElement.scrollWidth<=innerWidth,gl:Game.renderer.getContext().getError()};});assert.ok(r.coord&&r.panel&&r.overflow,JSON.stringify(r));assert.equal(r.gl,0);
+   const r=await page.evaluate(()=>{waterReset();document.body.classList.add('touch','playing');BuiltinPacks.coordinates=true;BuiltinPacks.update(1);const a=$('coordinate-hud').getBoundingClientRect();Game.paused=false;Input.buttons[2]=true;Fishing.use();Fishing.update(.016);const b=$('fishing-panel').getBoundingClientRect();Avatar.update(.016);Graphics.render(.016);return {coord:a.left>=0&&a.right<=innerWidth,panel:b.left>=0&&b.right<=innerWidth,overflow:document.documentElement.scrollWidth<=innerWidth,gl:Game.renderer.getContext().getError()};});assert.ok(r.coord&&r.panel&&r.overflow,JSON.stringify(r));assert.equal(r.gl,0);
   }
  });
  await t.test('native presentation: inspect floating wood variants, rod/skill HUD, aquatic silhouettes and clock in both orientations',async()=>{
@@ -264,7 +264,7 @@ test('coordinates, verified travel, live clock and native waterways',{timeout:30
   await page.evaluate(()=>{Object.assign(player,{x:.5,y:64,z:18.5,yaw:0,pitch:-.2,eyeHeight:1.62});Avatar.update(.016);waterCast();Fishing.state.wait=0;Input.buttons[2]=false;Fishing.update(.016);Input.buttons[2]=true;Fishing.use();Fishing.update(.016);Sky.update(0,Game.camera,Game.scene);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-fishing-desktop.png')});
   await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>Viewport.w===390);await page.evaluate(()=>{document.body.classList.add('touch');TouchControls.enabled=true;TouchControls.sync();Avatar.update(.016);Sky.update(0,Game.camera,Game.scene);Fishing.update(.016);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-fishing-phone.png')});
   await page.evaluate(()=>{Fishing.cancel();Input.reset();player.inventory[0]={name:'clock',count:1};Sky.time=18000;Avatar.update(.016);HUD.refreshHotbar();Waterways.presentation(1);Sky.update(0,Game.camera,Game.scene);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-clock-phone.png')});await page.evaluate(()=>{Sky.time=6000;Sky.update(0,Game.camera,Game.scene);HUD.update(1);Waterways.presentation(1);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-clock-day-phone.png')});
-  await page.evaluate(()=>Settings.open());await page.waitForTimeout(220);await page.screenshot({path:path.join(__dirname,'../.cache/waterways-coordinates-phone.png')});await page.locator('#settings-close').click();await page.evaluate(()=>{Game.paused=false;});
+  await page.evaluate(()=>{BuiltinPacks.coordinates=true;BuiltinPacks.update(1);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-coordinates-phone.png')});
  });
  await t.test('no browser or shader errors',()=>assert.deepEqual(errors,[]));
 });

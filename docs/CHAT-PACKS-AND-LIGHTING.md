@@ -45,6 +45,8 @@ The old **Natural / Amber film / Silver skies** entries and **Trail compass / Bu
 
 **Mark waypoint**, **Mark A**, **Mark B** and **Clear ruler** in Chat enable their utility on first use. **Hide tools** turns both overlays off without deleting stored waypoints. Existing `/waypoint` and `/ruler` commands and stored preferences remain compatible. Waypoints are local to up to eight worlds and are not in exported JSON; ruler marks are transient, read-only and reset with the world. Existing `BuiltinPacks.toggle` remains for trusted integrations; there are no replacement dummy engineering controls.
 
+**Life Towns update:** Packs also has a real saved **Coordinates** enable/disable card and Copy action; XYZ appears below the gameplay day/time. It is independent of both Chat utilities. The old TRAIL waypoint-compass HUD label now reads WAYPOINT; it was not a trial challenge.
+
 Engineering has its own [implementation blueprint](ENGINEERING-BLUEPRINT.md). Cars, planes and automated farms are **not shipped by the shader update**. They require shared mechanical networks, transactional assemblies and tested moving-body collision, not another cosmetic pack card.
 
 **Mods → Texture packs** now contains the Minecraft Java resource ZIP picker, drag/drop target, match/error status and Restore procedural textures. It is separate from **Import mod ZIPs**, which expects `mod.json` and executable JavaScript. Dropping a resource ZIP onto its target stops propagation, so it cannot also enter the mod importer. Pause links to the same texture controls. Native resource-pack loading/atlas rebuilding remains unchanged; no third-party pack is bundled.
