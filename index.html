@@ -5081,6 +5081,81 @@ const Viewport = {
     if (Screens.isOpen() && document.activeElement?.matches('#screen-panel .slot')) Screens.showTooltip(document.activeElement);
   }
 };
+/* RENDER_PIPELINE_BEGIN */
+/* Conservative demand planning around the existing Three/WebGL renderer.
+   No new render backend, scene owner, timer loop, save data or GPU pass. */
+const RenderPipeline = {
+  frame:0, started:0, cursor:0, samples:0,
+  times:new Float32Array(120),
+  passes:{shadow:0,refraction:0,scene:0,bloom:0,composite:0},
+  refractionReason:'not rendered', checked:0, draws:0, triangles:0,
+  init() {
+    this.frustum=new THREE.Frustum();this.projection=new THREE.Matrix4();
+    // Reused visitor: no scene-sized arrays, candidate registries or geometry
+    // allocations. Traverse current visibility, not last frame's render list.
+    this.visit=object=>{
+      if(this.captureNeeded)return;
+      if(object.userData?.requiresSceneCapture===true){this.captureNeeded=true;this.refractionReason='explicit scene consumer';return;}
+      if(!object.isMesh || !object.layers.test(Game.camera.layers))return;
+      const materials=object.material;
+      if(Array.isArray(materials)){
+        if(!materials.some(this.isConsumer))return;
+      }else if(!this.isConsumer(materials))return;
+      const geometry=object.geometry;
+      if(!geometry || geometry.drawRange.count===0)return;
+      this.checked++;
+      // Mirrors/portals/held items are not required to live in world.chunks.
+      // Update the consumer's ancestor chain before testing this exact camera.
+      object.updateWorldMatrix(true,false);
+      if(!object.frustumCulled || object.isInstancedMesh || object.isSkinnedMesh || this.frustum.intersectsObject(object)){
+        this.captureNeeded=true;this.refractionReason='visible refractive surface';
+      }
+    };
+    this.isConsumer=material=>material?.visible!==false && (material===Mesher.glassMaterial ||
+      (material===Mesher.waterMaterial && Settings.value.water && Settings.value.waterQuality>0));
+  },
+  begin() {
+    this.frame++;this.started=performance.now();
+    for(const name in this.passes)this.passes[name]=0;
+    this.refractionReason='disabled';this.checked=0;
+  },
+  needsRefraction() {
+    const s=Settings.value;
+    if(!s.refraction || !Mesher.advanced){this.refractionReason='disabled';return false;}
+    if(!this.visit)this.init();
+    const camera=Game.camera;
+    camera.updateWorldMatrix(true,false);
+    this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.projection);
+    this.captureNeeded=false;this.refractionReason='no visible consumer';this.checked=0;
+    Game.scene.traverseVisible(this.visit);
+    return this.captureNeeded;
+  },
+  note(name) { this.passes[name]++; },
+  end() {
+    this.times[this.cursor]=performance.now()-this.started;
+    this.cursor=(this.cursor+1)%this.times.length;this.samples=Math.min(this.samples+1,this.times.length);
+    this.draws=Game.renderer.info.render.calls;this.triangles=Game.renderer.info.render.triangles;
+  },
+  snapshot() {
+    const renderer=Game.renderer,sorted=Array.from(this.times.subarray(0,this.samples)).sort((a,b)=>a-b);
+    const percentile=p=>sorted.length?sorted[Math.ceil(sorted.length*p)-1]:0;
+    return {
+      backend:renderer?.capabilities.isWebGL2?'WebGL2':'WebGL1',library:'Three.js',revision:String(THREE.REVISION),
+      // Exposure alone does not establish adapter/device support. Never label
+      // the current renderer as WebGPU because navigator.gpu happens to exist.
+      webgpuExposed:!!navigator.gpu,webgpuActive:false,
+      frame:this.frame,passes:{...this.passes},refraction:this.refractionReason,candidatesChecked:this.checked,
+      draws:this.draws,triangles:this.triangles,
+      width:renderer?.domElement.width||0,height:renderer?.domElement.height||0,
+      geometries:renderer?.info.memory.geometries||0,textures:renderer?.info.memory.textures||0,
+      renderCallMs:{median:percentile(.5),p95:percentile(.95),samples:this.samples}
+    };
+  }
+};
+
+/* RENDER_PIPELINE_END */
+
 const RenderQuality = {
   auto: true, scale: 1, elapsed: 0, samples: 0, total: 0, warmup: 2000, fastWindows: 0, chunkBudget: 4,
   ratio() { return Math.min(window.devicePixelRatio || 1, Settings.value.pixelCap) * this.scale; },
@@ -5261,26 +5336,27 @@ const Environment = {
     if(!Settings.value.refraction || !Mesher.advanced) this.disposeCapture();
     if(!Settings.value.bloom) for(const key of ['bloomA','bloomB']) if(this[key]){this[key].dispose();this[key]=null;}
   },
-  capture() {
+  capture(required=true) {
     const r=Game.renderer,s=Settings.value;
     for(const m of this.materials()) {
       m.uniforms.uSceneColor.value=Atlas.texture;m.uniforms.uSceneDepth.value=Atlas.texture;
       m.uniforms.uSceneReady.value=m.uniforms.uDepthReady.value=0;
     }
-    if(!s.refraction || !Mesher.advanced) return;
+    if(!required || !s.refraction || !Mesher.advanced) return false;
     const w=Math.max(1,r.domElement.width>>1),h=Math.max(1,r.domElement.height>>1);
     if(this.sceneTarget&&(this.sceneTarget.width!==w||this.sceneTarget.height!==h)) this.disposeCapture();
     if(!this.sceneTarget) {
       this.sceneTarget=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true});
       if(this.depthSupported) this.sceneTarget.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedShortType);
     }
-    const camera=Game.camera,mask=camera.layers.mask;
-    try{camera.layers.disable(2);r.setRenderTarget(this.sceneTarget);r.render(Game.scene,camera);}
-    finally{camera.layers.mask=mask;r.setRenderTarget(null);}
+    const camera=Game.camera,mask=camera.layers.mask,previous=r.getRenderTarget();
+    try{camera.layers.disable(2);r.setRenderTarget(this.sceneTarget);r.render(Game.scene,camera);RenderPipeline.note('refraction');}
+    finally{camera.layers.mask=mask;r.setRenderTarget(previous);}
     for(const m of this.materials()) {
       m.uniforms.uSceneColor.value=this.sceneTarget.texture;m.uniforms.uSceneReady.value=1;
       m.uniforms.uSceneDepth.value=this.sceneTarget.depthTexture||Atlas.texture;m.uniforms.uDepthReady.value=this.sceneTarget.depthTexture?1:0;
     }
+    return true;
   },
   bloom(source) {
     if(!Settings.value.bloom) return Atlas.texture;
@@ -5292,9 +5368,9 @@ const Environment = {
     const quad=Graphics.quad,original=quad.material,u=this.blurMaterial.uniforms;
     try {
       quad.material=this.blurMaterial;u.uSource.value=source;u.uThreshold.value=0.72;u.uStep.value.set(1/w,0);
-      r.setRenderTarget(this.bloomA);r.render(Graphics.postScene,Graphics.postCamera);
+      r.setRenderTarget(this.bloomA);r.render(Graphics.postScene,Graphics.postCamera);RenderPipeline.note('bloom');
       u.uSource.value=this.bloomA.texture;u.uThreshold.value=0;u.uStep.value.set(0,1/h);
-      r.setRenderTarget(this.bloomB);r.render(Graphics.postScene,Graphics.postCamera);
+      r.setRenderTarget(this.bloomB);r.render(Graphics.postScene,Graphics.postCamera);RenderPipeline.note('bloom');
     } finally{quad.material=original;r.setRenderTarget(null);}
     return this.bloomB.texture;
   }
@@ -5449,6 +5525,7 @@ const Graphics = {
     if (this.quad.material) this.quad.material.dispose(); this.quad.material = material;
   },
   render(dt) {
+    RenderPipeline.begin();
     const renderer = Game.renderer, scene = Game.scene, camera = Game.camera, s = Settings.value;
     ChunkManager.flushEdits();
     ActorLighting.update();
@@ -5473,7 +5550,7 @@ const Graphics = {
       const oldColor = renderer.getClearColor(new THREE.Color()).clone(), oldAlpha = renderer.getClearAlpha();
       try {
         scene.fog = null; scene.overrideMaterial = this.depthMaterial;
-        renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(this.shadowTarget); renderer.clear(); renderer.render(scene, this.shadowCamera);
+        renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(this.shadowTarget); renderer.clear(); renderer.render(scene, this.shadowCamera);RenderPipeline.note('shadow');
       } finally { scene.fog = oldFog; scene.overrideMaterial = oldOverride; renderer.setRenderTarget(null); renderer.setClearColor(oldColor, oldAlpha); }
     }
     for (const m of [Mesher.material, Mesher.waterMaterial, Mesher.glassMaterial]) {
@@ -5482,13 +5559,13 @@ const Graphics = {
       m.uniforms.uSunDir.value.set(-Math.sin(theta), Math.cos(theta), 0.15).normalize();
     }
     Sky.dome.material.uniforms.uTime.value = this.time;
-    Environment.capture();
+    Environment.capture(RenderPipeline.needsRefraction());
     const composite=s.post || BuiltinPacks.hasShader() || s.bloom>0 || (Environment.submerged && s.water && s.waterQuality>1);
-    if (!composite) { renderer.render(scene, camera); VoxelRuntime.render('afterRender',dt);return; }
+    if (!composite) { renderer.render(scene, camera);RenderPipeline.note('scene'); VoxelRuntime.render('afterRender',dt);RenderPipeline.end();return; }
     const w = renderer.domElement.width, h = renderer.domElement.height;
     if (!this.postTarget) this.postTarget = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     else if (this.postTarget.width !== w || this.postTarget.height !== h) this.postTarget.setSize(w, h);
-    try { renderer.setRenderTarget(this.postTarget); renderer.render(scene, camera); }
+    try { renderer.setRenderTarget(this.postTarget); renderer.render(scene, camera);RenderPipeline.note('scene'); }
     finally { renderer.setRenderTarget(null); }
     this.quad.material.uniforms.uResolution.value.set(w,h);
     this.quad.material.uniforms.uScene.value = this.postTarget.texture; this.quad.material.uniforms.uTime.value = this.time;
@@ -5496,8 +5573,8 @@ const Graphics = {
     this.quad.material.uniforms.uBloomStrength.value=s.bloom;
     this.quad.material.uniforms.uGrade.value=s.post||BuiltinPacks.hasShader()?1:0;
     this.quad.material.uniforms.uUnderwater.value=Environment.submerged&&s.water&&s.waterQuality>1?1:0;
-    renderer.render(this.postScene, this.postCamera);
-    VoxelRuntime.render('afterRender',dt);
+    renderer.render(this.postScene, this.postCamera);RenderPipeline.note('composite');
+    VoxelRuntime.render('afterRender',dt);RenderPipeline.end();
   }
 };
 
@@ -7714,9 +7791,9 @@ const HUD = {
     const bio = BIOMES[world.getBiome(bx, bz)];
     $('mode').textContent = `${Game.mode === 'creative' ? 'Creative' : 'Survival'}${p.flying ? ' · Flying' : ''}${p.sprinting ? ' · Sprinting' : ''}\n${Nether.active()?'The Nether':bio.name} · ${Sky.clockString()}${WorldAtmosphere.overworld()&&Sky.dayFactor<.2?' · '+WorldAtmosphere.phaseName():''}${Weather.amount > 0.5 ? (Weather.snowMode ? ' · Snow' : WorldAtmosphere.storm>.5?' · Thunderstorm':' · Rain') : ''}`;
     if (this.debug) {
-      const workers=EngineWorkers.snapshot();
+      const workers=EngineWorkers.snapshot(),pipeline=RenderPipeline.snapshot();
       const sky = world.getSky(bx, by, bz), blk = world.getBlockLight(bx, by, bz);
-      $('debug').textContent = `FPS ${this.fps}\nXYZ ${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(1)}\nChunk ${bx >> 4}, ${bz >> 4}  Light sky ${sky} block ${blk}\nBiome ${bio.name}  Seed ${Game.seed}\nChunks ${ChunkManager.stats.loaded} native · LOD ${TerrainLOD.snapshot().visible} tiles · gen ${ChunkManager.stats.generated} · meshed ${ChunkManager.stats.meshed}\nDraws ${Game.renderer.info.render.calls} · triangles ${Game.renderer.info.render.triangles} · GPU geometries ${Game.renderer.info.memory.geometries}\nRender ${Math.round(RenderQuality.scale*100)}% · view ${ChunkManager.renderDistance}/${Settings.value.distance} · detail ${ChunkManager.detailDistance()}\nWorkers ${workers.active}/${workers.limit} · ${workers.mode} · queued ${workers.queued} · pending ${workers.pending}\nJobs ✓${workers.metrics.completed} !${workers.metrics.failed} ×${workers.metrics.cancelled} · stale ${WorkerIntegration.staleResults} · init failures ${workers.metrics.initializationFailures}\nCore WASM normals ${CoreCompute.snapshot().totals.wasmNormals} · save RLE ${CoreCompute.snapshot().totals.wasmRle} (auto)\nLast job ${workers.recent.length?workers.recent[workers.recent.length-1].ms.toFixed(1):'0'} ms · queues ${workers.queues.join('/')}\nEntities ${Entities.list.length} · Mobs ${Mobs.list.length} · Particles ${Particles.n}\n${Interaction.target ? 'Target: ' + Blocks.byId[world.getBlock(Interaction.target.x, Interaction.target.y, Interaction.target.z)].displayName + ' meta ' + world.getMeta(Interaction.target.x, Interaction.target.y, Interaction.target.z) : ''}`;
+      $('debug').textContent = `FPS ${this.fps}\nXYZ ${p.x.toFixed(1)} / ${p.y.toFixed(1)} / ${p.z.toFixed(1)}\nChunk ${bx >> 4}, ${bz >> 4}  Light sky ${sky} block ${blk}\nBiome ${bio.name}  Seed ${Game.seed}\nChunks ${ChunkManager.stats.loaded} native · LOD ${TerrainLOD.snapshot().visible} tiles · gen ${ChunkManager.stats.generated} · meshed ${ChunkManager.stats.meshed}\n${pipeline.backend} · Three r${pipeline.revision} · ${pipeline.width}×${pipeline.height}\nPasses scene ${pipeline.passes.scene} · refract ${pipeline.passes.refraction} · shadow ${pipeline.passes.shadow} · bloom ${pipeline.passes.bloom} · composite ${pipeline.passes.composite}\nRender call CPU median ${pipeline.renderCallMs.median.toFixed(1)} / p95 ${pipeline.renderCallMs.p95.toFixed(1)} ms (not GPU)\nDraws ${pipeline.draws} · triangles ${Game.renderer.info.render.triangles} · GPU geometries ${Game.renderer.info.memory.geometries}\nRender ${Math.round(RenderQuality.scale*100)}% · view ${ChunkManager.renderDistance}/${Settings.value.distance} · detail ${ChunkManager.detailDistance()}\nWorkers ${workers.active}/${workers.limit} · ${workers.mode} · queued ${workers.queued} · pending ${workers.pending}\nJobs ✓${workers.metrics.completed} !${workers.metrics.failed} ×${workers.metrics.cancelled} · stale ${WorkerIntegration.staleResults} · init failures ${workers.metrics.initializationFailures}\nCore WASM normals ${CoreCompute.snapshot().totals.wasmNormals} · save RLE ${CoreCompute.snapshot().totals.wasmRle} (auto)\nLast job ${workers.recent.length?workers.recent[workers.recent.length-1].ms.toFixed(1):'0'} ms · queues ${workers.queues.join('/')}\nEntities ${Entities.list.length} · Mobs ${Mobs.list.length} · Particles ${Particles.n}\n${Interaction.target ? 'Target: ' + Blocks.byId[world.getBlock(Interaction.target.x, Interaction.target.y, Interaction.target.z)].displayName + ' meta ' + world.getMeta(Interaction.target.x, Interaction.target.y, Interaction.target.z) : ''}`;
     } else $('debug').textContent = '';
     $('debug').hidden=!this.debug;
   }
@@ -9385,7 +9462,7 @@ class RuntimeHost {
 const VoxelRuntime=new RuntimeHost();
 Object.defineProperty(window,'VoxelRuntime',{value:VoxelRuntime,writable:false,configurable:false,enumerable:true});
 // Bootstrap lexical engine ownership once. Further registrations are automatic.
-for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,CoreCompute,Input,AudioSystem,Save,Worlds,Nether,Structures,ControlLayout,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,WorldAtmosphere,DeepOcean,Beds,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack,BowDraw}))VoxelRuntime.registerSystem('engine:'+id,value);
+for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,CoreCompute,Input,AudioSystem,Save,Worlds,Nether,Structures,ControlLayout,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,WorldAtmosphere,DeepOcean,Beds,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack,BowDraw,RenderPipeline}))VoxelRuntime.registerSystem('engine:'+id,value);
 class NetherDimension extends RuntimeDimension {constructor(options){super(options);this.spawn=[.5,50,3.5];this.terrainTask='engine.nether';}}
 VoxelRuntime.classes.register('engine:NetherDimension',NetherDimension,{metadata:{native:true}});
 for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});

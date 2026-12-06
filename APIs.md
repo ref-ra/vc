@@ -286,3 +286,8 @@ Language-runtime release verification: **137 passed, 0 failed** in the full sequ
 ### Held bow action
 
 `engine:BowDraw` owns the transient native draw/release state. `cancel()` abandons a draw without firing or spending ammunition; managed input reset and world reset cancel it too. `Items.get('bow').onUse` now **begins a held action**, rather than spawning an immediate projectile. Successful release emits additive `bowReleased(charge)` (0–1). Subscribe through the existing event grants; this is not a new permission or persistent provider. Custom held-weapon mods should cancel a native draw when taking exclusive control. See [draw/update boundaries](docs/DRAW-AND-LIGHT.md).
+
+
+### Render-pipeline demand and diagnostics
+
+`engine:RenderPipeline.snapshot()` reports the actual WebGL backend/Three revision, drawing-buffer size, latest native pass submissions, draw/triangle/memory counters and bounded median/p95 CPU wall times for completed `Graphics.render` calls. It is not a GPU timer or a WebGPU implementation. Native automatic refraction is now visibility-driven; visible scene nodes can set `userData.requiresSceneCapture=true` for custom scene-color/depth consumers not using native water/glass materials. Hide/remove the lifecycle-owned node or delete the flag to release demand. Player quality settings still take precedence. Direct `Environment.capture()` remains eager and restores the caller's target/layer mask; its optional boolean is used by the native planner. Existing render permissions/hook state isolation remain unchanged. See [scope and measurement caveats](docs/RENDERING-MODERNIZATION.md).

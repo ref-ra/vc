@@ -51,3 +51,8 @@ Use the launcher palette as the starting point, rather than replacing it with a 
 Implements P0 and the first P1 slice: Field Guide, truthful native context, pickup/crafting receipts, keyboard inventory, inventory visual alignment, hidden non-debug telemetry and contained save feedback. It deliberately does **not** rework terrain, combat balance, GPU pipeline, progression gates or extension permissions. No new dependencies, build runtime or save schema. The reference guide never moves ingredients or crafts on behalf of the player.
 
 Later roadmap entries remain planned, not completed. Commercial-quality claims require player testing and physical-device evidence beyond regression green lights.
+
+
+## Subsequent measured rendering increment
+
+The [render-pipeline follow-up](RENDERING-MODERNIZATION.md) replaces unconditional native refraction capture with conservative current-view demand and adds bounded diagnostics. In a fixed native dry-terrain fixture, eager/demand policies submitted 43/23 draw calls with zero changed framebuffer bytes; visible water/glass retain capture. This is evidence for that specific optimization, not an assessment that all rendering is fast or visually strong. Modern Three/WebGPU/Babylon alternatives are documented as migrations requiring compatibility and device evidence, not implemented replacements.

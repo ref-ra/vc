@@ -23,6 +23,8 @@ test('environment: edit correctness, item models, materials and bounded GPU pass
     window.makeSite=()=>{
       world.reset('environment-regression');Entities.clear();Mobs.clear();
       Game.running=Game.ready=Game.paused=true;Game.mode='creative';
+      // Native meshes must actually be visible to request a refraction pass.
+      ChunkManager.pcx=ChunkManager.pcz=0;
       player.x=8;player.y=80;player.z=12;player.hotbar=0;player.yaw=0;player.pitch=0;
       for(let cx=-1;cx<=1;cx++)for(let cz=-1;cz<=1;cz++){
         const c=new Chunk(cx,cz);c.state=CH_LIT;c.sky.fill(15);world.chunks.set(c.key,c);

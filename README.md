@@ -215,3 +215,7 @@ LD_LIBRARY_PATH=/tmp/al2023/lib node --test --test-concurrency=1 tests/*.test.cj
 Hold right-click / touch **Use** to draw a bow; release to shoot. Charge controls power, movement slows while drawing, and the FOV eases inward then returns. Item changes, menus, blur and cancelled touch gestures cancel safely. See [controls and exact scope](docs/DRAW-AND-LIGHT.md).
 
 The old built-in Packs shelf has been replaced with reference-inspired **Retro dusk**, **Nostalgic light**, and **Graphite**, plus Original. Imported mods and texture ZIPs are preserved. **Workshop Engineering** is [designed here](docs/ENGINEERING-BLUEPRINT.md), not yet advertised as a working car/plane/farm pack.
+
+### Rendering work reduction and backend direction
+
+High/Ultra now request the existing scene-color/depth refraction pass only when the current view has a consumer. Dry views avoid an unnecessary scene render without lowering quality. F3 adds actual WebGL backend, resolution, native pass counts and bounded CPU render-call timings (not GPU timings). The existing Three.js/WebGL/mod pipeline is preserved; **this is not a WebGPU or library-version upgrade**. See [measured A/B result and modernization plan](docs/RENDERING-MODERNIZATION.md).
