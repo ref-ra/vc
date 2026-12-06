@@ -62,7 +62,7 @@ See **[environmental features, correctness fixes, APIs, verification and limitat
   # then open http://127.0.0.1:8765/index.html
   ```
 
-  Texture ZIPs can also be loaded from **Mods → Texture packs** at any time, including when the file is opened directly from disk. The pause menu links there; **Packs** now contains built-in visual styles and tools.
+  Texture ZIPs can also be loaded from **Mods → Texture packs** at any time, including when the file is opened directly from disk. The pause menu links there; **Packs** contains Original, Retro dusk, Nostalgic light and Graphite visual styles; small measuring/waypoint utilities now live in Chat.
 
 ### Optional offline edition
 
@@ -209,3 +209,9 @@ LD_LIBRARY_PATH=/tmp/al2023/lib node --test --test-concurrency=1 tests/*.test.cj
 ## License
 
 [MIT](LICENSE)
+
+### Draw-and-release bow, visual styles and engineering design
+
+Hold right-click / touch **Use** to draw a bow; release to shoot. Charge controls power, movement slows while drawing, and the FOV eases inward then returns. Item changes, menus, blur and cancelled touch gestures cancel safely. See [controls and exact scope](docs/DRAW-AND-LIGHT.md).
+
+The old built-in Packs shelf has been replaced with reference-inspired **Retro dusk**, **Nostalgic light**, and **Graphite**, plus Original. Imported mods and texture ZIPs are preserved. **Workshop Engineering** is [designed here](docs/ENGINEERING-BLUEPRINT.md), not yet advertised as a working car/plane/farm pack.

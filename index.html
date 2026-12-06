@@ -444,6 +444,8 @@
   #mods-panel #dropzone {padding:18px 12px;margin:12px 0;} #mods-panel #packstatus {color:#bfd7a4;}
   @media(max-width:600px){.builtin-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.tools-grid{grid-template-columns:1fr;}#chat-panel{padding:16px;}#builtin-tool-hud{top:115px;max-width:calc(100% - 24px);font-size:10px;}}
 
+.swatch-nostalgic {background:linear-gradient(145deg,#dad0ea,#d9b883 52%,#6c7553);}
+.swatch-graphite {background:linear-gradient(145deg,#e6e7e4,#71777d 50%,#171c24);}
 /* PLAYER_EXPERIENCE_CSS_BEGIN */
 /* Fieldcraft: extends the launcher's charcoal/moss palette without changing
    slot metrics, touch control positions or mod-owned shadow DOM. */
@@ -589,6 +591,7 @@
         <label><input type="checkbox" id="auto-scale" checked> Auto render scale</label>
         <span id="scale-status" style="font-size:12px"></span>
       </div>
+      <p>Bow: hold Use / right-click to draw, release to fire. Drawing slows movement and gently zooms the view. Very short taps cancel.</p>
       <p>Touch: left stick to move, swipe the world to look; hold Mine / Use. Double-tap Jump to fly in creative. Down sneaks or descends. Tap Bag to craft.</p>
       <h2>Controls</h2>
       <div class="controls">
@@ -690,7 +693,7 @@
       <p class="chat-note">Messages stay in this session. No multiplayer or AI bot. World pauses while typing.</p>
       <div id="chat-log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
       <div id="chat-quick" aria-label="Quick commands"><button class="btn small" data-chat-command="/time set day">Day</button><button class="btn small" data-chat-command="/time set night">Night</button><button class="btn small" data-chat-command="/weather rain">Rain</button><button class="btn small" data-chat-command="/weather clear">Clear</button><button class="btn small" data-chat-command="/help">Help</button></div>
-      <div id="chat-tools"><button class="btn small" id="chat-pin">Mark waypoint</button><button class="btn small" id="chat-ruler-a">Mark A</button><button class="btn small" id="chat-ruler-b">Mark B</button><button class="btn small" id="chat-ruler-clear">Clear ruler</button></div>
+      <div id="chat-tools"><button class="btn small" id="chat-pin">Mark waypoint</button><button class="btn small" id="chat-ruler-a">Mark A</button><button class="btn small" id="chat-ruler-b">Mark B</button><button class="btn small" id="chat-ruler-clear">Clear ruler</button><button class="btn small" id="chat-tools-hide">Hide tools</button></div>
       <form id="chat-form"><label class="sr-only" for="chat-input">Message or command</label><input id="chat-input" type="text" maxlength="256" placeholder="Message or /help" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button type="submit" class="btn">Send</button></form>
     </div>
   </div>
@@ -4793,6 +4796,7 @@ const ItemModels = {
     return b.toGeometry();
   },
   attach(mesh,item,third) {
+    if(mesh.userData.bowRig){Resources.disposeTree(mesh.userData.bowRig.root);mesh.userData.bowRig=null;}
     const def=item&&item.block!==null?Blocks.byId[item.block]:null,torch=def&&def.model==='torch';
     const cube=def&&def.icon==='cube', kind=item&&item.tool?item.tool.kind:null;
     const tool=['pickaxe','axe','shovel','hoe','sword'].includes(kind);
@@ -4801,7 +4805,7 @@ const ItemModels = {
     mesh.position.set(third?0:0.01,third?-.68:.035,third?-.12:-.15);
     // Shift the handle grip to the hand rather than attaching at sprite centre.
     if(tool){mesh.position.x+=third?.08:.09;mesh.position.y-=.08;}
-    if(kind==='bow'){mesh.rotation.z=.2;mesh.position.x-=.05;mesh.position.y-=.15;}
+    if(kind==='bow'){BowDraw.rig(mesh);mesh.rotation.set(0,third?-.35:.65,.10);mesh.position.x-=.05;mesh.position.y-=.18;}
     else if(kind==='shears'||kind==='igniter'){mesh.rotation.z=-.1;mesh.position.y-=.04;}
     mesh.material=def&&def.glass?Mesher.glassMaterial:Mesher.material;mesh.layers.set(def&&def.glass?2:0);
   }
@@ -4911,12 +4915,16 @@ const Avatar = {
     this.hand.visible = active && !third && !Screens.isOpen() && !Game.paused;
     this.offHand.visible=this.hand.visible&&!!offName;
     const bob = this.reducedMotion ? 0 : Math.sin(this.phase) * Math.min(speed, 5) * 0.006;
-    const action = Input.active() && (Input.buttons[0] || Input.buttons[2]) ? Math.sin(performance.now() * 0.018) * 0.08 : 0;
+    const action = !BowDraw.stack && Input.active() && (Input.buttons[0] || Input.buttons[2]) ? Math.sin(performance.now() * 0.018) * 0.08 : 0;
     // Stable screen-space framing across portrait, landscape and user FOV.
     const framing=clamp(Math.tan(Game.camera.fov*Math.PI/360)/Math.tan(70*Math.PI/360),.75,1.4);
     const side=Math.min(.46,.85*Math.tan(70*Math.PI/360)*Game.camera.aspect*.7);
     this.hand.scale.setScalar(framing);
     this.hand.position.set((side+action)*framing,(-.44+bob-Math.abs(action))*framing,-.85);this.hand.rotation.x=action;
+    const draw=BowDraw.stack?BowDraw.charge:0;
+    if(BowDraw.stack&&BowDraw.hand==='main'){this.hand.position.x-=draw*.13*framing;this.hand.position.y+=draw*.09*framing;}
+    for(const [mesh,hand] of [[this.firstItem,'main'],[this.thirdItem,'main'],[this.firstOffItem,'off'],[this.thirdOffItem,'off']])
+      BowDraw.pose(mesh,BowDraw.stack&&BowDraw.hand===hand?draw:0);
     // Keep the legacy hand visibility gate as parent so existing cinematic/gun
     // mods that hide Avatar.hand also hide the new hand. Cancel main-hand swing
     // locally so the offhand torch itself stays steady while the pickaxe mines.
@@ -5427,7 +5435,7 @@ const Graphics = {
   loadGrade(source) {
     // A small, explicit GLSL-only contract: no JavaScript eval, no external URLs.
     const vertex = 'precision highp float; attribute vec3 position; attribute vec2 uv; varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }';
-    const fragment = 'precision mediump float; uniform sampler2D uScene; uniform float uTime; uniform sampler2D uBloom; uniform float uBloomStrength; uniform float uGrade; uniform float uUnderwater; varying vec2 vUv;\n' + source + '\nvoid main(){vec2 uv=vUv;if(uUnderwater>0.5)uv+=vec2(sin(vUv.y*32.+uTime*1.5),cos(vUv.x*27.+uTime*1.3))*0.0018;vec4 c=texture2D(uScene,clamp(uv,0.001,0.999));if(uBloomStrength>0.)c.rgb+=texture2D(uBloom,uv).rgb*uBloomStrength;gl_FragColor=uGrade>0.5?shade(vUv,c):c;}';
+    const fragment = 'precision mediump float; uniform sampler2D uScene; uniform float uTime; uniform sampler2D uBloom; uniform float uBloomStrength; uniform float uGrade; uniform float uUnderwater; uniform vec2 uResolution; varying vec2 vUv;\n' + source + '\nvoid main(){vec2 uv=vUv;if(uUnderwater>0.5)uv+=vec2(sin(vUv.y*32.+uTime*1.5),cos(vUv.x*27.+uTime*1.3))*0.0018;vec4 c=texture2D(uScene,clamp(uv,0.001,0.999));if(uBloomStrength>0.)c.rgb+=texture2D(uBloom,uv).rgb*uBloomStrength;gl_FragColor=uGrade>0.5?shade(vUv,c):c;}';
     const gl = Game.renderer.getContext(), shaders = [], program = gl.createProgram();
     try {
       for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
@@ -5437,7 +5445,7 @@ const Graphics = {
       }
       gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     } finally { for (const shader of shaders) gl.deleteShader(shader); gl.deleteProgram(program); }
-    const material = new THREE.RawShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { uScene: { value: null }, uTime: { value: 0 }, uBloom:{value:Atlas.texture},uBloomStrength:{value:0},uGrade:{value:1},uUnderwater:{value:0} }, depthTest: false, depthWrite: false });
+    const material = new THREE.RawShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { uScene: { value: null }, uTime: { value: 0 }, uBloom:{value:Atlas.texture},uBloomStrength:{value:0},uGrade:{value:1},uUnderwater:{value:0},uResolution:{value:new THREE.Vector2(1,1)} }, depthTest: false, depthWrite: false });
     if (this.quad.material) this.quad.material.dispose(); this.quad.material = material;
   },
   render(dt) {
@@ -5482,6 +5490,7 @@ const Graphics = {
     else if (this.postTarget.width !== w || this.postTarget.height !== h) this.postTarget.setSize(w, h);
     try { renderer.setRenderTarget(this.postTarget); renderer.render(scene, camera); }
     finally { renderer.setRenderTarget(null); }
+    this.quad.material.uniforms.uResolution.value.set(w,h);
     this.quad.material.uniforms.uScene.value = this.postTarget.texture; this.quad.material.uniforms.uTime.value = this.time;
     this.quad.material.uniforms.uBloom.value=Environment.bloom(this.postTarget.texture);
     this.quad.material.uniforms.uBloomStrength.value=s.bloom;
@@ -5536,6 +5545,7 @@ const TouchControls = {
       });
       const end = (e) => {
         if (!this.held.has(e.pointerId)) return;
+        if(e.type !== 'pointerup') BowDraw.cancel();
         this.held.delete(e.pointerId);
         if ([...this.held.values()].includes(button)) return;
         button.classList.remove('held');
@@ -5687,7 +5697,7 @@ const Input = {
     });
   },
   active() { return !Beds.active && !Beds.choosing && !ControlLayout.editing && !Chat.opened && Game.running && Game.ready && !Game.paused && !ModUI.isOpen() && !Screens.isOpen() && !player.dead && (this.locked || TouchControls.enabled); },
-  reset() { this.keys = {}; this.buttons = [false, false, false]; this.dx = this.dy = this.wheel = 0; TouchControls.reset(); },
+  reset() { BowDraw.cancel(); this.keys = {}; this.buttons = [false, false, false]; this.dx = this.dy = this.wheel = 0; TouchControls.reset(); BowDraw.blocked=false; },
   lock() { if (TouchControls.enabled || this.locked || !this.canvas) return; try { const r = this.canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* not allowed outside a user gesture */ } },
   unlock() { this.reset(); if (this.locked) document.exitPointerLock(); },
   consumeMouse() { const r = [this.dx, this.dy]; this.dx = this.dy = 0; return r; }
@@ -5729,6 +5739,7 @@ const Player = {
     } else Input.consumeMouse();
     // Mouse wheel scrolls the hotbar
     if (Input.wheel && controls) { p.hotbar = ((p.hotbar + Input.wheel) % 9 + 9) % 9; Input.wheel = 0; HUD.refreshHotbar(); } else Input.wheel = 0;
+    BowDraw.update(dt);
     // Environment
     const feet = world.getDef(floor(p.x), floor(p.y + 0.1), floor(p.z)), body = world.getDef(floor(p.x), floor(p.y + 0.9), floor(p.z)), eye = world.getDef(floor(p.x), floor(p.y + p.eyeHeight), floor(p.z));
     p.inWater = Physics.inFluid(p.x,p.y+.1,p.z,B.water)||Physics.inFluid(p.x,p.y+.9,p.z,B.water); p.headInWater = Physics.inFluid(p.x,p.y+p.eyeHeight,p.z,B.water);
@@ -5743,6 +5754,7 @@ const Player = {
       if ((k.ControlLeft || k.ControlRight) && mz > 0 && p.hunger > 6) p.sprinting = true;
       if (mz <= 0 || p.sneaking || p.hunger <= 6) p.sprinting = false;
     } else { p.sneaking = false; p.sprinting = false; }
+    if(BowDraw.stack)p.sprinting=false;
     const wantsSwim=p.inWater&&Physics.inFluid(p.x,p.y+.4,p.z,B.water)&&p.sprinting&&mz>0&&!p.flying;
     // Shrink immediately before the sweep. Never stand up into a tunnel roof,
     // even if sprint is released or the one-block passage becomes dry.
@@ -5762,6 +5774,7 @@ const Player = {
     if (p.flying) speed = p.sprinting ? 21 : 10.9;
     else if (p.inWater || p.inLava) speed = p.inLava ? 1.2 : p.swimming?4.1:2.4;
     else if (p.onLadder) speed = 2;
+    if (BowDraw.stack) { speed *= .28; p.sprinting=false; }
     const rate = p.flying ? 8 : (p.onGround ? 18 : (p.inWater ? 6 : 3));
     const kk = 1 - Math.exp(-rate * dt);
     p.vx += (wx * speed - p.vx) * kk; p.vz += (wz * speed - p.vz) * kk;
@@ -5812,7 +5825,7 @@ const Player = {
     } else if (p.y > p.fallStart) p.fallStart = p.y;
     if (p.sprinting && !p.flying) p.exhaustion += speed * dt * 0.1; // 0.1 per metre sprinted
     // Sprint FOV
-    this.fovTarget = Settings.value.fov + (p.sprinting ? (p.flying ? 20 : 10) : 0);
+    this.fovTarget = Settings.value.fov + (p.sprinting ? (p.flying ? 20 : 10) : 0) - BowDraw.charge * 12;
     if (p.hurtTimer > 0) p.hurtTimer -= dt;
   },
   gravity(dt) { return Physics.GRAVITY * dt; },
@@ -5991,7 +6004,7 @@ const Interaction = {
       this.highlight.visible = true;
     } else this.highlight.visible = false;
     // Left button: attack or mine
-    if (active && Input.buttons[0]) {
+    if (active && !BowDraw.stack && Input.buttons[0]) {
       if(this.targetRuntime){this.breaking=null;if(this.attackCooldown<=0){VoxelRuntime.objects.interact(this.targetRuntime,'attack');this.attackCooldown=this.meleeRecovery();}}
       else if (this.targetMob) { this.breaking = null; this.attack(this.targetMob); }
       else if (this.target) this.mine(dt);
@@ -6007,7 +6020,7 @@ const Interaction = {
     // Explicit offhand use works for any item; normal use retains main-hand priority.
     const offUse=active&&Input.keys.KeyV,hand=offUse?'off':'main';
     if(this.eatHand!==hand||this.eatStack!==Player.held(hand)){this.eatTimer=0;this.eatHand=hand;this.eatStack=Player.held(hand);}
-    if (active && (Input.buttons[2]||offUse)) Player.withHand(hand,()=>{
+    if (active && !BowDraw.stack && (Input.buttons[2]||offUse)) Player.withHand(hand,()=>{
       const stack=Player.held(),item=stack&&Items.get(stack.name);
       if (item?.food && (p.hunger < 20 || Player.isCreative())) {
         this.eatTimer += dt;
@@ -6235,14 +6248,7 @@ function rayBox(ox, oy, oz, dx, dy, dz, x0, y0, z0, x1, y1, z1) {
     if (world.getBlock(x, y, z) !== AIR || !world.getDef(t.x, t.y, t.z).solid) return false;
     world.setBlock(x, y, z, B.fire, 0); Inventory.damageHeldTool(); return true;
   };
-  I.bow.onUse = () => {
-    if (Interaction.attackCooldown > 0) return true;
-    if (!Player.isCreative() && !Inventory.removeItem(player.inventory, 'arrow', 1)) { HUD.message('No arrows'); return true; }
-    const e = Player.eye(), d = Player.lookDir();
-    Entities.spawnArrow(e[0], e[1] - 0.1, e[2], d[0] * 30, d[1] * 30, d[2] * 30, 'player', 5);
-    Interaction.attackCooldown = 0.8; Inventory.damageHeldTool();
-    return true;
-  };
+  I.bow.onUse = () => BowDraw.begin();
   // STUB: snowballs and eggs are not throwable yet (they stack as plain items).
 })();
 /* ============================================================================
@@ -7547,10 +7553,14 @@ const Sky = {
     const alt = Math.cos(theta);
     this.dayFactor = smoothstep(-0.12, 0.25, alt);
     const rain = Math.max(Weather.coverage,Weather.amount);
-    this.skyBright = (0.025 + 0.975 * this.dayFactor) * (1 - 0.35 * rain);
+    const nightLight=BuiltinPacks.nightLight();
+    this.skyBright = (nightLight + (1-nightLight) * this.dayFactor) * (1 - 0.35 * rain);
     // Colours
     const c = this.colors, sunset = Math.max(0, 1 - Math.abs(alt) / 0.22) * 0.85;
     let top = mixColor(c.nightTop, c.dayTop, this.dayFactor), hor = mixColor(c.nightHor, c.dayHor, this.dayFactor);
+    const moonMood=(nightLight-.025)*(1-this.dayFactor);
+    top=top.map((v,i)=>v+moonMood*[.20,.17,.40][i]);
+    hor=hor.map((v,i)=>v+moonMood*[.26,.23,.46][i]);
     hor = mixColor(hor, c.sunset, sunset);
     if (rain) { const light=.025+.975*this.dayFactor;top = mixColor(top, [0.35*light, 0.38*light, 0.45*light], rain * 0.8); hor = mixColor(hor, [0.5*light, 0.52*light, 0.58*light], rain * 0.8); }
     this.dome.material.uniforms.uCloudLight.value=(.012+.988*this.dayFactor)*(1-.45*rain);
@@ -8132,7 +8142,7 @@ const Game = {
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
     Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); AudioSystem.init();
     WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
-    TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init(); PlayerExperience.init();
+    TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init(); PlayerExperience.init(); Events.on('worldReset',()=>BowDraw.cancel());
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
     window.addEventListener('pageshow',e=>{if(e.persisted&&EngineWorkers.closed)WorkerIntegration.init();});
     HUD.debug = false;
@@ -8264,6 +8274,7 @@ const Game = {
         if (this.autosave > 60) { this.autosave = 0; Save.save(true); }
       }
       // Camera
+      if (!Input.active() && BowDraw.stack) BowDraw.cancel();
       const p = player;
       Avatar.update(dt);
       Beds.update(dt);WorldAtmosphere.deathCamera(dt);
@@ -8676,6 +8687,68 @@ const Beds={
 /* WORLD_ATMOSPHERE_END */
 /* GAME_FEATURES_BEGIN */
 /* Native game features, not imported mods. Embedded by sync-game-features.cjs. */
+/* A bow is a held action, not a repeating onUse projectile spawner. */
+const BowDraw = {
+  stack:null, hand:'main', seconds:0, charge:0, blocked:false,
+  heldUse() { return !!(Input.buttons[2] || Input.keys.KeyV); },
+  cancel() { if(this.stack)Player.fovTarget=Settings.value.fov;this.stack=null; this.seconds=this.charge=0; this.blocked=true; },
+  begin() {
+    if(Player.held()?.name!=='bow')return false;
+    if (this.stack || this.blocked || !Input.active() || !this.heldUse()) return true;
+    if (Interaction.attackCooldown > 0) { this.blocked=true; return true; }
+    if (!Player.isCreative() && !player.inventory.some(s=>s?.name==='arrow'&&s.count>0)) {
+      HUD.message('No arrows'); this.blocked=true; return true;
+    }
+    this.stack=Player.held(); this.hand=Player.useHand||'main'; this.control=Input.keys.KeyV?'off':'main'; this.seconds=this.charge=0;
+    return true;
+  },
+  update(dt) {
+    const held=this.heldUse();
+    if (!this.stack) { if (!held) this.blocked=false; return; }
+    const hand=Input.keys.KeyV?'off':'main';
+    if (!Input.active() || Player.held(this.hand)!==this.stack || this.stack.name!=='bow' ||
+        (held && hand!==this.control)) { this.cancel(); return; }
+    if (!held) { this.release(); this.blocked=false; return; }
+    this.seconds=Math.min(1.1,this.seconds+dt);this.charge=clamp(this.seconds/1.1,0,1);
+    player.sprinting=false;
+  },
+  release() {
+    const stack=this.stack,hand=this.hand,charge=this.charge;
+    this.stack=null;this.seconds=this.charge=0;
+    if (!stack || charge<.12) return; // Accidental taps spend nothing.
+    Player.withHand(hand,()=>{
+      if (!Player.isCreative() && !Inventory.removeItem(player.inventory,'arrow',1)) return;
+      const eye=Player.eye(),dir=Player.lookDir(),power=(charge*charge+2*charge)/3,speed=10+20*power;
+      Entities.spawnArrow(eye[0],eye[1]-.1,eye[2],dir[0]*speed,dir[1]*speed,dir[2]*speed,'player',2+3*power);
+      Inventory.damageHeldTool();Interaction.attackCooldown=.2;HUD.refreshHotbar();
+      Events.emit('bowReleased',charge);
+    });
+  },
+  // Reusable held model: four bending limbs, two string segments and a nocked
+  // arrow. Dropped bows and inventory icons keep their resource-pack artwork.
+  rig(mesh) {
+    if (mesh.userData.bowRig) return mesh.userData.bowRig;
+    const root=new THREE.Group(),wood=new THREE.MeshLambertMaterial({color:0x9c7548}),string=new THREE.MeshLambertMaterial({color:0xe8dfbe}),steel=new THREE.MeshLambertMaterial({color:0xb2bbc0});
+    const part=(material,width)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(width,1,width),material);root.add(p);return p;};
+    const rig={root,limbs:Array.from({length:4},()=>part(wood,.028)),strings:[part(string,.006),part(string,.006)],arrow:part(wood,.012),tip:part(steel,.025),feather:part(string,.035)};
+    mesh.add(root);mesh.userData.bowRig=rig;mesh.geometry.setDrawRange(0,0);
+    return rig;
+  },
+  segment(mesh,ay,az,by,bz) {
+    const dy=by-ay,dz=bz-az;mesh.position.set(0,(ay+by)/2,(az+bz)/2);mesh.scale.y=Math.hypot(dy,dz);mesh.rotation.x=Math.atan2(dz,dy);
+  },
+  pose(mesh,amount) {
+    const r=mesh.userData.bowRig;if(!r)return;
+    const tip=.105-amount*.055,grip=-.025,draw=.12+amount*.23;
+    this.segment(r.limbs[0],0,tip,.13,grip);this.segment(r.limbs[1],.13,grip,.26,0);
+    this.segment(r.limbs[2],.26,0,.39,grip);this.segment(r.limbs[3],.39,grip,.52,tip);
+    this.segment(r.strings[0],0,tip,.26,draw);this.segment(r.strings[1],.26,draw,.52,tip);
+    for(const p of [r.arrow,r.tip,r.feather])p.visible=amount>0;
+    this.segment(r.arrow,.26,-.30,.26,draw);this.segment(r.tip,.26,-.34,.26,-.30);this.segment(r.feather,.26,draw-.045,.26,draw);
+    ActorLighting.sample(r.root,player.x,player.y+player.eyeHeight,player.z);
+  }
+};
+
 const ActorLighting = {
   states: new WeakMap(), sun:{value:null},
   attach(root) {
@@ -8750,15 +8823,44 @@ const BuiltinPacks = {
   KEY: 'voxelcraft_builtin_packs_v1', initialized: false, style: 'default', explorer: false, ruler: false,
   waypoints: {}, marks: [], lastWorld: '', elapsed: 0,
   shaders: {
-    default: { name: 'Original', tag: 'NO EXTRA PASS', description: 'Your existing graphics settings and built-in grading.', source: null },
-    natural: { name: 'Natural', tag: 'CLEAN LIGHT', description: 'Neutral color, gentle saturation and no vignette. Darkness stays dark.', source: 'vec4 shade(vec2 uv, vec4 color){vec3 c=color.rgb;float l=dot(c,vec3(.2126,.7152,.0722));return vec4(clamp(mix(vec3(l),c,1.04),0.,1.),color.a);}' },
-    amber: { name: 'Amber film', tag: 'WARM CINEMA', description: 'Warm highlights, restrained teal shadows and a soft filmic shoulder.', source: 'vec4 shade(vec2 uv,vec4 color){vec3 c=color.rgb;float l=dot(c,vec3(.2126,.7152,.0722));c*=mix(vec3(.91,.98,1.04),vec3(1.10,1.03,.90),smoothstep(.15,.8,l));c=c/(.92+c*.16);c*=1.-.12*smoothstep(.25,.8,distance(uv,vec2(.5)));return vec4(clamp(c,0.,1.),color.a);}' },
-    slate: { name: 'Silver skies', tag: 'COOL & QUIET', description: 'Cool blue-gray atmosphere and reduced saturation, without fullbright.', source: 'vec4 shade(vec2 uv,vec4 color){vec3 c=color.rgb;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,.68)*vec3(.90,.97,1.04);return vec4(clamp(c,0.,1.),color.a);}' },
-    retro: { name: 'Pocket retro', tag: 'LIMITED PALETTE', description: 'A restrained 24-step palette with subtle ordered pixel dithering.', source: 'vec4 shade(vec2 uv,vec4 color){vec3 c=color.rgb;float d=(mod(floor(gl_FragCoord.x)+mod(floor(gl_FragCoord.y),2.)*2.,4.)-1.5)/192.;c=floor(clamp(c+d,0.,1.)*24.+.5)/24.;return vec4(c,color.a);}' }
+    default: { name:'Original',tag:'CLEAN BASELINE',description:'Unstyled world. Your own graphics and grading settings remain in control.',source:null },
+    retro: { name:'Retro dusk',tag:'PIXEL GRID · VIOLET SHADOWS',description:'Low-resolution world, dusty violet shadows, readable outdoor moonlight, limited color steps and static film grain. UI stays sharp. Inspired by your first reference.',source:`vec4 shade(vec2 uv,vec4 color){
+      vec2 grid=vec2(floor(uResolution.x/max(uResolution.y,1.)*240.),240.);
+      vec2 p=(floor(uv*grid)+.5)/grid;
+      vec3 c=texture2D(uScene,clamp(p,.001,.999)).rgb;
+      float l=dot(c,vec3(.2126,.7152,.0722));
+      c=mix(vec3(l),c,.72);c*=mix(vec3(.94,.77,1.20),vec3(1.06,1.00,.94),smoothstep(.08,.75,l));
+      float noise=fract(sin(dot(floor(p*grid),vec2(12.9898,78.233)))*43758.5453)-.5;
+      c=floor(clamp(c+noise*.027,0.,1.)*31.+.5)/31.;
+      c*=1.-.23*smoothstep(.18,.72,distance(uv,vec2(.5)));
+      return vec4(clamp(c,0.,1.),color.a);
+    }` },
+    nostalgic: { name:'Nostalgic light',tag:'WARM IVORY · SOFT HIGHLIGHTS',description:'Warm wood and ivory snow, cool lavender shade, softer bright edges and gentle outdoor moonlight. Native lighting and shadow quality still matter. Inspired by your second reference.',source:`vec4 shade(vec2 uv,vec4 color){
+      vec2 px=1./max(uResolution,vec2(1.));vec3 c=color.rgb;
+      vec3 glow=texture2D(uScene,clamp(uv+vec2(2.,0.)*px,.001,.999)).rgb;
+      glow+=texture2D(uScene,clamp(uv-vec2(2.,0.)*px,.001,.999)).rgb;
+      glow+=texture2D(uScene,clamp(uv+vec2(0.,2.)*px,.001,.999)).rgb;
+      glow+=texture2D(uScene,clamp(uv-vec2(0.,2.)*px,.001,.999)).rgb;
+      glow=max(glow*.25-.68,0.);c+=glow*.16;
+      float l=dot(c,vec3(.2126,.7152,.0722));
+      c*=mix(vec3(.91,.92,1.10),vec3(1.13,1.035,.84),smoothstep(.12,.85,l));
+      c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.87);
+      c=c/(.96+c*.12);c*=1.-.07*smoothstep(.3,.75,distance(uv,vec2(.5)));
+      return vec4(clamp(c,0.,1.),color.a);
+    }` },
+    graphite: { name:'Graphite',tag:'MONOCHROME · INK EDGES',description:'A deliberately different black-and-white study with dark contour accents. No animated grain or extra render targets.',source:`vec4 shade(vec2 uv,vec4 color){
+      vec2 px=1./max(uResolution,vec2(1.));vec3 weights=vec3(.2126,.7152,.0722);
+      float l=dot(color.rgb,weights);
+      float x=dot(texture2D(uScene,clamp(uv+vec2(1.,0.)*px,.001,.999)).rgb,weights);
+      float y=dot(texture2D(uScene,clamp(uv+vec2(0.,1.)*px,.001,.999)).rgb,weights);
+      float edge=clamp((abs(l-x)+abs(l-y))*1.5,0.,.45);
+      vec3 c=vec3(l)*(1.-edge)*vec3(.98,1.,1.025);
+      return vec4(clamp(c,0.,1.),color.a);
+    }` }
   },
   init() {
     try { const s = JSON.parse(localStorage.getItem(this.KEY)); if (s) {
-      if (Object.hasOwn(this.shaders, s.style)) this.style = s.style;
+      const id=this.resolveStyle(s.style);if(Object.hasOwn(this.shaders,id))this.style=id;
       this.explorer = s.explorer === true; this.ruler = s.ruler === true;
       if (s.waypoints && typeof s.waypoints === 'object') for (const [id, p] of Object.entries(s.waypoints).slice(-8)) if (id.length <= 128 && p && [p.x,p.y,p.z].every(Number.isFinite) && Math.abs(p.x) < 524288 && Math.abs(p.z) < 524288 && typeof p.dimension === 'string') this.waypoints[id] = p;
     }} catch {}
@@ -8767,16 +8869,23 @@ const BuiltinPacks = {
       const shader = e.target.closest('[data-builtin-shader]'); if (shader) this.selectShader(shader.dataset.builtinShader);
       const tool = e.target.closest('[data-builtin-tool]'); if (tool) this.toggle(tool.dataset.builtinTool);
     });
-    $('chat-pin').onclick = () => Chat.run('/waypoint set');
-    $('chat-ruler-a').onclick = () => Chat.run('/ruler a');
-    $('chat-ruler-b').onclick = () => Chat.run('/ruler b');
-    $('chat-ruler-clear').onclick = () => Chat.run('/ruler clear');
+    $('chat-pin').onclick = () => {if(!this.explorer)this.toggle('explorer');Chat.run('/waypoint set');};
+    $('chat-ruler-a').onclick = () => {if(!this.ruler)this.toggle('ruler');Chat.run('/ruler a');};
+    $('chat-ruler-b').onclick = () => {if(!this.ruler)this.toggle('ruler');Chat.run('/ruler b');};
+    $('chat-ruler-clear').onclick = () => {if(!this.ruler)this.toggle('ruler');Chat.run('/ruler clear');};
+    $('chat-tools-hide').onclick=()=>{this.explorer=this.ruler=false;this.clearRuler();this.persist();this.render();this.update(1);Chat.add('system','Waypoint and ruler overlays hidden.');};
     Events.on('worldReset', () => this.resetWorld());
     this.render();
   },
   persist() { try { localStorage.setItem(this.KEY, JSON.stringify({ style: this.style, explorer: this.explorer, ruler: this.ruler, waypoints: this.waypoints })); } catch {} },
+  resolveStyle(id) { const aliases={natural:'default',amber:'nostalgic',slate:'graphite'};return Object.hasOwn(aliases,id)?aliases[id]:id; },
+  nightLight() {
+    if(VoxelRuntime.dimensions.active!=='engine:overworld')return .025;
+    return this.style==='retro'?.19:this.style==='nostalgic'?.14:.025;
+  },
   hasShader() { return Object.hasOwn(this.shaders, this.style) && this.style !== 'default'; },
   selectShader(id, save = true) {
+    id=this.resolveStyle(id);
     if (!Object.hasOwn(this.shaders, id)) throw Error('Unknown built-in shader style.');
     Graphics.loadGrade(this.shaders[id].source || Graphics.defaultGrade);
     this.style = id; Game.lastRender = 0; if (save) this.persist(); if (this.initialized) this.render();
@@ -8799,20 +8908,15 @@ const BuiltinPacks = {
       card.append(swatch, node('small', 'pack-tag', s.tag), node('h3', '', s.name), node('p', '', s.description));
       const button = node('button', 'btn small', id === this.style ? 'Selected' : 'Use style'); button.dataset.builtinShader = id; button.setAttribute('aria-pressed', String(id === this.style)); card.append(button); grid.append(card);
     }
-    root.append(node('p', 'pack-notes', 'Built-in GLSL color styles, not downloaded shader executables or extra shadow systems. Styles add one full-screen pass. Quality, clouds and lighting remain controlled in Settings. Custom shader uploads remain in Settings.'));
-    root.append(node('h2', 'pack-section-title', 'Useful built-in tools'));
-    const tools = node('div', 'builtin-grid tools-grid'); root.append(tools);
-    for (const [id, name, description] of [['explorer','Trail compass','Live coordinates, heading and a per-world waypoint. Open Chat → Mark waypoint or /waypoint set.'],['ruler','Builder ruler','Aim at a block and mark A / B in Chat. See distance, box dimensions and volume. Read-only: never changes blocks.']]) {
-      const card = node('article', 'builtin-card tool-card'); card.append(node('small','pack-tag','READY TO USE · NO IMPORT'),node('h3','',name),node('p','',description));
-      const button = node('button','btn small',this[id]?'Enabled · turn off':'Enable tool'); button.dataset.builtinTool=id;button.setAttribute('aria-pressed',String(this[id]));card.append(button);tools.append(card);
-    }
-    $('chat-pin').disabled = !this.explorer; for (const id of ['chat-ruler-a','chat-ruler-b','chat-ruler-clear']) $(id).disabled = !this.ruler;
+    root.append(node('p','pack-notes','Reference-inspired world styles, not copies of another shader. One composite pass; no new shadow or reflection passes. Retro deliberately lowers world detail; menus stay sharp. Original restores your unchanged quality settings.'));
+    root.append(node('p','pack-notes','The old Natural / Amber / Silver styles and compass/ruler pack cards have been retired. Imported mods and saved worlds are untouched. Waypoint and measuring utilities remain in Chat. Engineering is being designed separately; no vehicle or farm pack is advertised as playable.'));
+    $('chat-pin').disabled=false;for(const id of ['chat-ruler-a','chat-ruler-b','chat-ruler-clear'])$(id).disabled=false;
     Viewport.fitPanels();
   },
   resetWorld() { this.clearRuler(); this.lastWorld = ''; },
   clearRuler() { this.marks = []; if (this.outline) { Resources.disposeTree(this.outline); this.outline = null; } },
   mark(which) {
-    if (!this.ruler) throw Error('Enable Builder ruler in Packs first.');
+    if (!this.ruler) throw Error('Use a ruler button in Chat first.');
     if (which === 'clear') { this.clearRuler(); return 'Ruler cleared.'; }
     if (!['a','b'].includes(which)) throw Error('Use /ruler a, /ruler b or /ruler clear.');
     const t = Interaction.target; if (!t) throw Error('Aim at a block before opening Chat.');
@@ -8827,7 +8931,7 @@ const BuiltinPacks = {
     this.outline.position.set((a.x+b.x+1)/2,(a.y+b.y+1)/2,(a.z+b.z+1)/2);this.outline.scale.set(Math.abs(a.x-b.x)+1,Math.abs(a.y-b.y)+1,Math.abs(a.z-b.z)+1);Game.scene.add(this.outline);
   },
   waypoint(action) {
-    if (!this.explorer) throw Error('Enable Trail compass in Packs first.');
+    if (!this.explorer) throw Error('Use Mark waypoint in Chat first.');
     const id = Game.worldInfo.id;
     if (action === 'clear') { delete this.waypoints[id]; this.persist(); return 'Waypoint cleared.'; }
     if (action !== 'set') throw Error('Use /waypoint set or /waypoint clear.');
@@ -8898,7 +9002,7 @@ const Chat = {
   },
   command(text) {
     const [raw,...args]=text.slice(1).toLowerCase().split(/\s+/),cmd=({day:'day',night:'night',rain:'rain',clear:'clear'})[raw]||raw;
-    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|natural|amber|slate|retro. Chat is local only; no server or AI bot.';
+    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite. Chat is local only; no server or AI bot.';
     if(cmd==='seed'){if(args.length)throw Error('Use /seed.');return 'Seed: '+Game.seed;}
     if(cmd==='time'||cmd==='day'||cmd==='night'){
       let value=cmd==='time'?(args[0]==='set'?args[1]:args[0]):cmd;
@@ -8913,7 +9017,7 @@ const Chat = {
       WorldAtmosphere.setWeather(value);Weather.timer=6000;return WorldAtmosphere.thunder?'Thunderstorm front approaching. Lightning and delayed thunder follow the cloud front.':Weather.raining?'Storm front approaching. Clouds gather before rain begins.':'Weather clearing. Rain fades before the clouds disperse.';
     }
     if(cmd==='gamemode'){if(args.length!==1||!['creative','survival'].includes(args[0]))throw Error('Use /gamemode creative or /gamemode survival.');Game.mode=args[0];if(Game.mode==='survival')player.flying=false;HUD.refreshHotbar();return 'Game mode: '+Game.mode;}
-    if(cmd==='shader'){if(args.length!==1)throw Error('Use /shader default|natural|amber|slate|retro.');BuiltinPacks.selectShader(args[0]);return 'Shader style: '+BuiltinPacks.shaders[args[0]].name;}
+    if(cmd==='shader'){if(args.length!==1)throw Error('Use /shader default|retro|nostalgic|graphite.');BuiltinPacks.selectShader(args[0]);return 'Shader style: '+BuiltinPacks.shaders[BuiltinPacks.style].name;}
     if(cmd==='ruler'){if(args.length!==1)throw Error('Use /ruler a|b|clear.');return BuiltinPacks.mark(args[0]);}
     if(cmd==='waypoint'){if(args.length!==1)throw Error('Use /waypoint set or /waypoint clear.');return BuiltinPacks.waypoint(args[0]);}
     throw Error('Unknown command. Type /help.');
@@ -9281,7 +9385,7 @@ class RuntimeHost {
 const VoxelRuntime=new RuntimeHost();
 Object.defineProperty(window,'VoxelRuntime',{value:VoxelRuntime,writable:false,configurable:false,enumerable:true});
 // Bootstrap lexical engine ownership once. Further registrations are automatic.
-for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,CoreCompute,Input,AudioSystem,Save,Worlds,Nether,Structures,ControlLayout,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,WorldAtmosphere,DeepOcean,Beds,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack}))VoxelRuntime.registerSystem('engine:'+id,value);
+for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,CoreCompute,Input,AudioSystem,Save,Worlds,Nether,Structures,ControlLayout,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,WorldAtmosphere,DeepOcean,Beds,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack,BowDraw}))VoxelRuntime.registerSystem('engine:'+id,value);
 class NetherDimension extends RuntimeDimension {constructor(options){super(options);this.spawn=[.5,50,3.5];this.terrainTask='engine.nether';}}
 VoxelRuntime.classes.register('engine:NetherDimension',NetherDimension,{metadata:{native:true}});
 for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});

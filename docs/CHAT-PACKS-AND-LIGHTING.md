@@ -20,7 +20,7 @@
 | `/weather clear`, `/clear` | Gradually clear the Overworld storm |
 | `/seed` | Show the world seed |
 | `/gamemode creative`, `/gamemode survival` | Use the existing native game modes |
-| `/shader default\|natural\|amber\|slate\|retro` | Select a built-in visual style |
+| `/shader default\|retro\|nostalgic\|graphite` | Select a built-in visual style |
 | `/waypoint set`, `/waypoint clear` | Mark/clear your current position with Trail compass enabled |
 | `/ruler a`, `/ruler b`, `/ruler clear` | Mark the aimed block or clear measurements with Builder ruler enabled |
 
@@ -30,22 +30,22 @@ Commands validate arguments rather than evaluating JavaScript. Time uses the eng
 
 **Packs → Shader styles**:
 
-1. **Original**: restores the existing default grading and respects the Post effects setting.
-2. **Natural**: clean, near-neutral color with gentle saturation and no vignette.
-3. **Amber film**: warm highlights, restrained cool shadows, a soft shoulder and vignette.
-4. **Silver skies**: a cooler, reduced-saturation style.
-5. **Pocket retro**: quantized 24-step colors with subtle ordered dithering.
+1. **Original**: the unchanged baseline; existing Post effects and quality settings remain yours.
+2. **Retro dusk**: a 240-line virtual world image, desaturated violet shadows, static grain and a limited palette. World detail is deliberately softened; DOM menus/HUD remain sharp.
+3. **Nostalgic light**: warm highlights and ivory whites, lavender/cool shade and a small four-neighbor highlight-softening kernel.
+4. **Graphite**: monochrome with screen-space contour accents, for an unmistakably different additional option.
 
-These are actual compiled GLSL full-screen color treatments, not preview-only cards. Selection is exclusive, persisted locally, and reversible without changing quality settings. Non-original styles request the existing compositing pass even if Post effects is off; returning to Original releases that requirement. A custom GLSL upload in Settings replaces the selected built-in; Reset restores Original. Custom source is still session-only as before.
+These are compiled GLSL treatments inspired by the supplied images, **not exact copies of another game's shader**. They cannot generate purple trees, buildings or directional shadows that are not present in the scene. Native shadows, vegetation, clouds, lighting and bloom keep their existing quality controls. Each style uses the existing single compositing pass, with no extra targets beyond that pass. Nostalgic and Graphite use additional texture samples within it, so they still cost GPU time. Retro grain is static, not a flashing noise animation. Retro/Nostalgic tune existing native-overworld moonlight for readable outdoor nights; stored skylight still occludes it in sealed caves. Daylight and custom dimensions are unchanged, and Original restores native night brightness. No crop/spawn light rules change.
 
-These are deliberately lightweight **color shader styles**, not new real-time shadow engines, ray tracing or downloaded executable shader packs. They retain darkness rather than adding fullbright. They use the existing renderer and one composite pass, but that pass still costs GPU time.
+Selection is exclusive, persisted locally and reversible without altering quality settings. Non-original styles request the existing pass even if Post effects is off. Original releases that requirement; an independently enabled bloom/underwater/post setting may still need it. Custom GLSL uploads remain in Settings; Reset restores Original.
 
-**Packs → Useful built-in tools**:
+The old **Natural / Amber film / Silver skies** entries and **Trail compass / Builder ruler** pack cards are retired from the shelf. Stored or command style IDs migrate: `natural` → `default`, `amber` → `nostalgic`, `slate` → `graphite`. The old Retro ID now selects Retro dusk. No imported ZIP is removed, enabled or executed by this migration, and no world save changes.
 
-- **Trail compass**: a live heading/coordinate HUD and one waypoint per world, including the dimension ID. Enable it before entering the world; use **Chat → Mark waypoint** or `/waypoint set`. Waypoints persist locally for up to eight worlds. They are navigation aids, not teleporters, and are not included in exported world JSON.
-- **Builder ruler**: aim at a block, open Chat and **Mark A**, then aim at another block and **Mark B**. The HUD shows Euclidean block-center distance, inclusive box dimensions and volume; a depth-tested outline visualizes the box. It never changes terrain. Disabling it disposes the line geometry/material; marks reset on world/dimension changes and are not persisted. The tool enable preference is persisted.
+### Small utilities now belong to Chat, not pack cards
 
-These tools are native functional add-ons, with no ZIP import or executable-code approval needed. They do not replace or restrict the general mod runtime. Nexus, Odyssey, starter packages and arbitrary trusted mod ZIPs remain available in **Mods** with their existing review/enable flows.
+**Mark waypoint**, **Mark A**, **Mark B** and **Clear ruler** in Chat enable their utility on first use. **Hide tools** turns both overlays off without deleting stored waypoints. Existing `/waypoint` and `/ruler` commands and stored preferences remain compatible. Waypoints are local to up to eight worlds and are not in exported JSON; ruler marks are transient, read-only and reset with the world. Existing `BuiltinPacks.toggle` remains for trusted integrations; there are no replacement dummy engineering controls.
+
+Engineering has its own [implementation blueprint](ENGINEERING-BLUEPRINT.md). Cars, planes and automated farms are **not shipped by the shader update**. They require shared mechanical networks, transactional assemblies and tested moving-body collision, not another cosmetic pack card.
 
 **Mods → Texture packs** now contains the Minecraft Java resource ZIP picker, drag/drop target, match/error status and Restore procedural textures. It is separate from **Import mod ZIPs**, which expects `mod.json` and executable JavaScript. Dropping a resource ZIP onto its target stops propagation, so it cannot also enter the mod importer. Pause links to the same texture controls. Native resource-pack loading/atlas rebuilding remains unchanged; no third-party pack is bundled.
 

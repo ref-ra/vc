@@ -281,3 +281,8 @@ Language-runtime release verification: **137 passed, 0 failed** in the full sequ
 ### Native Fieldcraft presentation (additive)
 
 `engine:PlayerExperience` and `engine:CraftingGuide` are discoverable using the existing systems permission. They own native contextual hints, bounded transient receipts/save status and a read-only view of native recipes; they do not alter inventory transactions or world serialization. Native `Inventory.addToPlayer` emits `playerItemsAdded(name, acceptedCount)` only for amounts accepted, and successful result-slot crafting emits `itemsCrafted(name, actualCount)`. Subscribe through the existing `ctx.events.onEngine` grant; notification events do not grant inventory mutation permissions. Direct `Inventory.add` calls do not emit pickup events. Native hints yield to custom dimensions/runtime-entity targets rather than guessing mod rules. [Behavior, controls and limits](docs/FIELDCRAFT-UPDATE.md).
+
+
+### Held bow action
+
+`engine:BowDraw` owns the transient native draw/release state. `cancel()` abandons a draw without firing or spending ammunition; managed input reset and world reset cancel it too. `Items.get('bow').onUse` now **begins a held action**, rather than spawning an immediate projectile. Successful release emits additive `bowReleased(charge)` (0–1). Subscribe through the existing event grants; this is not a new permission or persistent provider. Custom held-weapon mods should cancel a native draw when taking exclusive control. See [draw/update boundaries](docs/DRAW-AND-LIGHT.md).
