@@ -94,7 +94,7 @@ test('environment: edit correctness, item models, materials and bounded GPU pass
         if(item.tool)tools.add(item.tool.kind);g.dispose();count++;
       }
       return{bad,count,tools:[...tools].sort(),maskCount:ItemModels.masks.size};
-    });assert.deepEqual(r.bad,[]);assert.ok(r.count>=155);assert.deepEqual(r.tools,['axe','bow','hoe','igniter','pickaxe','shears','shield','shovel','sword']);assert.ok(r.maskCount>30);
+    });assert.deepEqual(r.bad,[]);assert.ok(r.count>=155);assert.deepEqual(r.tools,['axe','bow','fishing_rod','hoe','igniter','pickaxe','shears','shield','shovel','sword']);assert.ok(r.maskCount>30);
   });
 
   await t.test('wind attributes are anchored, packed and absent from item collision geometry; wetness respects roofs',async()=>{

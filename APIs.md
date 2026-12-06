@@ -323,3 +323,29 @@ world toggle removes native hostiles but does not revoke trusted entity APIs or
 remove primed TNT/environmental traps. See
 [Dungeons & hostiles](docs/DUNGEONS-AND-HOSTILES.md) for generation ownership,
 cache bounds, save behavior and actual scope.
+
+### Native waterways and navigation
+
+The existing system registry exposes `engine:Survey`, `engine:Watercraft`,
+`engine:Fishing`, `engine:AquaticLife` and `engine:WaterModels`. Native classes
+`engine:Boat` and `engine:Aquatic` extend `RuntimeEntity` and use the existing
+object manager for interaction, rendering, disposal, saves and dimension ownership.
+These implementation systems add no new permission or worker/render pipeline.
+Boat snapshots include `wood` (`oak`, `birch`, `spruce`), finite position/yaw
+and health; aquatic snapshots include `species` (`fish`, `turtle`, `crab`,
+`jellyfish`), `variant` (0–7), position/yaw and health. Import validation checks
+these fields in active and stored dimensions. Riding and fishing are transient.
+
+`Survey.parse(tokens)` validates three numeric/relative coordinates.
+`Survey.teleport(destination, structure=false)` starts guarded asynchronous travel,
+returns a preparation message and exposes its completion promise as `Survey.pending`.
+Do not mutate world state around that promise; native epoch/serial guards cancel
+travel on a world change. Structure lookup is bounded and not guaranteed to find
+a site; custom dimensions cannot implicitly generate overworld terrain.
+
+The existing event bus emits `fishingCatch` with `{item, treasure}` only on
+a successful resolved minigame. `Fishing.cancel()` removes transient cast
+resources without generating rewards. Clock faces use existing actor-light sampling.
+Maintain the embedded modules with `node tools/sync-waterways.cjs` / `--check`;
+chat command maintenance also uses `tools/sync-game-features.cjs`. See
+[waterways controls and scope](docs/WATERWAYS-AND-NAVIGATION.md).
