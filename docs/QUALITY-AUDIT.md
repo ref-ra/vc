@@ -56,3 +56,7 @@ Later roadmap entries remain planned, not completed. Commercial-quality claims r
 ## Subsequent measured rendering increment
 
 The [render-pipeline follow-up](RENDERING-MODERNIZATION.md) replaces unconditional native refraction capture with conservative current-view demand and adds bounded diagnostics. In a fixed native dry-terrain fixture, eager/demand policies submitted 43/23 draw calls with zero changed framebuffer bytes; visible water/glass retain capture. This is evidence for that specific optimization, not an assessment that all rendering is fast or visually strong. Modern Three/WebGPU/Babylon alternatives are documented as migrations requiring compatibility and device evidence, not implemented replacements.
+
+## Survival/combat follow-up
+
+Native attack-recovery feedback, shield direction/durability/hand priority, carrot farming, six foods, four shelter materials and three species now share the existing survival/worker/save systems. The [update guide](SURVIVAL-AND-COMBAT.md) records exact controls, recipes, validation and limitations. Renderer choice is real WebGL1/WebGL2 context selection under the same Three.js engine—not an alternative library disguised as a preference. Full coverage is 315 tests, with the final sweep's pre-suite Chromium startup crash and successful isolated retry explicitly recorded in the guide. Physical-device performance and a separate engine migration are not claimed.

@@ -32,7 +32,7 @@ const BowDraw = {
       if (!Player.isCreative() && !Inventory.removeItem(player.inventory,'arrow',1)) return;
       const eye=Player.eye(),dir=Player.lookDir(),power=(charge*charge+2*charge)/3,speed=10+20*power;
       Entities.spawnArrow(eye[0],eye[1]-.1,eye[2],dir[0]*speed,dir[1]*speed,dir[2]*speed,'player',2+3*power);
-      Inventory.damageHeldTool();Interaction.attackCooldown=.2;HUD.refreshHotbar();
+      Inventory.damageHeldTool();CombatFeedback.recover(.2);HUD.refreshHotbar();
       Events.emit('bowReleased',charge);
     });
   },

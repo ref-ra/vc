@@ -139,7 +139,7 @@ test('worker foundation: scheduling, protocol, ownership, recovery and engine in
       }
       world.reset('mesh-parity');Game.running=Game.ready=Game.paused=true;
       for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){const c=new Chunk(x,z);c.state=CH_LIT;c.sky.fill(15);world.chunks.set(c.key,c);}
-      const names=['stone','glass','water','short_grass','oak_leaves','torch','ladder','oak_door','wheat','redstone_wire','lever','snow','farmland'];
+      const names=['stone','glass','water','short_grass','oak_leaves','torch','ladder','oak_door','wheat','redstone_wire','lever','snow','farmland','packed_earth','sandstone_bricks','slate_tiles','carved_oak_planks','carrot_crop'];
       names.forEach((name,i)=>{if(B[name]!==undefined)world.setBlock(1+i%7*2,80,1+Math.floor(i/7)*3,B[name],i%3,SET_SILENT);});
       for(const c of world.chunks.values())c.recomputeHeights();const c=world.getChunk(0,0);
       const reference=drainSteps(Mesher.buildDataSteps(c)),p=WorkerIntegration.meshPayload(c);

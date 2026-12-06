@@ -14,13 +14,13 @@ test('native world expansion: locomotion, celestial phases, regional weather, di
     window.resetWorldActor=()=>{Beds.cancel();Mobs.clear();Entities.clear();Scheduler.clear();Player.reset([.5,64,.5]);player.onGround=true;player.yaw=-Math.PI/2;Game.mode='survival';Game.running=Game.ready=true;Game.paused=false;Input.reset();for(let x=-8;x<16;x++)for(let z=-8;z<16;z++)for(let y=64;y<73;y++)world.setBlock(x,y,z,AIR,0,SET_NO_NOTIFY);};
     resetWorldActor();$('loading').classList.add('hidden');$('start').classList.add('hidden');
   });
-  await t.test('all seven mob bodies follow actual travel in all cardinal directions, even reverse AI yaw and knockback',async()=>{
+  await t.test('all ten mob bodies follow actual travel in all cardinal directions, even reverse AI yaw and knockback',async()=>{
     const rows=await page.evaluate(()=>{
       resetWorldActor();const rows=[];for(const type of Object.keys(MOB_TYPES))for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){
         const m=Mobs.spawnMob(type,.5,64,.5);Object.assign(m,{moveX:dx,moveZ:dz,vx:dx*2,vz:dz*2,yaw:Math.atan2(dx,dz),bodyYaw:Math.atan2(dx,dz),onGround:true,state:'flee',poseX:.5,poseZ:.5});
         for(let i=0;i<12;i++)Mobs.update(1/60);const face=new THREE.Vector3(0,0,-1).applyQuaternion(m.mesh.quaternion),velocity=new THREE.Vector3(m.vx,0,m.vz).normalize(),dot=face.dot(velocity);rows.push({type,dx,dz,dot,head:Math.abs(m.parts.head.rotation.y)});Mobs.clear();
       }return rows;
-    });assert.equal(rows.length,28);for(const x of rows){assert.ok(x.dot>.8,JSON.stringify(x));assert.ok(x.head<1.0,JSON.stringify(x));}
+    });assert.equal(rows.length,40);for(const x of rows){assert.ok(x.dot>.8,JSON.stringify(x));assert.ok(x.head<1.0,JSON.stringify(x));}
   });
   await t.test('sun and eight moon phases render distinct square faces with dark new moon, lit full moon and transparent corners',async()=>{
     const r=await page.evaluate(()=>{

@@ -219,3 +219,7 @@ The old built-in Packs shelf has been replaced with reference-inspired **Retro d
 ### Rendering work reduction and backend direction
 
 High/Ultra now request the existing scene-color/depth refraction pass only when the current view has a consumer. Dry views avoid an unnecessary scene render without lowering quality. F3 adds actual WebGL backend, resolution, native pass counts and bounded CPU render-call timings (not GPU timings). The existing Three.js/WebGL/mod pipeline is preserved; **this is not a WebGPU or library-version upgrade**. See [measured A/B result and modernization plan](docs/RENDERING-MODERNIZATION.md).
+
+### Survival & combat
+
+The native game now includes an attack-readiness HUD, a craftable directional shield, four building materials, carrot farming, six new foods, boars/rabbits/cave spiders and chicken egg laying. Recipes are discoverable through the inventory Field guide. Settings → **Rendering engine** offers actual Three.js Auto / WebGL2 / WebGL1 context selection with safe title-only restart; these are **not** different engine libraries or a WebGPU implementation. See [controls, recipes, behavior and compatibility](docs/SURVIVAL-AND-COMBAT.md). `node tools/package-survival.cjs` creates the optional standalone offline release.

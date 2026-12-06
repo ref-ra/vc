@@ -199,6 +199,12 @@
 
   :root { --control-size: 1; --control-x: 0px; --control-y: 0px; }
   #settings { z-index: 30; }
+  #attack-readiness {position:absolute;left:50%;top:calc(50% + 24px);transform:translateX(-50%);width:66px;height:5px;background:#18252bdd;border:1px solid #d5d9bf99;pointer-events:none;}
+  #attack-readiness[hidden] {display:none;}
+  #attack-readiness i {display:block;width:100%;height:100%;background:#dfaf66;transform-origin:left;}
+  #attack-readiness.ready i {background:#c3d78e;}
+  #attack-readiness span {position:absolute;top:9px;left:50%;transform:translateX(-50%);font-size:10px;color:#f5f0d9;text-shadow:0 1px 3px #000;white-space:nowrap;}
+  #renderer-status {font-size:12px;line-height:1.5;}
   #settings-panel { width: 680px; max-width: 100%; min-width: 0; }
   #settings-panel h1, #pause h1, #pause h2 { color: #f2f5e9; }
   #start { background: radial-gradient(ellipse at 20% 0%, #6fa68b44, transparent 65%), linear-gradient(0deg, #0b1b20aa, #0000); }
@@ -531,6 +537,7 @@
     <div id="mode"></div>
     <div id="msgs"></div>
     <div id="breakhint"><i></i></div>
+    <div id="attack-readiness" role="progressbar" aria-label="Attack readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden><i></i><span>Ready</span></div>
     <div id="itemname"></div>
     <canvas id="bars" width="182" height="20"></canvas>
     <div id="hotbar"></div>
@@ -618,6 +625,9 @@
       <div class="settings-heading"><div><p class="eyebrow">MAKE IT YOUR WORLD</p><h1>Settings</h1></div><button class="btn small" id="settings-close">Done</button></div>
       <details open><summary>Graphics &amp; performance</summary>
         <div class="setting-grid">
+          <label>Rendering engine <select id="rendering-engine" aria-describedby="renderer-status"><option value="auto">Three.js · Auto (recommended)</option><option value="webgl2">Three.js · WebGL2</option><option value="webgl1">Three.js · WebGL1 compatibility</option></select></label>
+          <div><p id="renderer-status"></p><button class="btn small" id="renderer-restart" disabled>Restart from title to apply</button></div>
+          <label><input data-setting="attackIndicator" type="checkbox"> Attack cooldown indicator</label>
           <label>Quality preset <select id="graphics-preset"><option>Potato</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option><option>Custom</option></select></label>
           <label>View distance <output></output><input data-setting="distance" type="range" min="2" max="30" step="1"></label>
           <label>Pixel ratio cap <output></output><input data-setting="pixelCap" type="range" min="0.5" max="2" step="0.25"></label>
@@ -1274,6 +1284,12 @@ Blocks.define('oak_door', { model: 'door', tex: { all: 'oak_door_bottom', top: '
 // Append-only IDs preserve existing world saves.
 Blocks.define('bed',{model:'box',box:[0,0,0,16,9,16],tex:{top:'red_wool',side:'oak_planks',bottom:'oak_planks'},hardness:.3,transparent:true,opaque:false,interactive:'bed',needsSupport:'below',displayName:'Crimson Bed'});
 Blocks.define('bed_head',{model:'box',box:[0,0,0,16,11,16],tex:{top:'white_wool',side:'oak_planks',bottom:'oak_planks'},hardness:.3,transparent:true,opaque:false,interactive:'bed',needsSupport:'below',noItem:true,drops:'bed'});
+// Append-only shelter materials: old numeric block IDs are unchanged.
+Blocks.define('packed_earth',{hardness:1,tool:'shovel'});
+Blocks.define('sandstone_bricks',{hardness:1.2,tool:'pickaxe',tier:1,requiresTool:true});
+Blocks.define('slate_tiles',{hardness:1.5,tool:'pickaxe',tier:1,requiresTool:true});
+Blocks.define('carved_oak_planks',{hardness:2,tool:'axe',flammable:20});
+Blocks.define('carrot_crop',{model:'crop',solid:false,transparent:true,hardness:0,needsSupport:'farmland',noItem:true,tex:'carrots_stage3',extraTex:['carrots_stage0','carrots_stage1','carrots_stage2','carrots_stage3'],drops:(r,meta)=>[{item:'carrot',count:meta>=7?r.irange(2,4):1}]});
 // Extra textures that are not a block face but must live in the atlas
 for (let i = 0; i < 10; i++) Blocks.textureNames.add('destroy_stage_' + i);
 Blocks.textureNames.add('missing');
@@ -1340,6 +1356,9 @@ const food = (n, hunger, sat, extra) => Items.define(n, Object.assign({ type: 'f
 food('apple', 4, 2.4); food('bread', 5, 6); food('porkchop', 3, 1.8); food('cooked_porkchop', 8, 12.8); food('beef', 3, 1.8); food('cooked_beef', 8, 12.8);
 food('chicken', 2, 1.2); food('cooked_chicken', 6, 7.2); food('mutton', 2, 1.2); food('cooked_mutton', 6, 9.6); food('rotten_flesh', 4, 0.8);
 food('carrot', 3, 3.6); food('melon_slice', 2, 1.2);
+food('rabbit',3,1.8);food('cooked_rabbit',6,7.2);
+food('roasted_carrot',5,5);food('fried_egg',4,3);
+food('fruit_loaf',8,10);food('trail_ration',10,14,{stack:16});
 for (const tier of Object.keys(TOOL_TIERS)) {
   const t = TOOL_TIERS[tier];
   for (const kind of ['pickaxe', 'axe', 'shovel', 'hoe', 'sword']) {
@@ -1354,6 +1373,7 @@ Items.define('water_bucket', { type: 'tool', stack: 1, creativeTab: 'tools' });
 Items.define('lava_bucket', { type: 'tool', stack: 1, creativeTab: 'tools' });
 Items.define('bow', { type: 'weapon', stack: 1, tool: { kind: 'bow', tier: 'wooden', level: 0, speed: 1, durability: 384 }, creativeTab: 'tools' });
 Items.define('arrow', { type: 'material', creativeTab: 'tools' });
+Items.define('shield',{type:'tool',stack:1,creativeTab:'tools',tool:{kind:'shield',tier:'iron',level:0,speed:1,durability:180},onUse:()=>true});
 
 // Equipment slots are separate from the existing 36-slot inventory/save layout.
 const ARMOR_SLOTS = ['helmet','chestplate','leggings','boots'];
@@ -1521,6 +1541,14 @@ const Recipes = {
     const patterns=[['MMM','M M'],['M M','MMM','MMM'],['MMM','M M','M M'],['M M','M M']];
     ARMOR_SLOTS.forEach((slot,i)=>R.addShaped(material+'_'+slot,1,patterns[i],{M:def.ingredient}));
   }
+  R.addShaped('shield',1,['PIP','PPP',' P '],{P:'tag:planks',I:'iron_ingot'});
+  R.addShaped('packed_earth',4,['DG','GD'],{D:'dirt',G:'gravel'});
+  for(const [result,input] of [['sandstone_bricks','sandstone'],['slate_tiles','andesite']])
+    R.addShaped(result,4,['MM','MM'],{M:input});
+  R.addShaped('carved_oak_planks',4,[' P ','P P',' P '],{P:'oak_planks'});
+  R.addShapeless('fruit_loaf',1,['bread','apple']);
+  R.addShapeless('trail_ration',1,['cooked_rabbit','roasted_carrot','bread']);
+  R.addSmelting('rabbit','cooked_rabbit');R.addSmelting('carrot','roasted_carrot');R.addSmelting('egg','fried_egg');
   // Dye recipes: STUB — only white wool is craftable; other colours come from sheep.
 
   // ---- Smelting ----
@@ -1716,6 +1744,17 @@ G.porkchop = (p) => meat(p, '#f4a0a0', true); G.cooked_porkchop = (p) => meat(p,
 G.beef = (p) => meat(p, '#b8302a', false); G.cooked_beef = (p) => meat(p, '#6a3a2a', false);
 G.chicken = (p) => meat(p, '#f0c8b0', true); G.cooked_chicken = (p) => meat(p, '#c98a4a', true);
 G.mutton = (p) => meat(p, '#d05050', true); G.cooked_mutton = (p) => meat(p, '#8a4a3a', true);
+G.rabbit=p=>meat(p,'#c5867c',true);G.cooked_rabbit=p=>meat(p,'#a86e3c',true);
+G.roasted_carrot=p=>{G.carrot(p);p.line(5,7,9,9,C('#76411f'));p.line(7,10,9,11,C('#76411f'));return p;};
+G.fried_egg=p=>{p.ellipse(8,9,6,4,C('#ece7cc'));p.ellipse(8,8,3,2.5,C('#efb83a'));return p.outline();};
+G.fruit_loaf=p=>{G.bread(p);p.rect(4,7,2,2,C('#b34e42'));p.rect(10,8,2,2,C('#b34e42'));return p;};
+G.trail_ration=p=>{p.rect(3,4,10,9,C('#b5905c'));p.rect(4,4,8,3,C('#dec39a'));p.rect(5,7,6,3,C('#734b31'));p.rect(3,10,10,2,C('#637c3b'));return p.outline();};
+G.shield=p=>{p.rect(3,2,10,9,C('#abb3b4'));p.rect(4,3,8,8,C('#8f633a'));for(let y=11;y<15;y++)p.rect(4+y-11,y,8-2*(y-11),1,C('#abb3b4'));p.rect(7,3,2,10,C('#d0b879'));p.rect(4,6,8,2,C('#d0b879'));return p.outline();};
+for(let stage=0;stage<4;stage++)G['carrots_stage'+stage]=p=>{for(const x of [3,8,13]){const top=12-stage*2;p.line(x,15,x,top,C('#4e7c3b'));p.line(x,top+2,x-2,top,C('#72974a'));p.line(x,top+3,x+2,top+1,C('#91ae56'));if(stage===3)p.rect(x-1,13,3,3,C('#d78d39'));}return p;};
+G.packed_earth=p=>p.mottle('#7c6750',.17).speck(18,C('#a48d6e'));
+G.sandstone_bricks=p=>{p.mottle('#c5ab79',.08);for(const y of [0,8])p.rect(0,y,16,1,C('#89744d'));p.rect(7,0,1,8,C('#89744d'));p.rect(1,8,1,8,C('#89744d'));return p;};
+G.slate_tiles=p=>{p.mottle('#64747d',.1);for(const y of [0,4,8,12]){p.rect(0,y,16,1,C('#34434c'));p.rect((y*2)%16,y,1,4,C('#34434c'));}return p;};
+G.carved_oak_planks=p=>{p.mottle('#a27c4d',.1);for(const x of [0,8])p.rect(x,0,1,16,C('#634c32'));p.line(2,2,6,6,C('#d1ac77'));p.line(6,6,2,10,C('#634c32'));p.line(10,6,14,10,C('#d1ac77'));p.line(14,10,10,14,C('#634c32'));return p;};
 G.bucket = (p) => bucket(p, null); G.water_bucket = (p) => bucket(p, '#3f76e4'); G.lava_bucket = (p) => bucket(p, '#ff8a1a');
 G.bow = (p) => { const c = C('#8a6a3a'); p.line(3, 3, 7, 2, c); p.line(7, 2, 13, 8, c); p.line(13, 8, 13, 13, c); p.line(3, 3, 12, 13, C('#e8e8e8')); return p.outline(); };
 G.arrow = (p) => { p.line(3, 12, 11, 4, C('#8a6a3a')); p.rect(11, 2, 3, 3, C('#c8c8c8')); p.rect(2, 11, 3, 3, C('#f4f4f4')); return p.outline(); };
@@ -2523,7 +2562,7 @@ const Terrain = {
     const slots = new Array(27).fill(null);
     const pool = kind === 'portal'
       ? [['flint_and_steel', 1, 1], ['gold_ingot', 1, 4], ['obsidian', 1, 2], ['golden_pickaxe', 1, 1], ['iron_ingot', 1, 3]]
-      : [['iron_ingot', 1, 4], ['bread', 1, 2], ['redstone', 1, 4], ['string', 1, 4], ['gunpowder', 1, 4], ['bone', 1, 4], ['diamond', 1, 1], ['apple', 1, 2], ['coal', 2, 6], ['iron_pickaxe', 1, 1], ['bucket', 1, 1], ['wheat_seeds', 2, 4]];
+      : [['iron_ingot', 1, 4], ['bread', 1, 2], ['redstone', 1, 4], ['string', 1, 4], ['gunpowder', 1, 4], ['bone', 1, 4], ['diamond', 1, 1], ['apple', 1, 2], ['coal', 2, 6], ['iron_pickaxe', 1, 1], ['bucket', 1, 1], ['wheat_seeds', 2, 4], ['carrot', 2, 4]];
     const n = 3 + r.int(4);
     for (let i = 0; i < n; i++) { const [item, a, b] = r.pick(pool); slots[r.int(27)] = { name: item, count: r.irange(a, b) }; }
     return slots;
@@ -3343,7 +3382,7 @@ const Mesher = {
       case 'cross': this.emitCross(b, x, y, z, def.tiles[0], cl, this.tintFor(def, FACE_PZ, bio)); break;
       case 'fire': this.emitCross(b, x, y, z, def.tiles[0], cl, WHITE_RGB); break;
       case 'crop': {
-        const tile = Atlas.index('wheat_stage' + Math.min(7, meta));
+        const tile = Atlas.index(def.id===B.carrot_crop?'carrots_stage'+Math.min(3,meta>>1):'wheat_stage'+Math.min(7,meta));
         const tnt = WHITE_RGB, L = cl[0];
         const quad = (x0, z0, x1, z1) => {
           const v0 = b.vertex(x + x0, y, z + z0, 0, 1, tile, L[0] / 15, L[1] / 15, 1, 1, 1), v1 = b.vertex(x + x1, y, z + z1, 1, 1, tile, L[0] / 15, L[1] / 15, 1, 1, 1);
@@ -4915,12 +4954,12 @@ const Avatar = {
     this.hand.visible = active && !third && !Screens.isOpen() && !Game.paused;
     this.offHand.visible=this.hand.visible&&!!offName;
     const bob = this.reducedMotion ? 0 : Math.sin(this.phase) * Math.min(speed, 5) * 0.006;
-    const action = !BowDraw.stack && Input.active() && (Input.buttons[0] || Input.buttons[2]) ? Math.sin(performance.now() * 0.018) * 0.08 : 0;
+    const action = !BowDraw.stack && !ShieldGuard.hand() && Input.active() && (Input.buttons[0] || Input.buttons[2]) ? Math.sin(performance.now() * 0.018) * 0.08 : 0;
     // Stable screen-space framing across portrait, landscape and user FOV.
     const framing=clamp(Math.tan(Game.camera.fov*Math.PI/360)/Math.tan(70*Math.PI/360),.75,1.4);
     const side=Math.min(.46,.85*Math.tan(70*Math.PI/360)*Game.camera.aspect*.7);
     this.hand.scale.setScalar(framing);
-    this.hand.position.set((side+action)*framing,(-.44+bob-Math.abs(action))*framing,-.85);this.hand.rotation.x=action;
+    this.hand.position.set((side+action)*framing,(-.44+bob-Math.abs(action))*framing,-.85);this.hand.rotation.set(action,0,0);
     const draw=BowDraw.stack?BowDraw.charge:0;
     if(BowDraw.stack&&BowDraw.hand==='main'){this.hand.position.x-=draw*.13*framing;this.hand.position.y+=draw*.09*framing;}
     for(const [mesh,hand] of [[this.firstItem,'main'],[this.thirdItem,'main'],[this.firstOffItem,'off'],[this.thirdOffItem,'off']])
@@ -4930,6 +4969,7 @@ const Avatar = {
     // locally so the offhand torch itself stays steady while the pickaxe mines.
     const leftY=-2*bob+Math.abs(action);
     this.offHand.position.set(-2*side-action,leftY*Math.cos(action),-leftY*Math.sin(action));this.offHand.rotation.set(-action,0,.04);
+    ShieldGuard.pose();
     const eye = Player.eye();eye[1]-=step;
     if (third && active) {
       const look = Player.lookDir(), back = [-look[0], -look[1], -look[2]];
@@ -5386,7 +5426,7 @@ const Settings = {
     Ultra: { ...Environment.profiles.Ultra, distance: 9, pixelCap: 1.75, effects: true, water: true, clouds: true, shadow: 1024, post: true }
   },
   ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 30], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
-  value: { ...Environment.profiles.Medium, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, contextHints: true, actionReceipts: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
+  value: { ...Environment.profiles.Medium, attackIndicator:true, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, contextHints: true, actionReceipts: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
   init() {
     if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low' });
     try {
@@ -5444,6 +5484,7 @@ const Settings = {
   setDistance(n) { n = clamp(n | 0, 2, 30); if (n !== this.value.distance) this.value.preset = 'Custom'; this.value.distance = n; this.apply(); this.persist(); },
   open() { if (Game.running) Game.pause(); $('settings').classList.remove('hidden'); this.sync(); Viewport.fitPanels(); },
   sync() {
+    RendererChoice.sync();
     $('graphics-preset').value = this.value.preset;
     document.querySelectorAll('[data-setting]').forEach(el => {
       const v = this.value[el.dataset.setting];
@@ -5831,7 +5872,7 @@ const Player = {
       if ((k.ControlLeft || k.ControlRight) && mz > 0 && p.hunger > 6) p.sprinting = true;
       if (mz <= 0 || p.sneaking || p.hunger <= 6) p.sprinting = false;
     } else { p.sneaking = false; p.sprinting = false; }
-    if(BowDraw.stack)p.sprinting=false;
+    if(BowDraw.stack||ShieldGuard.hand())p.sprinting=false;
     const wantsSwim=p.inWater&&Physics.inFluid(p.x,p.y+.4,p.z,B.water)&&p.sprinting&&mz>0&&!p.flying;
     // Shrink immediately before the sweep. Never stand up into a tunnel roof,
     // even if sprint is released or the one-block passage becomes dry.
@@ -5852,6 +5893,7 @@ const Player = {
     else if (p.inWater || p.inLava) speed = p.inLava ? 1.2 : p.swimming?4.1:2.4;
     else if (p.onLadder) speed = 2;
     if (BowDraw.stack) { speed *= .28; p.sprinting=false; }
+    if (ShieldGuard.hand()) { speed *= .4; p.sprinting=false; }
     const rate = p.flying ? 8 : (p.onGround ? 18 : (p.inWater ? 6 : 3));
     const kk = 1 - Math.exp(-rate * dt);
     p.vx += (wx * speed - p.vx) * kk; p.vz += (wz * speed - p.vz) * kk;
@@ -5936,10 +5978,11 @@ const Player = {
       if (p.ticksAlive % 1200 === 0) p.exhaustion += 0.5; // slow baseline drain
     } else { p.health = p.maxHealth; p.hunger = 20; }
   },
-  damage(amount, cause, knock) {
+  damage(amount, cause, knock, impact=null) {
     const p = player;
     if (p.dead || amount <= 0 || this.isCreative()) return;
     if (p.damageTimer > 0) return; // brief invulnerability (like vanilla's 10 ticks)
+    if(ShieldGuard.block(amount,impact))return;
     p.damageTimer = 0.5;
     amount=Equipment.absorb(amount,cause);
     p.health -= amount; p.hurtTimer = 0.3; p.exhaustion += 0.1; p.lastHurtBy = cause;
@@ -6013,7 +6056,7 @@ const Interaction = {
     this.buildCrackTextures();
     Events.on('atlasRebuilt', () => this.buildCrackTextures());
     Events.on('mousedown', (btn) => { if (btn === 2) this.useCooldown = 0; });
-    Events.on('worldReset',()=>{this.attackCooldown=0;this.breaking=null;});
+    Events.on('worldReset',()=>{this.attackCooldown=0;CombatFeedback.blocked=0;this.breaking=null;});
   },
   buildCrackTextures() {
     for (const t of this.crackTextures) t.dispose();
@@ -6081,8 +6124,8 @@ const Interaction = {
       this.highlight.visible = true;
     } else this.highlight.visible = false;
     // Left button: attack or mine
-    if (active && !BowDraw.stack && Input.buttons[0]) {
-      if(this.targetRuntime){this.breaking=null;if(this.attackCooldown<=0){VoxelRuntime.objects.interact(this.targetRuntime,'attack');this.attackCooldown=this.meleeRecovery();}}
+    if (active && !BowDraw.stack && !ShieldGuard.hand() && Input.buttons[0]) {
+      if(this.targetRuntime){this.breaking=null;if(this.attackCooldown<=0){VoxelRuntime.objects.interact(this.targetRuntime,'attack');CombatFeedback.recover(this.meleeRecovery());}}
       else if (this.targetMob) { this.breaking = null; this.attack(this.targetMob); }
       else if (this.target) this.mine(dt);
       else this.breaking = null;
@@ -6097,9 +6140,9 @@ const Interaction = {
     // Explicit offhand use works for any item; normal use retains main-hand priority.
     const offUse=active&&Input.keys.KeyV,hand=offUse?'off':'main';
     if(this.eatHand!==hand||this.eatStack!==Player.held(hand)){this.eatTimer=0;this.eatHand=hand;this.eatStack=Player.held(hand);}
-    if (active && !BowDraw.stack && (Input.buttons[2]||offUse)) Player.withHand(hand,()=>{
+    if (active && !BowDraw.stack && !ShieldGuard.hand() && (Input.buttons[2]||offUse)) Player.withHand(hand,()=>{
       const stack=Player.held(),item=stack&&Items.get(stack.name);
-      if (item?.food && (p.hunger < 20 || Player.isCreative())) {
+      if (item?.food && !(item.name==='carrot'&&CarrotCrop.canPlant(this.target)) && (p.hunger < 20 || Player.isCreative())) {
         this.eatTimer += dt;
         if (this.eatTimer >= 1.6) { this.eatTimer = 0; Player.eat(item); Inventory.consumeHeld(); }
       } else if (this.useCooldown <= 0) { this.eatTimer = 0; this.use(); this.useCooldown = 0.25; }
@@ -6150,6 +6193,7 @@ const Interaction = {
 
   // Right click
   use() {
+    if(ShieldGuard.hand())return;
     if(this.targetRuntime){VoxelRuntime.objects.interact(this.targetRuntime,'use');return;}
     const t = this.target, held = Player.held(), item = held ? Items.get(held.name) : null;
     if (this.targetMob) { if (item && item.name === 'shears' && this.targetMob.type === 'sheep') { if (Mobs.shear(this.targetMob)) Inventory.damageHeldTool(); } return; }
@@ -6239,7 +6283,8 @@ const Interaction = {
     if (this.attackCooldown > 0||!mob||mob.dead) return false;
     const held = Player.held(), item = held ? Items.get(held.name) : null;
     const dmg = item ? item.damage : 1;
-    this.attackCooldown = this.meleeRecovery();
+    if(ShieldGuard.hand())return false;
+    CombatFeedback.recover(this.meleeRecovery());
     const f = Player.forward();
     mob.hurt(dmg, 'player', [f[0] * 6, 3.5, f[2] * 6]);
     if (item && item.tool && item.tool.kind !== 'shears') Inventory.damageHeldTool();
@@ -6314,6 +6359,7 @@ function rayBox(ox, oy, oz, dx, dy, dz, x0, y0, z0, x1, y1, z1) {
     if (world.getBlock(t.x, t.y, t.z) === B.grass_block && t.face === FACE_PY && world.getBlock(t.x, t.y + 1, t.z) === AIR) { world.setBlock(t.x, t.y, t.z, B.dirt_path, 0); Inventory.damageHeldTool(); return true; }
     return false;
   };
+  I.carrot.onUse=t=>CarrotCrop.plant(t);
   I.wheat_seeds.onUse = (t) => {
     if (!t || world.getBlock(t.x, t.y, t.z) !== B.farmland || world.getBlock(t.x, t.y + 1, t.z) !== AIR) return false;
     world.setBlock(t.x, t.y + 1, t.z, B.wheat, 0); if (!Player.isCreative()) Inventory.consumeHeld(); return true;
@@ -6807,7 +6853,7 @@ const Entities = {
         else if (!p.dead && Math.abs(p.x - nx) < 0.5 && Math.abs(p.z - nz) < 0.5 && ny > p.y - 0.1 && ny < p.y + p.h + 0.1) victim = 'player';
         if (victim) {
           const kb = [Math.sign(e.vx) * 3, 2, Math.sign(e.vz) * 3];
-          if (victim === 'player') Player.damage(e.damage, 'was shot by a skeleton', kb); else victim.hurt(e.damage, 'arrow', kb);
+          if (victim === 'player') Player.damage(e.damage, 'was shot by a skeleton', kb,{x:p.x-e.vx,z:p.z-e.vz}); else victim.hurt(e.damage, 'arrow', kb);
           this.remove(e); continue;
         }
         if (hit) { e.stuck = true; e.x = hit.px; e.y = hit.py; e.z = hit.pz; e.age = 0; }
@@ -6876,6 +6922,9 @@ const TICK_FLUID = 0, TICK_FALL = 1, TICK_REDSTONE = 2, TICK_FIRE = 3;
    mapped onto the box UV layout yet — mobs always use procedural colours.
    ========================================================================== */
 const MOB_TYPES = {
+  boar: {w:.45,h:1,health:14,speed:2,passive:true,neutral:true,damage:4,drops:[['porkchop',1,3],['leather',0,1]],name:'Boar'},
+  rabbit: {w:.22,h:.65,health:4,speed:2.6,passive:true,drops:[['rabbit',1,1]],name:'Rabbit'},
+  cave_spider: {w:.48,h:.55,health:12,speed:2.9,hostile:true,damage:2,drops:[['string',1,3]],name:'Cave Spider'},
   pig:      { w: 0.45, h: 0.9,  health: 10, speed: 1.6, passive: true,  drops: [['porkchop', 1, 3]], name: 'Pig' },
   cow:      { w: 0.45, h: 1.4,  health: 10, speed: 1.5, passive: true,  drops: [['beef', 1, 3], ['leather', 0, 2]], name: 'Cow' },
   sheep:    { w: 0.45, h: 1.3,  health: 8,  speed: 1.5, passive: true,  drops: [['mutton', 1, 2]], name: 'Sheep' },
@@ -6903,6 +6952,8 @@ const Mobs = {
     else if (type === 'zombie') { eyes('#000000', '#000000'); p.rect(2, 6, 4, 1, C('#1a1a1a')); }
     else if (type === 'skeleton') { eyes('#000000', '#1a1a1a'); p.rect(1, 6, 6, 1, C('#5a5a5a')); }
     else if (type === 'creeper') { p.rect(1, 2, 2, 2, C('#000')); p.rect(5, 2, 2, 2, C('#000')); p.rect(3, 4, 2, 3, C('#000')); p.rect(2, 5, 1, 2, C('#000')); p.rect(5, 5, 1, 2, C('#000')); }
+    else if(type==='boar'){eyes('#e8dbc2','#171c1b');p.rect(2,5,4,2,C('#66503d'));}
+    else if(type==='rabbit'){eyes('#352720','#141c18');p.rect(3,5,2,1,C('#cf9d91'));}
     else if (type === 'pig') { eyes('#ffffff', '#000000'); p.rect(2, 5, 4, 3, C('#e08a8a')); p.set(3, 6, C('#a05050')); p.set(4, 6, C('#a05050')); }
     else if (type === 'cow') { eyes('#ffffff', '#000000'); p.rect(2, 5, 4, 3, C('#c8b8a8')); }
     else if (type === 'sheep') { eyes('#ffffff', '#000000'); p.rect(2, 6, 4, 2, C('#a89888')); }
@@ -6931,7 +6982,22 @@ const Mobs = {
   buildModel(m) {
     const g = new THREE.Group(), t = m.type, parts = { legs: [], arms: [] };
     const face = (base) => this.faceTexture(t, base);
-    if (t === 'pig' || t === 'cow' || t === 'sheep') {
+    if(t==='boar'){
+      parts.body=this.box(g,12,9,17,0,10,0,'#66503d');parts.head=this.box(g,8,7,8,0,12,-10,'#574232',{face:face('#77604b'),neck:true});
+      this.box(parts.head,6,3,3,0,0,-5,'#9b7b59');
+      for(const x of [-4,4])this.box(parts.head,1.5,4,2,x,0,-5,'#e4dab7');
+      for(const [x,z]of[[-4,-5],[4,-5],[-4,5],[4,5]])parts.legs.push(this.box(g,3,6,3,x,6,z,'#3b3229',{pivotTop:true}));
+      for(const z of [-5,0,5])this.box(parts.body,2,3,3,0,6,z,'#302c29');
+    }else if(t==='rabbit'){
+      parts.body=this.box(g,6,5,8,0,5,0,'#ac9274');parts.head=this.box(g,5,5,5,0,8,-5,'#bda386',{face:face('#bda386'),neck:true});
+      for(const x of [-1.5,1.5]){this.box(parts.head,1.5,6,2,x,5,0,'#c7ac8d');this.box(parts.head,.6,4,.5,x,5,-1.1,'#be8e84');}
+      for(const [x,z]of[[-2,-2],[2,-2],[-2,3],[2,3]])parts.legs.push(this.box(g,2,3,3,x,3,z,'#8b7359',{pivotTop:true}));
+      this.box(parts.body,3,3,3,0,1,5,'#e6ddcc');
+    }else if(t==='cave_spider'){
+      parts.body=this.box(g,11,5,10,0,5,2,'#30434b');parts.head=this.box(g,7,5,6,0,5,-6,'#25333c',{neck:true});
+      for(const x of [-2,0,2])this.box(parts.head,1,1,1,x,1,-3.2,'#d96352');
+      for(const side of [-1,1])for(let i=0;i<4;i++){const leg=this.box(g,9,1.4,1.4,side*8,5,-5+i*3,'#425b60');leg.rotation.z=side*.28;parts.legs.push(leg);}
+    }else if (t === 'pig' || t === 'cow' || t === 'sheep') {
       const legH = t === 'pig' ? 6 : 12, body = t === 'pig' ? '#f0a5a5' : t === 'cow' ? '#4a2f1f' : (m.sheared ? '#e2c8b8' : WOOL_COLORS[m.color]);
       const skin = t === 'pig' ? '#f0a5a5' : t === 'cow' ? '#4a2f1f' : '#c8b8a8';
       parts.body = this.box(g, 10, 8, 16, 0, legH + 4, 0, body);
@@ -7005,7 +7071,7 @@ const Mobs = {
         if (rng.chance(0.3)) {
           const lx = rng.int(16), lz = rng.int(16), x = cx * 16 + lx, z = cz * 16 + lz, y = c.height[lx * 16 + lz];
           if (world.getBlock(x, y - 1, z) === B.grass_block) {
-            const type = rng.pick(['pig', 'cow', 'sheep', 'chicken', 'sheep', 'cow']);
+            const type = rng.pick(['pig', 'cow', 'sheep', 'chicken', 'rabbit', 'boar', 'sheep', 'cow']);
             const n = rng.irange(2, 4);
             for (let i = 0; i < n; i++) { const sx = x + rng.irange(-3, 3), sz = z + rng.irange(-3, 3), sy = world.getHeight(sx, sz); if (this.canStand(sx, sy, sz, MOB_TYPES[type])) this.spawnMob(type, sx + 0.5, sy, sz + 0.5); }
           }
@@ -7021,7 +7087,7 @@ const Mobs = {
         const y = rng.chance(0.5) ? surface : rng.irange(5, Math.max(6, surface));
         const d = Math.sqrt(dist2(x, y, z, p.x, p.y, p.z));
         if (d > 24 && d < 70) {
-          const type = rng.pick(['zombie', 'zombie', 'skeleton', 'creeper']);
+          const type = y<surface-4&&rng.chance(.45)?'cave_spider':rng.pick(['zombie', 'zombie', 'skeleton', 'creeper']);
           if (this.canStand(x, y, z, MOB_TYPES[type]) && world.getLightLevel(x, y, z, Sky.dayFactor) < 8 && !world.getDef(x, y - 1, z).liquid) {
             const n = rng.irange(1, 3);
             for (let i = 0; i < n; i++) { const sx = x + rng.irange(-2, 2), sz = z + rng.irange(-2, 2); if (this.canStand(sx, y, sz, MOB_TYPES[type])) this.spawnMob(type, sx + 0.5, y, sz + 0.5); }
@@ -7051,9 +7117,11 @@ const Mobs = {
       if (m.dead) continue;
       const d = m.def;
       m.age++;
+      if(m.type==='chicken'&&m.age%2400===0&&Entities.list.length<192)Entities.spawnItem(m.x,m.y+.3,m.z,{name:'egg',count:1});
       const dist = Math.sqrt(dist2(m.x, m.y, m.z, p.x, p.y, p.z));
       if (dist > 110 || (d.hostile && dist > 40 && rng.chance(1 / 1200))) { this.remove(m); continue; }
       if (m.attackCooldown > 0) m.attackCooldown--;
+      m.anger=Math.max(0,(m.anger||0)-TICK_DT);const aggressive=d.hostile||(d.neutral&&m.anger>0);
       if (m.stateTimer > 0) m.stateTimer -= TICK_DT;
       m.lookTimer=Math.max(0,(m.lookTimer||0)-TICK_DT);m.lookCooldown=Math.max(0,(m.lookCooldown||0)-TICK_DT);
       if(d.passive&&m.lookCooldown<=0&&dist<7&&dist>1&&Math.abs(Motion.delta(m.yaw,Math.atan2(-(p.x-m.x),-(p.z-m.z))))<1.3&&this.lineOfSight(m)){
@@ -7068,7 +7136,7 @@ const Mobs = {
       if (feet.id === B.cactus && m.age % 10 === 0) this.hurt(m, 1, 'cactus');
       // Behaviour
       const canSeePlayer = !p.dead && !Player.isCreative() && dist < 24 && this.lineOfSight(m);
-      if (d.hostile && canSeePlayer) {
+      if (aggressive && canSeePlayer) {
         m.state = 'chase';m.lastSeen={x:p.x,z:p.z,time:3};
         const dx = p.x - m.x, dz = p.z - m.z, hd = Math.hypot(dx, dz) || 1;
         m.yaw = Math.atan2(-dx, -dz);
@@ -7081,9 +7149,9 @@ const Mobs = {
           if (m.fuse >= 0) { m.fuse--; if (m.fuse <= 0) { this.remove(m); Entities.explode(m.x, m.y + 0.5, m.z, 3); continue; } }
         } else {
           m.moveX = dx / hd; m.moveZ = dz / hd;
-          if (hd < 1.8 && Math.abs(p.y - m.y) < 2 && m.attackCooldown <= 0) { m.attackCooldown = 20; Player.damage(d.damage, 'was slain by a ' + d.name, [dx / hd * 6, 3, dz / hd * 6]); }
+          if (hd < 1.8 && Math.abs(p.y - m.y) < 2 && m.attackCooldown <= 0) { m.attackCooldown = 20; Player.damage(d.damage, 'was slain by a ' + d.name, [dx / hd * 6, 3, dz / hd * 6],{x:m.x,z:m.z}); }
         }
-      } else if(d.hostile&&m.lastSeen&&m.lastSeen.time>0){
+      } else if(aggressive&&m.lastSeen&&m.lastSeen.time>0){
         m.lastSeen.time-=TICK_DT;m.fuse=-1;
         const dx=m.lastSeen.x-m.x,dz=m.lastSeen.z-m.z,l=Math.hypot(dx,dz);m.state='investigate';
         if(l>1){m.moveX=dx/l;m.moveZ=dz/l;m.yaw=Math.atan2(-dx,-dz);}else{m.moveX=m.moveZ=0;m.lastSeen.time=0;m.stateTimer=1;}
@@ -7104,8 +7172,8 @@ const Mobs = {
       }
       // Food attention is gameplay, not just a visual glance. Animals follow
       // species-appropriate food and stop at a comfortable distance.
-      const held=Player.held('main'),off=Player.held('off'),food=m.type==='pig'?['carrot']:m.type==='chicken'?['wheat_seeds']:['wheat'];
-      if(d.passive&&dist<10&&[held,off].some(s=>s&&food.includes(s.name))&&this.lineOfSight(m)&&m.state!=='flee'){
+      const held=Player.held('main'),off=Player.held('off'),food=['pig','boar','rabbit'].includes(m.type)?['carrot']:m.type==='chicken'?['wheat_seeds']:['wheat'];
+      if(d.passive&&!aggressive&&dist<10&&[held,off].some(s=>s&&food.includes(s.name))&&this.lineOfSight(m)&&m.state!=='flee'){
         const dx=p.x-m.x,dz=p.z-m.z,l=Math.hypot(dx,dz)||1;m.state='follow';m.stateTimer=.3;m.moveX=l>2?dx/l:0;m.moveZ=l>2?dz/l:0;m.yaw=Math.atan2(-dx,-dz);
       }
       // Local obstacle/hazard steering with persistent side preference avoids tick-to-tick jitter.
@@ -7214,7 +7282,8 @@ const Mobs = {
     m.health -= amount; m.hurtTimer = 0.35;
     if (kb) { m.vx += kb[0]; m.vy += kb[1]; m.vz += kb[2]; }
     this.updateHealthBar(m);
-    if (m.def.passive) { m.state = 'flee'; m.stateTimer = 4; m.fleeFrom = [player.x, player.y, player.z]; }
+    if(m.def.neutral&&['player','arrow'].includes(source)){m.anger=12;m.state='chase';m.stateTimer=0;}
+    else if (m.def.passive) { m.state = 'flee'; m.stateTimer = 4; m.fleeFrom = [player.x, player.y, player.z]; }
     if (m.health <= 0) this.kill(m);
   },
   kill(m) {
@@ -7418,13 +7487,14 @@ const RandomTicks = {
     for (let dx = -4; dx <= 4 && !wet; dx++) for (let dz = -4; dz <= 4 && !wet; dz++) for (let dy = 0; dy <= 1; dy++) if (world.getBlock(x + dx, y + dy, z + dz) === B.water) { wet = true; break; }
     if (wet) { if (meta !== 7) world.setMeta(x, y, z, 7); }
     else if (meta > 0) world.setMeta(x, y, z, meta - 1);
-    else if (world.getBlock(x, y + 1, z) !== B.wheat) world.setBlock(x, y, z, B.dirt, 0);
+    else if (![B.wheat,B.carrot_crop].includes(world.getBlock(x, y + 1, z))) world.setBlock(x, y, z, B.dirt, 0);
   };
   bn.wheat.onRandomTick = (x, y, z, meta) => {
     if (meta >= 7 || RandomTicks.lightAbove(x, y - 1, z) < 9) return;
     const moist = world.getMeta(x, y - 1, z) > 0;
     if (rng.chance(moist ? 0.3 : 0.12)) world.setMeta(x, y, z, meta + 1);
   };
+  bn.carrot_crop.onRandomTick=bn.wheat.onRandomTick;
   for (const w of ['oak', 'birch', 'spruce']) bn[w + '_sapling'].onRandomTick = (x, y, z) => {
     if (RandomTicks.lightAbove(x, y - 1, z) < 9 || !rng.chance(0.15)) return;
     world.setBlock(x, y, z, AIR, 0);
@@ -7773,7 +7843,7 @@ const HUD = {
     if (p.headInWater || p.air < 300) { const bubbles = Math.ceil(p.air / 30); for (let i = 0; i < bubbles; i++) this.glyph(ctx, this.BUBBLE, 100 + (9 - i) * 8, 2, '#9fd8ff'); }
   },
   update(dt) {
-    PlayerExperience.update(dt);
+    PlayerExperience.update(dt);CombatFeedback.update(dt);
     $('offhand-hud').disabled=!Input.active();
     const now = performance.now();
     this.frames++; this.uiTimer += dt;
@@ -8204,7 +8274,7 @@ const Game = {
   last: 0, tickAccum: 0, autosave: 0, fov: 70,
   init() {
     this.canvas = $('gl');
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer = RendererChoice.create(this.canvas);
     this.renderer.setPixelRatio(RenderQuality.ratio());
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.05, 600);
@@ -8217,7 +8287,7 @@ const Game = {
     Events.on('atlasRebuilt', () => Blocks.resolveTiles(Atlas));
     Mesher.init(); ChunkManager.init(this.scene); Entities.init(this.scene); Mobs.init(this.scene); Particles.init(this.scene);
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
-    Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); AudioSystem.init();
+    Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); RendererChoice.init(); AudioSystem.init();
     WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
     TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init(); PlayerExperience.init(); Events.on('worldReset',()=>BowDraw.cancel());
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
@@ -8797,7 +8867,7 @@ const BowDraw = {
       if (!Player.isCreative() && !Inventory.removeItem(player.inventory,'arrow',1)) return;
       const eye=Player.eye(),dir=Player.lookDir(),power=(charge*charge+2*charge)/3,speed=10+20*power;
       Entities.spawnArrow(eye[0],eye[1]-.1,eye[2],dir[0]*speed,dir[1]*speed,dir[2]*speed,'player',2+3*power);
-      Inventory.damageHeldTool();Interaction.attackCooldown=.2;HUD.refreshHotbar();
+      Inventory.damageHeldTool();CombatFeedback.recover(.2);HUD.refreshHotbar();
       Events.emit('bowReleased',charge);
     });
   },
@@ -9102,6 +9172,110 @@ const Chat = {
 };
 
 /* GAME_FEATURES_END */
+
+/* SURVIVAL_COMBAT_BEGIN */
+/* Native combat feedback and renderer selection. No extra loop or mod patches. */
+const RendererChoice = {
+  key:'voxelcraft_renderer_v1', requested:'auto', pending:'auto', storageOK:true,
+  valid(value){return ['auto','webgl2','webgl1'].includes(value);},
+  create(canvas) {
+    try{const value=localStorage.getItem(this.key);if(this.valid(value))this.requested=value;}catch(_){this.storageOK=false;}
+    this.pending=this.requested;
+    const attributes={alpha:true,depth:true,stencil:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:'high-performance'};
+    let context=null;
+    if(this.requested!=='webgl1')context=canvas.getContext('webgl2',attributes);
+    if(!context)context=canvas.getContext('webgl',attributes)||canvas.getContext('experimental-webgl',attributes);
+    if(!context&&this.requested==='webgl1')context=canvas.getContext('webgl2',attributes);
+    if(!context)throw Error('No supported WebGL rendering context is available.');
+    return new THREE.WebGLRenderer({canvas,context,...attributes});
+  },
+  init() {
+    $('rendering-engine').onchange=e=>{
+      if(!this.valid(e.target.value))return;
+      const previous=this.pending;this.pending=e.target.value;
+      try{localStorage.setItem(this.key,this.pending);this.storageOK=true;}
+      catch(_){this.storageOK=false;this.pending=previous;}
+      this.sync();
+    };
+    $('renderer-restart').onclick=()=>{if(!Game.running&&this.storageOK&&this.pending!==this.requested)location.reload();};
+    this.sync();
+  },
+  sync() {
+    if(!$('rendering-engine')||!Game.renderer)return;
+    $('rendering-engine').value=this.pending;
+    const actual=Game.renderer.capabilities.isWebGL2?'WebGL2':'WebGL1';
+    const pending=this.pending!==this.requested;
+    $('renderer-status').textContent=`Active: Three.js r${THREE.REVISION} / ${actual}. `+
+      (!this.storageOK?'Browser storage is blocked; selection was not saved.':pending?
+      (Game.running?'Choice saved. Save & quit to title, then restart to apply.':'Choice saved. Restart to apply.'):
+      this.requested!=='auto'&&this.requested!==actual.toLowerCase()?`${this.requested.toUpperCase()} unavailable; using ${actual} fallback.`:'Auto prefers WebGL2; WebGL1 is a compatibility option, not a guaranteed speed boost.')+
+      ' Both use Three.js. Babylon/WebGPU are not implemented.';
+    $('renderer-restart').disabled=Game.running||!pending||!this.storageOK;
+  }
+};
+
+const ShieldGuard = {
+  hand() {
+    if(!Input.active()||BowDraw.stack||player.dead)return null;
+    if(Input.keys.KeyV)return Player.held('off')?.name==='shield'?'off':null;
+    if(!Input.buttons[2])return null;
+    const main=Player.held('main');
+    if(main?.name==='shield')return 'main';
+    // Main-hand food, placement, bow and special tools keep their use priority.
+    const kind=main&&Items.get(main.name)?.tool?.kind;
+    if(Player.held('off')?.name==='shield'&&(!main||kind==='sword'||kind==='axe'||kind==='pickaxe'))return 'off';
+    return null;
+  },
+  block(amount,impact) {
+    const hand=this.hand();if(!hand||!impact||!Number.isFinite(impact.x)||!Number.isFinite(impact.z))return false;
+    const dx=impact.x-player.x,dz=impact.z-player.z,length=Math.hypot(dx,dz);
+    if(length<.001)return false;
+    const forward=Player.forward();
+    // A 120-degree frontal cone. Explicit source positions only: falls/fire and
+    // unknown mod damage never become blockable by accident.
+    if((forward[0]*dx+forward[2]*dz)/length<.5)return false;
+    const stack=Player.held(hand);
+    if(!Player.isCreative()){
+      stack.dur=(stack.dur||0)+Math.max(1,Math.ceil(amount));
+      if(stack.dur>=Items.get('shield').tool.durability){Player.setHeld(null,hand);HUD.message('Shield broke!');}
+    }
+    player.damageTimer=.18;player.exhaustion+=.08;
+    HUD.refreshHotbar();CombatFeedback.blocked=.45;Events.emit('shieldBlocked',amount,hand);
+    return true;
+  },
+  pose() {
+    const hand=this.hand();if(!hand)return;
+    Avatar.arms[hand==='off'?0:1].rotation.x=1.1;
+    const root=hand==='off'?Avatar.offHand:Avatar.hand;
+    if(hand==='off'){root.position.y+=.15;root.position.x+=Game.camera.aspect<.8?-.035:.10;root.rotation.y=-.55;}
+    else{root.position.x+=Game.camera.aspect<.8?.025:-.16;root.position.y+=.14;root.rotation.y=.55;}
+  }
+};
+
+const CombatFeedback = {
+  duration:.32, blocked:0,
+  recover(seconds){Interaction.attackCooldown=seconds;this.duration=seconds;},
+  update(dt) {
+    this.blocked=Math.max(0,this.blocked-dt);
+    const active=Input.active(),guard=ShieldGuard.hand(),remaining=Math.max(0,Interaction.attackCooldown);
+    const visible=Settings.value.attackIndicator&&active&&(remaining>0||Interaction.targetMob||Interaction.targetRuntime||guard||this.blocked>0);
+    const element=$('attack-readiness');element.hidden=!visible;
+    if(!visible)return;
+    const progress=clamp(1-remaining/Math.max(.001,this.duration),0,1),percent=Math.round(progress*100);
+    element.firstElementChild.style.transform=`scaleX(${progress})`;
+    element.classList.toggle('ready',remaining<=0);
+    element.setAttribute('aria-valuenow',String(percent));
+    element.setAttribute('aria-valuetext',guard?'Shield raised':remaining>0?`Attack recovering: ${percent}%`:'Attack ready');
+    element.lastElementChild.textContent=this.blocked>0?'Blocked':guard?'Guard':remaining>0?'Recovering':'Ready';
+  }
+};
+
+const CarrotCrop = {
+  canPlant(t){return !!t&&t.face===FACE_PY&&world.getBlock(t.x,t.y,t.z)===B.farmland&&world.getBlock(t.x,t.y+1,t.z)===AIR;},
+  plant(t){if(!this.canPlant(t))return false;world.setBlock(t.x,t.y+1,t.z,B.carrot_crop,0);Inventory.consumeHeld();return true;}
+};
+
+/* SURVIVAL_COMBAT_END */
 
 /* Runtime extensions are trusted main-realm code, not a security sandbox. */
 const RuntimeUtil = {
@@ -9462,7 +9636,7 @@ class RuntimeHost {
 const VoxelRuntime=new RuntimeHost();
 Object.defineProperty(window,'VoxelRuntime',{value:VoxelRuntime,writable:false,configurable:false,enumerable:true});
 // Bootstrap lexical engine ownership once. Further registrations are automatic.
-for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,CoreCompute,Input,AudioSystem,Save,Worlds,Nether,Structures,ControlLayout,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,WorldAtmosphere,DeepOcean,Beds,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack,BowDraw,RenderPipeline}))VoxelRuntime.registerSystem('engine:'+id,value);
+for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,CoreCompute,Input,AudioSystem,Save,Worlds,Nether,Structures,ControlLayout,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,WorldAtmosphere,DeepOcean,Beds,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack,BowDraw,RenderPipeline,RendererChoice,ShieldGuard,CombatFeedback,CarrotCrop}))VoxelRuntime.registerSystem('engine:'+id,value);
 class NetherDimension extends RuntimeDimension {constructor(options){super(options);this.spawn=[.5,50,3.5];this.terrainTask='engine.nether';}}
 VoxelRuntime.classes.register('engine:NetherDimension',NetherDimension,{metadata:{native:true}});
 for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});
@@ -11567,8 +11741,8 @@ window.addEventListener('beforeunload', () => { if (Game.running && Game.ready) 
    // STUB: Wall-torch tilt rendering (wall torches render as offset upright boxes).
    // STUB: Resource-pack entity textures for mobs (Mobs.buildModel uses procedural colours).
    // STUB: Dyes / coloured wool crafting (only white wool is craftable; colours drop from sheep).
-   // STUB: Throwable snowballs and eggs; chickens laying eggs.
-   // STUB: Carrots/potatoes/melons/pumpkin stems as crops (items exist as food only).
+   // STUB: Throwable snowballs and eggs. Chickens now lay eggs.
+   // STUB: Potato/melon/pumpkin stem crops. Carrot crops are implemented.
    // Armour/equipment is implemented (Equipment/Avatar); XP remains future work.
    // STUB: Recorded creature voices and music assets (procedural action/ambient audio is implemented).
    ========================================================================== */
