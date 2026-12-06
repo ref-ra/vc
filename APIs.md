@@ -334,7 +334,7 @@ These implementation systems add no new permission or worker/render pipeline.
 Boat snapshots include `wood` (`oak`, `birch`, `spruce`), finite position/yaw
 and health; aquatic snapshots include `species` (`fish`, `turtle`, `crab`,
 `jellyfish`), `variant` (0–7), position/yaw and health. Import validation checks
-these fields in active and stored dimensions. Riding and fishing are transient.
+these fields in active and stored dimensions. Riding, fishing charge/flight and aquatic wander goals/velocities are transient.
 
 `Survey.parse(tokens)` validates three numeric/relative coordinates.
 `Survey.teleport(destination, structure=false)` starts guarded asynchronous travel,
@@ -344,8 +344,12 @@ travel on a world change. Structure lookup is bounded and not guaranteed to find
 a site; custom dimensions cannot implicitly generate overworld terrain.
 
 The existing event bus emits `fishingCatch` with `{item, treasure}` only on
-a successful resolved minigame. `Fishing.cancel()` removes transient cast
-resources without generating rewards. Clock faces use existing actor-light sampling.
+a successful resolved minigame. `Fishing.use()` begins a held charge; `Fishing.update(dt)` advances charge,
+releases the ballistic float when the initiating control is released, and runs
+the bite/minigame state. `Fishing.draw`/`Fishing.charge` are transient aiming state;
+`Fishing.state.phase` is `flight`, `wait`, `bite` or `reel` while cast.
+`Fishing.cancel()` removes transient cast/charge resources and restores aim FOV
+without generating rewards or accidentally launching the float. Clock faces use existing actor-light sampling.
 Maintain the embedded modules with `node tools/sync-waterways.cjs` / `--check`;
 chat command maintenance also uses `tools/sync-game-features.cjs`. See
 [waterways controls and scope](docs/WATERWAYS-AND-NAVIGATION.md).

@@ -30,9 +30,11 @@ Craft a clock: four gold ingots around redstone. Hold for numeric time.
 Craft an oak/birch/spruce boat: five matching planks in a U.
 Use open water to launch, Use the boat to board, Sneak/Down to leave.
 Craft a fishing rod: three diagonal sticks and two string at the right.
-Cast into deep open water; release Use, tap on BITE, then hold/release
-Use to keep the marker in the green zone. Win fish or rare treasure.
-Eight fish variants, turtles, crabs and jellyfish inhabit loaded water.
+Hold Use to charge and zoom; RELEASE to cast the float into deep water.
+More charge casts farther. Tap on BITE, then hold/release Use to keep
+the marker in the green zone. Win fish or rare treasure.
+Fish/turtles/jellyfish swim freely up/down and sideways; crabs crawl.
+Water/lava cannot be mined; buckets still collect/place liquids.
 Read WATERWAYS-AND-NAVIGATION.md for exact controls/recipes/limits.
 Prior dungeon/survival/rendering features remain. Engineering is DESIGN ONLY.
 

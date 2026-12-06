@@ -16,6 +16,13 @@ test('coordinates, verified travel, live clock and native waterways',{timeout:30
    for(let cx=-2;cx<=2;cx++)for(let cz=-2;cz<=2;cz++){const c=new Chunk(cx,cz);c.state=CH_LIT;c.sky.fill(15);for(let x=0;x<16;x++)for(let z=0;z<16;z++)for(let y=0;y<=63;y++)c.blocks[bidx(x,y,z)]=y===0?B.bedrock:y===63?B.grass_block:B.stone;c.recomputeHeights();world.chunks.set(c.key,c);}world.lastChunk=null;
    for(let x=-12;x<=12;x++)for(let z=-20;z<=12;z++)for(let y=60;y<=63;y++){const c=world.chunkAt(x,z);c.blocks[bidx(x&15,y,z&15)]=B.water;c.meta[bidx(x&15,y,z&15)]=0;}
    Player.reset([.5,64,18.5]);player.yaw=0;player.pitch=-.2;player.inventory.fill(null);player.inventory[0]={name:'fishing_rod',count:1};Input.reset();ChunkManager.pcx=0;ChunkManager.pcz=1;ChunkManager.needsScan=false;
+  };
+  window.waterCast=(power=1)=>{
+   Input.buttons[2]=true;Fishing.latch=false;Fishing.use();
+   for(let n=0;n<Math.ceil(power*11);n++)Fishing.update(.1);
+   Input.buttons[2]=false;Fishing.update(.016);
+   for(let n=0;n<240&&Fishing.state?.phase==='flight';n++)Fishing.update(.016);
+   return Fishing.state;
   };waterReset();
  });
  await t.test('settings shows live floor coordinates/dimension, copies plain coordinates and offers a selected-text fallback',async()=>{
@@ -93,30 +100,55 @@ test('coordinates, verified travel, live clock and native waterways',{timeout:30
    Game.ready=true;await VoxelRuntime.dimensions.transition('engine:overworld');const restored=Watercraft.list()[0]?.wood==='birch'&&AquaticLife.list()[0]?.species==='turtle';Game.ready=true;const save=Save.serialize();Save.validate(save);VoxelRuntime.dimensions.reset();return {isolated,restored,rider:Watercraft.riding===null};
   });assert.deepEqual(r,{isolated:true,restored:true,rider:true});
  });
- await t.test('fishing requires deep open water, latches held Use, and premature reeling actually loses the cast',async()=>{
+ await t.test('fishing charges and zooms while held, casts a moving float only on release and rejects land',async()=>{
   const r=await page.evaluate(()=>{
-   waterReset();player.pitch=.5;Input.buttons[2]=true;Fishing.use();const invalid=Fishing.state===null;
-   player.pitch=-.2;Fishing.latch=false;Fishing.use();const cast=Fishing.state?.phase==='wait',state=Fishing.state;Fishing.use();const latched=Fishing.state===state;
-   Input.buttons[2]=false;Fishing.update(.01);Input.buttons[2]=true;Fishing.use();return {invalid,cast,latched,cleared:Fishing.state===null,dur:player.inventory[0].dur};
-  });assert.ok(r.invalid&&r.cast&&r.latched&&r.cleared,JSON.stringify(r));assert.equal(r.dur,1);
+   waterReset();Input.buttons[2]=true;Fishing.use();for(let i=0;i<11;i++)Fishing.update(.1);
+   const charging=!!Fishing.draw&&!Fishing.state&&Fishing.charge>.99&&Player.fovTarget<Settings.value.fov-11;
+   const d=Fishing.draw;Fishing.use();const latched=Fishing.draw===d;
+   Input.buttons[2]=false;Fishing.update(.016);const flight=Fishing.state?.phase==='flight',z=Fishing.state?.z;Fishing.update(.1);const moves=Fishing.state?.z<z;
+   for(let i=0;i<240&&Fishing.state?.phase==='flight';i++)Fishing.update(.016);const cast=Fishing.state?.phase==='wait';
+   const resetZoom=Fishing.charge===0&&Player.fovTarget===Settings.value.fov;Input.buttons[2]=true;Fishing.use();const cleared=!Fishing.state&&player.inventory[0].dur===1;
+   Fishing.cancel();Input.buttons[2]=false;Fishing.update(.01);player.pitch=-1;waterCast();const land=!Fishing.state;
+   return {charging,latched,flight,moves,cast,resetZoom,cleared,land};
+  });for(const [key,v]of Object.entries(r))assert.equal(v,true,key+JSON.stringify(r));
+ });
+ await t.test('cast power changes range, taps spend nothing, and swept float flight cannot pass through a wall',async()=>{
+  const r=await page.evaluate(()=>{
+   const ranges=[];for(const power of [.3,1]){waterReset();player.z=14.5;const s=waterCast(power);ranges.push(s?.phase==='wait'?14.5-s.z:0);}
+   waterReset();Input.buttons[2]=true;Fishing.use();Fishing.update(.03);Input.buttons[2]=false;Fishing.update(.016);const tap=!Fishing.draw&&!Fishing.state&&!player.inventory[0].dur;
+   for(let x=-2;x<=2;x++)for(let y=63;y<69;y++)world.setBlock(x,y,16,B.stone);waterCast();const wall=!Fishing.state&&!player.inventory.some(s=>s?.name==='raw_fish');
+   return {ranges,tap,wall};
+  });assert.ok(r.ranges[0]>0&&r.ranges[1]>r.ranges[0]+1,JSON.stringify(r));assert.ok(r.tap&&r.wall,JSON.stringify(r));
  });
  await t.test('fishing bite window, pressure skill game, fish/rare treasure delivery and failure have real outcomes',async()=>{
   const r=await page.evaluate(()=>{
    waterReset();const results=[];for(const chance of [.9,.001]){
-    Input.buttons[2]=true;Fishing.latch=false;Fishing.use();const s=Fishing.state;s.chance=chance;s.wait=0;Input.buttons[2]=false;Fishing.update(.01);const bite=s.phase==='bite';Input.buttons[2]=true;Fishing.use();const hooked=s.phase==='reel';
+    const s=waterCast();s.chance=chance;s.wait=0;Input.buttons[2]=false;Fishing.update(.01);const bite=s.phase==='bite';Input.buttons[2]=true;Fishing.use();const hooked=s.phase==='reel';
     for(let i=0;i<1500&&Fishing.state;i++){const target=.5+Math.sin((s.timer+.016)*1.8+s.motion)*.27;Input.buttons[2]=s.needle<target;Fishing.update(.016);}results.push({bite,hooked,done:Fishing.state===null});
    }
    const fish=player.inventory.some(s=>s?.name==='raw_fish'),treasure=player.inventory.some(s=>s?.name==='diamond');
-   Input.buttons[2]=true;Fishing.latch=false;Fishing.use();Fishing.state.wait=0;Input.buttons[2]=false;Fishing.update(.01);for(let i=0;i<120;i++)Fishing.update(.016);const missed=!Fishing.state;
+   waterCast();Fishing.state.wait=0;Input.buttons[2]=false;Fishing.update(.01);for(let i=0;i<120;i++)Fishing.update(.016);const missed=!Fishing.state;
    const rare=Array.from({length:10000},(_,i)=>Fishing.roll(i/10000)).filter(n=>n!=='raw_fish').length;return {results,fish,treasure,missed,rare,dur:player.inventory[0].dur};
   });for(const row of r.results)assert.ok(row.bite&&row.hooked&&row.done,JSON.stringify(r));assert.ok(r.fish&&r.treasure&&r.missed,JSON.stringify(r));assert.equal(r.rare,500);assert.equal(r.dur,3);
  });
  await t.test('fishing cancels cleanly on inventory/input/world lifecycle changes and never farms while paused',async()=>{
   const r=await page.evaluate(()=>{
-   waterReset();Input.buttons[2]=true;Fishing.use();const s=Fishing.state;player.inventory[0]={name:'clock',count:1};Fishing.update(.016);const swapped=!Fishing.state&&!s.bobber.parent&&!s.line.parent;
-   player.inventory[0]={name:'fishing_rod',count:1};Fishing.latch=false;Fishing.use();Input.reset();const input=!Fishing.state&&$('fishing-panel').hidden;
+   waterReset();waterCast();const s=Fishing.state;player.inventory[0]={name:'clock',count:1};Fishing.update(.016);const swapped=!Fishing.state&&!s.bobber.parent&&!s.line.parent;
+   player.inventory[0]={name:'fishing_rod',count:1};Input.buttons[2]=true;Fishing.latch=false;Fishing.use();Input.reset();const input=!Fishing.state&&!Fishing.draw&&Fishing.charge===0&&$('fishing-panel').hidden;
    return {swapped,input,empty:!Save.serialize().fishing};
   });assert.deepEqual(r,{swapped:true,input:true,empty:true});
+ });
+ await t.test('offhand rod charges/releases independently and item changes, pause or touch cancellation never cast',async()=>{
+  const r=await page.evaluate(()=>{
+   waterReset();player.inventory[0]={name:'clock',count:1};player.offhand[0]={name:'fishing_rod',count:1};Input.keys.KeyV=true;Player.withHand('off',()=>Fishing.use());for(let i=0;i<11;i++)Fishing.update(.1);
+   const off=Fishing.draw?.hand==='off'&&Fishing.charge>.99;Input.keys.KeyV=false;Fishing.update(.016);const flight=Fishing.state?.hand==='off'&&Fishing.state.phase==='flight';Fishing.cancel();
+   const cancelled=[];for(const reason of ['swap','pause','reset']){
+    waterReset();Input.buttons[2]=true;Fishing.use();Fishing.update(.1);
+    if(reason==='swap')player.inventory[0]={name:'clock',count:1};else if(reason==='pause')Game.paused=true;else Input.reset();
+    Fishing.update(.016);cancelled.push(!Fishing.draw&&!Fishing.state&&Fishing.charge===0&&Player.fovTarget===Settings.value.fov);
+   }
+   Game.paused=false;return {off,flight,cancelled};
+  });assert.ok(r.off&&r.flight&&r.cancelled.every(Boolean),JSON.stringify(r));
  });
  await t.test('fish variants and other aquatic animals use distinct bounded models, stay in water and drop real fish',async()=>{
   const r=await page.evaluate(()=>{
@@ -126,9 +158,61 @@ test('coordinates, verified travel, live clock and native waterways',{timeout:30
    const fish=VoxelRuntime.objects.spawn('engine:Aquatic',{x:0,y:61,z:0,species:'fish',variant:3,yaw:0});player.inventory[0]={name:'iron_sword',count:1};fish.interact({action:'attack'});return {rows,drop:Entities.list.some(e=>e.stack?.name==='raw_fish'),removed:!VoxelRuntime.objects.records.has(fish)};
   });assert.equal(r.rows.length,11);for(const row of r.rows)assert.ok(row.water&&row.finite&&row.meshes===2,JSON.stringify(row));assert.ok(r.drop&&r.removed);
  });
+ await t.test('aquatic swimmers ascend, dive and move in both horizontal axes instead of staying on spawn planes',async()=>{
+  const r=await page.evaluate(()=>{
+   waterReset();const rows=[];
+   for(const species of ['fish','turtle','jellyfish']){
+    const o=VoxelRuntime.objects.spawn('engine:Aquatic',{x:0,y:61,z:0,species,variant:2,yaw:0});
+    for(const delta of [[2,1.4,2],[-2,-1.4,-2]]){
+     const start=[o.x,o.y,o.z];o.vx=o.vy=o.vz=0;o.goal={x:o.x+delta[0],y:o.y+delta[1],z:o.z+delta[2]};o.timer=20;
+     for(let i=0;i<120;i++)o.update(1/60);
+     rows.push({species,delta:[o.x-start[0],o.y-start[1],o.z-start[2]],water:o.clearWater(o.x,o.y,o.z)});
+    }
+    VoxelRuntime.objects.destroy(o);
+   }
+   return rows;
+  });for(let i=0;i<r.length;i++){const row=r[i],sign=i%2?-1:1;assert.ok(row.water&&row.delta.every(d=>d*sign>.12),JSON.stringify(row));}
+ });
+ await t.test('autonomous fish/turtles/jellyfish explore the water volume and crabs descend to crawl on the seabed',async()=>{
+  const r=await page.evaluate(()=>{
+   waterReset();const rows=[];
+   for(const species of AquaticLife.species){
+    const o=VoxelRuntime.objects.spawn('engine:Aquatic',{x:0,y:61,z:0,species,variant:0,yaw:0}),min=[0,61,0],max=[0,61,0];let contained=true;
+    for(let i=0;i<1800;i++){o.update(.05);const p=[o.x,o.y,o.z];for(let a=0;a<3;a++){min[a]=Math.min(min[a],p[a]);max[a]=Math.max(max[a],p[a]);}contained&&=o.clearWater(...p);}
+    rows.push({species,span:max.map((v,a)=>v-min[a]),y:o.y,contained});VoxelRuntime.objects.destroy(o);
+   }
+   return rows;
+  });for(const row of r){assert.ok(row.contained&&row.span[0]>.5&&row.span[2]>.5,JSON.stringify(row));if(row.species==='crab')assert.ok(row.y<60.3,JSON.stringify(row));else assert.ok(row.span[1]>.5,JSON.stringify(row));}
+ });
+ await t.test('blocked ascent does not freeze swimming, banks retain the whole body and nearby obstacles are avoided',async()=>{
+  const r=await page.evaluate(()=>{
+   waterReset();const o=VoxelRuntime.objects.spawn('engine:Aquatic',{x:0,y:63.59,z:0,species:'fish',variant:0,yaw:0});o.goal={x:4,y:66,z:4};o.timer=20;
+   for(let i=0;i<240;i++)o.update(1/60);const surface=o.y+o.h<64.01,moved=Math.hypot(o.x,o.z)>.5;
+   o.x=11.69;o.y=61;o.z=0;o.vx=o.vy=o.vz=0;o.goal={x:16,y:62,z:5};o.timer=20;let contained=true;
+   for(let i=0;i<600;i++){o.update(1/60);contained&&=o.clearWater(o.x,o.y,o.z);}
+   const changed=Math.abs(o.z)>.1;
+   const t=VoxelRuntime.objects.spawn('engine:Aquatic',{x:12.49,y:61,z:0,species:'turtle',variant:0,yaw:0});const embedded=!t.clearWater(t.x,t.y,t.z);for(let i=0;i<60;i++)t.update(1/60);const recovered=embedded&&t.clearWater(t.x,t.y,t.z)&&t.x<12.4;
+   world.setBlock(0,61,0,AIR);const dryMiddle=!t.clearWater(.5,61,.5);
+   return {surface,moved,contained,changed,recovered,dryMiddle};
+  });for(const [k,v]of Object.entries(r))assert.equal(v,true,k+JSON.stringify(r));
+ });
+ await t.test('water and lava cannot be mined or broken in survival/creative while buckets still collect water',async()=>{
+  const r=await page.evaluate(()=>{
+   waterReset();const rows=[];
+   for(const mode of ['survival','creative'])for(const name of ['fishing_rod','bucket','oak_boat']){
+    Game.mode=mode;player.inventory[0]={name,count:1};Interaction.target={x:0,y:63,z:0,face:FACE_PY};Interaction.useCooldown=0;
+    for(let i=0;i<180;i++)Interaction.mine(.1);Interaction.breakBlock(0,63,0,true);
+    rows.push({mode,name,water:world.getBlock(0,63,0)===B.water,crack:!Interaction.breaking});
+   }
+   world.setBlock(2,64,16,B.lava);Interaction.breakBlock(2,64,16,false);const lava=world.getBlock(2,64,16)===B.lava;
+   Game.mode='survival';player.inventory[0]={name:'bucket',count:1};Player.withHand('main',()=>Items.get('bucket').onUse({x:0,y:63,z:0}));const bucket=world.getBlock(0,63,0)===AIR&&player.inventory.some(s=>s?.name==='water_bucket');
+   world.setBlock(0,63,0,B.stone);Interaction.breakBlock(0,63,0,false);const solid=world.getBlock(0,63,0)===AIR;
+   return {rows,lava,bucket,solid};
+  });for(const row of r.rows)assert.ok(row.water&&row.crack,JSON.stringify(row));assert.ok(r.lava&&r.bucket&&r.solid,JSON.stringify(r));
+ });
  await t.test('water life spawns only in loaded aquatic habitat, caps population and does not alter custom dimensions',async()=>{
   const r=await page.evaluate(()=>{
-   waterReset();for(let i=0;i<400;i++)AquaticLife.update(2);const count=AquaticLife.list().length,water=AquaticLife.list().every(o=>Physics.inFluid(o.x,o.y+.1,o.z,B.water));
+   waterReset();for(let i=0;i<400;i++)AquaticLife.update(2);const count=AquaticLife.list().length,water=AquaticLife.list().every(o=>o.clearWater(o.x,o.y,o.z));
    const active=VoxelRuntime.dimensions.active;try{VoxelRuntime.dimensions.active='test:custom';for(let i=0;i<50;i++)AquaticLife.update(2);}finally{VoxelRuntime.dimensions.active=active;}return {count,water,unchanged:AquaticLife.list().length===count};
   });assert.ok(r.count>0&&r.count<=18&&r.water&&r.unchanged,JSON.stringify(r));
  });
@@ -137,9 +221,26 @@ test('coordinates, verified travel, live clock and native waterways',{timeout:30
   await page.evaluate(()=>{waterReset();document.body.classList.add('touch','playing');$('hud').style.display='';TouchControls.sync();Interaction.useCooldown=0;});
   const client=await page.context().newCDPSession(page),button=page.locator('#touch-actions [data-mouse="2"]'),rect=await button.boundingBox();assert.ok(rect);
   const down=()=>client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:rect.x+rect.width/2,y:rect.y+rect.height/2,radiusX:1,radiusY:1,force:1,id:9}]}),up=()=>client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await down();await page.waitForFunction(()=>Input.buttons[2],null,{timeout:3000});const cast=await page.evaluate(()=>{Interaction.update(.016);const eye=Player.eye(),dir=Player.lookDir();return {phase:Fishing.state?.phase,buttons:Input.buttons,active:Input.active(),latch:Fishing.latch,held:Player.held(),hit:Interaction.raycast(...eye,...dir,14,true),messages:$('msgs').textContent,pitch:player.pitch};});assert.equal(cast.phase,'wait',JSON.stringify(cast));
-  await up();await page.evaluate(()=>{Fishing.update(.016);Fishing.state.wait=0;Fishing.update(.016);Interaction.useCooldown=0;});
-  await down();await page.waitForFunction(()=>Input.buttons[2],null,{timeout:3000});const r=await page.evaluate(()=>{Interaction.update(.016);return {hooked:Fishing.state?.phase==='reel',using:Input.buttons[2]};});await up();await page.evaluate(()=>Fishing.cancel());await client.detach();assert.deepEqual(r,{hooked:true,using:true});
+  await down();await page.waitForFunction(()=>Input.buttons[2],null,{timeout:3000});const draw=await page.evaluate(()=>{Interaction.update(.016);for(let i=0;i<11;i++)Fishing.update(.1);return {charging:!!Fishing.draw,empty:!Fishing.state,charge:Fishing.charge,zoom:Player.fovTarget<Settings.value.fov};});assert.ok(draw.charging&&draw.empty&&draw.charge>.99&&draw.zoom,JSON.stringify(draw));
+  await up();await page.waitForFunction(()=>!Input.buttons[2]);const flight=await page.evaluate(()=>{Fishing.update(.016);return Fishing.state?.phase;});assert.equal(flight,'flight');
+  await page.evaluate(()=>{for(let i=0;i<240&&Fishing.state?.phase==='flight';i++)Fishing.update(.016);});assert.equal(await page.evaluate(()=>Fishing.state?.phase),'wait');
+  await page.evaluate(()=>{Fishing.state.wait=0;Fishing.update(.016);Interaction.useCooldown=0;});
+  await down();await page.waitForFunction(()=>Input.buttons[2],null,{timeout:3000});const r=await page.evaluate(()=>{Interaction.update(.016);return {hooked:Fishing.state?.phase==='reel',using:Input.buttons[2]};});await up();await page.waitForFunction(()=>!Input.buttons[2]);await page.evaluate(()=>{Fishing.cancel();Interaction.useCooldown=0;Fishing.latch=false;});
+  await down();await page.waitForFunction(()=>Input.buttons[2]);await page.evaluate(()=>{Interaction.update(.016);Fishing.update(.1);});await client.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await page.waitForFunction(()=>!Input.buttons[2]);assert.ok(await page.evaluate(()=>!Fishing.draw&&!Fishing.state&&Fishing.charge===0));
+  await client.detach();assert.deepEqual(r,{hooked:true,using:true});
+ });
+ await t.test('desktop right-button hold zooms and slows movement; release outside the canvas launches once',async()=>{
+  await page.setViewportSize({width:1100,height:760});await page.waitForFunction(()=>Viewport.w===1100);
+  await page.evaluate(()=>{waterReset();document.body.classList.remove('touch');TouchControls.enabled=false;Input.locked=true;Interaction.useCooldown=0;});
+  await page.mouse.move(550,300);await page.mouse.down({button:'right'});
+  const draw=await page.evaluate(()=>{
+   Interaction.update(.016);Input.keys.KeyD=Input.keys.ControlLeft=true;
+   for(let i=0;i<80;i++){Player.update(.016);Fishing.update(.016);}
+   const result={charging:!!Fishing.draw,notCast:!Fishing.state,zoom:Player.fovTarget<=Settings.value.fov-11.9,slow:Math.hypot(player.vx,player.vz)<1.4,sprint:!player.sprinting};Input.keys.KeyD=Input.keys.ControlLeft=false;
+   Object.assign(player,{x:.5,y:64,z:18.5,vx:0,vy:0,vz:0,yaw:0,pitch:-.2});return result;
+  });for(const [k,v]of Object.entries(draw))assert.equal(v,true,k+JSON.stringify(draw));
+  await page.mouse.move(1,1);await page.mouse.up({button:'right'});
+  const r=await page.evaluate(()=>{Fishing.update(.016);const s=Fishing.state;for(let i=0;i<240&&Fishing.state?.phase==='flight';i++)Fishing.update(.016);const result={flight:!!s,wait:Fishing.state===s&&s.phase==='wait',zoom:Fishing.charge===0&&Player.fovTarget===Settings.value.fov};Fishing.cancel();TouchControls.enabled=true;Input.locked=false;return result;});assert.deepEqual(r,{flight:true,wait:true,zoom:true});
  });
  await t.test('portrait/landscape settings and the fishing skill HUD fit without page overflow',async()=>{
   for(const [width,height]of [[390,844],[844,390]]){
@@ -157,9 +258,10 @@ test('coordinates, verified travel, live clock and native waterways',{timeout:30
    for(const [i,species]of ['turtle','crab','jellyfish'].entries())VoxelRuntime.objects.spawn('engine:Aquatic',{x:-3+i*3,y:60.7,z:-1,species,variant:i,yaw:.4});
    VoxelRuntime.objects.update(.016);player.pitch=-.2;Avatar.update(.016);Sky.update(0,Game.camera,Game.scene);HUD.refreshHotbar();HUD.update(.1);Waterways.presentation(1);Graphics.render(.016);
   });await page.screenshot({path:path.join(__dirname,'../.cache/waterways-boats-rod.png')});
+  await page.evaluate(()=>{Input.buttons[2]=true;Fishing.use();for(let i=0;i<11;i++)Fishing.update(.1);Game.camera.fov=Player.fovTarget;Game.camera.updateProjectionMatrix();Avatar.update(.016);Waterways.presentation(.016);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-charged-cast.png')});await page.evaluate(()=>{Fishing.cancel();Input.reset();Game.camera.fov=Settings.value.fov;Game.camera.updateProjectionMatrix();});
   await page.evaluate(()=>{Object.assign(player,{x:0,y:64,z:5,yaw:0,pitch:-.1});Watercraft.mount(Watercraft.list()[1]);Settings.value.thirdPerson=true;Player.update(.016);VoxelRuntime.objects.update(.016);Avatar.update(.016);Waterways.presentation(.016);Sky.update(0,Game.camera,Game.scene);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-mounted.png')});await page.evaluate(()=>{Watercraft.leave(false);Settings.value.thirdPerson=false;});
   await page.evaluate(()=>{const eye=[.5,61.7,6];player.x=eye[0];player.y=eye[1]-1.62;player.z=eye[2];Game.camera.position.set(...eye);Game.camera.lookAt(.5,61.3,0);Game.camera.updateMatrixWorld();Avatar.hand.visible=false;Sky.update(0,Game.camera,Game.scene);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-aquatic.png')});
-  await page.evaluate(()=>{Object.assign(player,{x:.5,y:64,z:18.5,yaw:0,pitch:-.2,eyeHeight:1.62});Avatar.update(.016);Input.buttons[2]=true;Fishing.latch=false;Fishing.use();Fishing.state.wait=0;Input.buttons[2]=false;Fishing.update(.016);Input.buttons[2]=true;Fishing.use();Fishing.update(.016);Sky.update(0,Game.camera,Game.scene);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-fishing-desktop.png')});
+  await page.evaluate(()=>{Object.assign(player,{x:.5,y:64,z:18.5,yaw:0,pitch:-.2,eyeHeight:1.62});Avatar.update(.016);waterCast();Fishing.state.wait=0;Input.buttons[2]=false;Fishing.update(.016);Input.buttons[2]=true;Fishing.use();Fishing.update(.016);Sky.update(0,Game.camera,Game.scene);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-fishing-desktop.png')});
   await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>Viewport.w===390);await page.evaluate(()=>{document.body.classList.add('touch');TouchControls.enabled=true;TouchControls.sync();Avatar.update(.016);Sky.update(0,Game.camera,Game.scene);Fishing.update(.016);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-fishing-phone.png')});
   await page.evaluate(()=>{Fishing.cancel();Input.reset();player.inventory[0]={name:'clock',count:1};Sky.time=18000;Avatar.update(.016);HUD.refreshHotbar();Waterways.presentation(1);Sky.update(0,Game.camera,Game.scene);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-clock-phone.png')});await page.evaluate(()=>{Sky.time=6000;Sky.update(0,Game.camera,Game.scene);HUD.update(1);Waterways.presentation(1);Graphics.render(.016);});await page.screenshot({path:path.join(__dirname,'../.cache/waterways-clock-day-phone.png')});
   await page.evaluate(()=>Settings.open());await page.waitForTimeout(220);await page.screenshot({path:path.join(__dirname,'../.cache/waterways-coordinates-phone.png')});await page.locator('#settings-close').click();await page.evaluate(()=>{Game.paused=false;});

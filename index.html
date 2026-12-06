@@ -5007,7 +5007,7 @@ const Avatar = {
     this.hand.visible = active && !third && !Screens.isOpen() && !Game.paused;
     this.offHand.visible=this.hand.visible&&!!offName;
     const bob = this.reducedMotion ? 0 : Math.sin(this.phase) * Math.min(speed, 5) * 0.006;
-    const action = !BowDraw.stack && !ShieldGuard.hand() && Input.active() && (Input.buttons[0] || Input.buttons[2]) ? Math.sin(performance.now() * 0.018) * 0.08 : 0;
+    const action = !BowDraw.stack && !Fishing.draw && !ShieldGuard.hand() && Input.active() && (Input.buttons[0] || Input.buttons[2]) ? Math.sin(performance.now() * 0.018) * 0.08 : 0;
     // Stable screen-space framing across portrait, landscape and user FOV.
     const framing=clamp(Math.tan(Game.camera.fov*Math.PI/360)/Math.tan(70*Math.PI/360),.75,1.4);
     const side=Math.min(.46,.85*Math.tan(70*Math.PI/360)*Game.camera.aspect*.7);
@@ -5717,7 +5717,7 @@ const TouchControls = {
       });
       const end = (e) => {
         if (!this.held.has(e.pointerId)) return;
-        if(e.type !== 'pointerup') BowDraw.cancel();
+        if(e.type !== 'pointerup'){BowDraw.cancel();Fishing.cancel();}
         this.held.delete(e.pointerId);
         if ([...this.held.values()].includes(button)) return;
         button.classList.remove('held');
@@ -5928,7 +5928,7 @@ const Player = {
       if (mz <= 0 || p.sneaking || p.hunger <= 6) p.sprinting = false;
     } else { p.sneaking = false; p.sprinting = false; }
     if(Watercraft.drive(dt,mx,mz))return;
-    if(BowDraw.stack||ShieldGuard.hand())p.sprinting=false;
+    if(BowDraw.stack||Fishing.draw||ShieldGuard.hand())p.sprinting=false;
     const wantsSwim=p.inWater&&Physics.inFluid(p.x,p.y+.4,p.z,B.water)&&p.sprinting&&mz>0&&!p.flying;
     // Shrink immediately before the sweep. Never stand up into a tunnel roof,
     // even if sprint is released or the one-block passage becomes dry.
@@ -5948,7 +5948,7 @@ const Player = {
     if (p.flying) speed = p.sprinting ? 21 : 10.9;
     else if (p.inWater || p.inLava) speed = p.inLava ? 1.2 : p.swimming?4.1:2.4;
     else if (p.onLadder) speed = 2;
-    if (BowDraw.stack) { speed *= .28; p.sprinting=false; }
+    if (BowDraw.stack||Fishing.draw) { speed *= .28; p.sprinting=false; }
     if (ShieldGuard.hand()) { speed *= .4; p.sprinting=false; }
     const rate = p.flying ? 8 : (p.onGround ? 18 : (p.inWater ? 6 : 3));
     const kk = 1 - Math.exp(-rate * dt);
@@ -6000,7 +6000,7 @@ const Player = {
     } else if (p.y > p.fallStart) p.fallStart = p.y;
     if (p.sprinting && !p.flying) p.exhaustion += speed * dt * 0.1; // 0.1 per metre sprinted
     // Sprint FOV
-    this.fovTarget = Settings.value.fov + (p.sprinting ? (p.flying ? 20 : 10) : 0) - BowDraw.charge * 12;
+    this.fovTarget = Settings.value.fov + (p.sprinting ? (p.flying ? 20 : 10) : 0) - Math.max(BowDraw.charge,Fishing.charge) * 12;
     if (p.hurtTimer > 0) p.hurtTimer -= dt;
   },
   gravity(dt) { return Physics.GRAVITY * dt; },
@@ -6180,7 +6180,7 @@ const Interaction = {
       this.highlight.visible = true;
     } else this.highlight.visible = false;
     // Left button: attack or mine
-    if (active && !BowDraw.stack && !ShieldGuard.hand() && Input.buttons[0]) {
+    if (active && !BowDraw.stack && !Fishing.draw && !ShieldGuard.hand() && Input.buttons[0]) {
       if(this.targetRuntime){this.breaking=null;if(this.attackCooldown<=0){VoxelRuntime.objects.interact(this.targetRuntime,'attack');CombatFeedback.recover(this.meleeRecovery());}}
       else if (this.targetMob) { this.breaking = null; this.attack(this.targetMob); }
       else if (this.target) this.mine(dt);
@@ -6207,7 +6207,7 @@ const Interaction = {
 
   mine(dt) {
     const t = this.target, def = world.getDef(t.x, t.y, t.z);
-    if (def.id === AIR) { this.breaking = null; return; }
+    if (def.id === AIR || def.liquid) { this.breaking = null; return; }
     if (Player.isCreative()) { if (this.useCooldown <= 0) { this.breakBlock(t.x, t.y, t.z, false); this.breaking = null; this.useCooldown = 0.15; } return; }
     if (!this.breaking || this.breaking.x !== t.x || this.breaking.y !== t.y || this.breaking.z !== t.z) this.breaking = { x: t.x, y: t.y, z: t.z, progress: 0 };
     const time = breakTime(def, Player.held());
@@ -6225,6 +6225,7 @@ const Interaction = {
   breakBlock(x, y, z, drop = true, held = Player.held()) {
     const id = world.getBlock(x, y, z); if (id === AIR) return;
     const def = Blocks.byId[id], meta = world.getMeta(x, y, z);
+    if(def.liquid)return; // Liquid removal belongs to buckets/fluid simulation, never mining.
     if(id===B.bed||id===B.bed_head)Beds.removeOther(x,y,z,id,meta);
     Events.emit('blockBroken', x, y, z, def);
     Particles.blockBreak(x, y, z, def, 14);
@@ -8457,6 +8458,7 @@ const Game = {
       }
       // Camera
       if (!Input.active() && BowDraw.stack) BowDraw.cancel();
+      if (!Input.active() && (Fishing.draw||Fishing.state)) Fishing.cancel();
       const p = player;
       Avatar.update(dt);Waterways.presentation(dt);
       Beds.update(dt);WorldAtmosphere.deathCamera(dt);
@@ -10212,19 +10214,26 @@ class NativeBoat extends RuntimeEntity {
 }
 
 const Fishing = {
-  state:null,latch:false,elapsed:0,
+  state:null,draw:null,charge:0,latch:false,castPulse:0,
+  held(control){return control==='off'?!!Input.keys.KeyV:!!Input.buttons[2];},
   validWater(x,y,z){if(world.getBlock(x,y,z)!==B.water||world.getBlock(x,y+1,z)!==AIR)return false;let water=0;for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(world.getBlock(x+dx,y,z+dz)===B.water&&world.getBlock(x+dx,y-1,z+dz)===B.water)water++;return water>=6;},
   use(){
     if(this.latch)return true;this.latch=true;
     if(this.state){if(this.state.phase==='bite'){this.state.phase='reel';this.state.timer=0;this.state.progress=.15;this.state.needle=.5;this.state.tension=.15;HUD.message('Keep the white marker inside the moving green zone. Hold Use to pull; release to ease.');}else if(this.state.phase==='wait'){this.finish(false,'Line reeled in too soon.');}return true;}
-    if(!Input.active()||Survey.busy)return true;
-    const eye=Player.eye(),dir=Player.lookDir(),hit=Interaction.raycast(...eye,...dir,14,true);
-    if(!hit||!this.validWater(hit.x,hit.y,hit.z)){HUD.message('Cast into open water at least two blocks deep (a small clear pool works).');return true;}
-    const s={phase:'wait',timer:0,wait:4+rng.next()*6,x:hit.x+.5,y:hit.y+.87,z:hit.z+.5,stack:Player.held(),hand:Player.useHand||'main',chance:rng.next(),motion:rng.next()*6.28};
-    s.bobber=WaterModels.boxes([[0,0,0,.10,.13,.10,'#d16b48'],[0,.085,0,.06,.04,.06,'#eee1b4']]);Game.scene.add(s.bobber);
-    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));s.line=new THREE.Line(geometry,new THREE.LineBasicMaterial({color:'#d8d8bf',transparent:true,opacity:.8}));s.line.frustumCulled=false;Game.scene.add(s.line);this.state=s;return true;
+    if(this.draw||!Input.active()||Survey.busy)return true;
+    const control=Input.keys.KeyV?'off':'main';
+    if(Player.held()?.name!=='fishing_rod'||!this.held(control))return true;
+    this.draw={stack:Player.held(),hand:Player.useHand||'main',control,seconds:0};this.charge=0;return true;
   },
-  cancel(){if(this.state){Resources.disposeTree(this.state.bobber);Resources.disposeTree(this.state.line);}this.state=null;if($('fishing-panel'))$('fishing-panel').hidden=true;},
+  release(){
+    const d=this.draw,power=this.charge;this.draw=null;this.charge=0;Player.fovTarget=Settings.value.fov;
+    if(!d||power<.12)return; // Accidental taps do not spend durability.
+    const eye=Player.eye(),dir=Player.lookDir(),speed=8+14*power;
+    const s={phase:'flight',timer:0,wait:4+rng.next()*6,x:eye[0],y:eye[1]-.15,z:eye[2],stack:d.stack,hand:d.hand,control:d.control,chance:rng.next(),motion:rng.next()*6.28,vx:dir[0]*speed,vy:dir[1]*speed+1.5*power,vz:dir[2]*speed};
+    s.bobber=WaterModels.boxes([[0,0,0,.10,.13,.10,'#d16b48'],[0,.085,0,.06,.04,.06,'#eee1b4']]);s.bobber.position.set(s.x,s.y,s.z);Game.scene.add(s.bobber);
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));s.line=new THREE.Line(geometry,new THREE.LineBasicMaterial({color:'#d8d8bf',transparent:true,opacity:.8}));s.line.frustumCulled=false;Game.scene.add(s.line);this.state=s;this.castPulse=1;
+  },
+  cancel(){if(this.draw)Player.fovTarget=Settings.value.fov;this.draw=null;this.charge=0;this.castPulse=0;if(this.state){Resources.disposeTree(this.state.bobber);Resources.disposeTree(this.state.line);}this.state=null;if($('fishing-panel'))$('fishing-panel').hidden=true;},
   finish(success,message){const s=this.state;if(!s)return;
     if(success){const item=this.roll(s.chance);const left=Inventory.addToPlayer({name:item,count:1});if(left)Entities.spawnItem(player.x,player.y+1,player.z,{name:item,count:left});HUD.message((item==='raw_fish'?'Caught a fish! ':'Rare treasure! ')+Items.get(item).displayName);Events.emit('fishingCatch',{item,treasure:item!=='raw_fish'});}
     else if(message)HUD.message(message);
@@ -10232,10 +10241,32 @@ const Fishing = {
   },
   roll(value){return value<.01?'diamond':value<.02?'emerald':value<.035?'gold_ingot':value<.05?'book':'raw_fish';},
   update(dt){
-    const held=!!(Input.buttons[2]||Input.keys.KeyV);if(!held)this.latch=false;
-    const s=this.state;if(!s)return;if(!Game.running||player.dead||Survey.busy||!Input.active()||Player.held(s.hand)!==s.stack||Math.hypot(player.x-s.x,player.y-s.y,player.z-s.z)>18){this.cancel();return;}
-    dt=Math.min(dt,.1);s.timer+=dt;
-    if(!this.validWater(floor(s.x),floor(s.y),floor(s.z))){this.finish(false,'The fishing spot is no longer open water.');return;}
+    dt=Math.min(dt,.1);this.castPulse=Math.max(0,this.castPulse-dt*4);
+    if(!Input.buttons[2]&&!Input.keys.KeyV)this.latch=false;
+    const d=this.draw;
+    if(d){
+      if(!Game.running||player.dead||Survey.busy||!Input.active()||Player.held(d.hand)!==d.stack||(this.held(d.control==='off'?'main':'off'))){this.cancel();return;}
+      if(!this.held(d.control))this.release();
+      else{d.seconds=Math.min(1.1,d.seconds+dt);this.charge=d.seconds/1.1;player.sprinting=false;Player.fovTarget=Settings.value.fov-this.charge*12;
+        $('fishing-panel').hidden=false;$('fishing-label').textContent='Hold Use to charge · release to cast';$('fishing-track').hidden=true;$('fishing-progress').textContent='Cast power '+Math.round(this.charge*100)+'%';return;}
+    }
+    const s=this.state;if(!s){$('fishing-panel').hidden=true;return;}
+    if(!Game.running||player.dead||Survey.busy||!Input.active()||Player.held(s.hand)!==s.stack||Math.hypot(player.x-s.x,player.y-s.y,player.z-s.z)>32){this.cancel();return;}
+    const held=this.held(s.control);s.timer+=dt;
+    if(s.phase==='flight'){
+      // Sweep short ballistic segments so a fast float cannot tunnel through a
+      // bank, wall or thin water surface at low frame rates.
+      for(let remaining=dt;remaining>1e-6&&s.phase==='flight';){
+        const step=Math.min(remaining,1/120);remaining-=step;
+        const dx=s.vx*step,dy=s.vy*step-6*step*step,dz=s.vz*step,len=Math.hypot(dx,dy,dz);
+        const hit=len?Interaction.raycast(s.x,s.y,s.z,dx/len,dy/len,dz/len,len,true):null;s.vy-=12*step;
+        if(hit){
+          if(this.validWater(hit.x,hit.y,hit.z)){Object.assign(s,{x:hit.x+.5,y:hit.y+.87,z:hit.z+.5,phase:'wait',timer:0});}
+          else{this.finish(false,'The float hit land — aim into deep open water.');return;}
+        }else{s.x+=dx;s.y+=dy;s.z+=dz;}
+      }
+      if(s.phase==='flight'&&(s.timer>4||s.y<1)){this.finish(false,'The cast fell short of open water.');return;}
+    }else if(!this.validWater(floor(s.x),floor(s.y),floor(s.z))){this.finish(false,'The fishing spot is no longer open water.');return;}
     if(s.phase==='wait'&&s.timer>=s.wait){s.phase='bite';s.timer=0;HUD.message('Bite! Tap Use to hook it.');}
     else if(s.phase==='bite'&&s.timer>1.6){this.finish(false,'The fish slipped away.');return;}
     if(s.phase==='reel'){
@@ -10245,10 +10276,10 @@ const Fishing = {
       s.progress=clamp(s.progress+(inside?.32:-.055)*dt,0,1);s.tension=clamp(s.tension+(inside?-.24:.31)*dt,0,1);
       if(s.progress>=1){this.finish(true);return;}if(s.tension>=1||s.timer>18){this.finish(false,'The fish escaped — keep the marker in the green zone next time.');return;}
     }
-    s.bobber.position.set(s.x,s.y+(s.phase==='bite'?-.1:Math.sin(s.timer*4)*.025),s.z);ActorLighting.sample(s.bobber,s.x,s.y,s.z);
+    s.bobber.position.set(s.x,s.y+(s.phase==='flight'?0:s.phase==='bite'?-.1:Math.sin(s.timer*4)*.025),s.z);ActorLighting.sample(s.bobber,s.x,s.y,s.z);
     const a=s.line.geometry.attributes.position,eye=Player.eye();a.setXYZ(0,eye[0],eye[1]-.3,eye[2]);a.setXYZ(1,s.x,s.bobber.position.y,s.z);a.needsUpdate=true;
-    $('fishing-panel').hidden=false;$('fishing-label').textContent=s.phase==='wait'?'Watching the float…':s.phase==='bite'?'BITE — tap Use!':'Hold Use to pull · release to ease';
-    $('fishing-track').hidden=s.phase!=='reel';$('fishing-zone').style.left=((s.target??.5)-.17)*100+'%';$('fishing-needle').style.left=(s.needle??.5)*100+'%';$('fishing-progress').textContent=s.phase==='reel'?'Catch '+Math.round(s.progress*100)+'% · Tension '+Math.round(s.tension*100)+'%':'Open water · '+(s.phase==='bite'?'Hook now':'wait for a bite');
+    $('fishing-panel').hidden=false;$('fishing-label').textContent=s.phase==='flight'?'Casting…':s.phase==='wait'?'Watching the float…':s.phase==='bite'?'BITE — tap Use!':'Hold Use to pull · release to ease';
+    $('fishing-track').hidden=s.phase!=='reel';$('fishing-zone').style.left=((s.target??.5)-.17)*100+'%';$('fishing-needle').style.left=(s.needle??.5)*100+'%';$('fishing-progress').textContent=s.phase==='reel'?'Catch '+Math.round(s.progress*100)+'% · Tension '+Math.round(s.tension*100)+'%':s.phase==='flight'?'Float in flight':'Open water · '+(s.phase==='bite'?'Hook now':'wait for a bite');
   }
 };
 
@@ -10265,13 +10296,14 @@ const AquaticLife = {
       const roll=rng.next(),species=roll<.70?'fish':roll<.82?'turtle':roll<.92?'jellyfish':'crab';let depth=species==='turtle'?y-.4:y-1-rng.int(3);
       if(species==='crab'){depth=y-1;while(depth>1&&world.getBlock(x,depth-1,z)===B.water)depth--;}
       if(world.getBlock(x,floor(depth),z)!==B.water||world.getBlock(x,floor(depth+.6),z)!==B.water)continue;
-      VoxelRuntime.objects.spawn('engine:Aquatic',{x:x+.5,y:depth,z:z+.5,species,variant:rng.int(8),yaw:rng.next()*Math.PI*2});break;
+      const o=VoxelRuntime.objects.spawn('engine:Aquatic',{x:x+.5,y:depth,z:z+.5,species,variant:rng.int(8),yaw:rng.next()*Math.PI*2});
+      if(!o.clearWater(o.x,o.y,o.z)){VoxelRuntime.objects.destroy(o);continue;}break;
     }
   }
 };
 class NativeAquatic extends RuntimeEntity {
   constructor(data={}){
-    super();this.restore(data);this.w=this.species==='turtle'?.48:.28;this.h=this.species==='jellyfish'?.75:.4;this.timer=0;this.phase=0;this.lightTimer=0;this.mesh=new THREE.Group();const color=AquaticLife.colors[this.variant];
+    super();this.restore(data);this.w=this.species==='turtle'?.65:this.species==='fish'?.53:this.species==='crab'?.42:.24;this.h=this.species==='jellyfish'?.75:.4;this.timer=0;this.phase=0;this.lightTimer=0;this.mesh=new THREE.Group();const color=AquaticLife.colors[this.variant];
     let body,tail;
     if(this.species==='fish'){
       const deep=this.variant%3===0?.38:.22,len=this.variant%2?.62:.78;
@@ -10285,17 +10317,58 @@ class NativeAquatic extends RuntimeEntity {
   }
   restore(d){for(const key of ['x','y','z']){if(d[key]!==undefined&&(!Number.isFinite(d[key])||Math.abs(d[key])>(key==='y'?1000000:523950)))throw Error('Invalid aquatic position');this[key]=d[key]??this[key];}if(d.species!==undefined&&!AquaticLife.species.includes(d.species)||d.variant!==undefined&&(!Number.isInteger(d.variant)||d.variant<0||d.variant>7)||d.yaw!==undefined&&!Number.isFinite(d.yaw))throw Error('Invalid aquatic variant');this.species=d.species||'fish';this.variant=d.variant??0;this.yaw=d.yaw||0;this.health=Number.isFinite(d.health)&&d.health>0&&d.health<=12?d.health:this.species==='turtle'?12:4;}
   serialize(){return {...super.serialize(),species:this.species,variant:this.variant,yaw:this.yaw,health:this.health};}
+  clearWater(x,y,z){
+    if(Physics.intersects({x,y,z,w:this.w,h:this.h}))return false;
+    // Test the full occupied volume, not only the center: both banks and the
+    // surface are real boundaries, and no unloaded column is a swim target.
+    for(let xx=floor(x-this.w+.001);xx<=floor(x+this.w-.001);xx++)for(let zz=floor(z-this.w+.001);zz<=floor(z+this.w-.001);zz++){
+      if(!world.isLoaded(xx,zz))return false;
+      for(let yy=floor(y+.01);yy<=floor(y+this.h-.01);yy++)if(world.getBlock(xx,yy,zz)!==B.water)return false;
+    }
+    return true;
+  }
+  recoverWater(){
+    // Old saves/edits can leave a body straddling a bank or surface. A small,
+    // bounded nudge into the nearest clear water avoids permanent spawn locks.
+    for(const r of [.25,.5,1,1.5])for(const dy of [0,-1,1])for(const [dx,dz]of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){
+      const x=this.x+dx*r,y=this.y+dy*r,z=this.z+dz*r;
+      if(this.clearWater(x,y,z)){Object.assign(this,{x,y,z,vx:0,vy:0,vz:0,goal:null});return true;}
+    }
+    return false;
+  }
+  chooseGoal(){
+    this.goal=null;this.timer=2+rng.next()*4;
+    for(let i=0;i<16;i++){
+      const a=rng.next()*Math.PI*2,r=1+rng.next()*4,x=this.x+Math.sin(a)*r,z=this.z+Math.cos(a)*r;
+      let y=this.y+rng.range(-2.5,2.5);
+      if(this.species==='crab'){
+        y=floor(this.y)+1;while(y>this.y-3&&world.getBlock(floor(x),floor(y-1),floor(z))===B.water)y--;
+        if(!world.isSolid(floor(x),floor(y-1),floor(z)))continue;y+=.02;
+      }
+      if(this.clearWater(x,y,z)){this.goal={x,y,z};break;}
+    }
+  }
   update(dt){
     if(Game.paused||!world.isLoaded(floor(this.x),floor(this.z)))return;dt=Math.min(dt,.05);this.phase+=dt*(this.species==='turtle'?2:6);this.timer-=dt;
-    if(this.timer<=0){this.timer=1+rng.next()*2;this.yaw+=rng.range(-1.1,1.1);this.vertical=rng.range(-.15,.15);}
     const water=Physics.inFluid(this.x,this.y+.1,this.z,B.water);
     if(water){
-      const speed=this.species==='fish'?.75:this.species==='jellyfish'?.18:.3,nx=this.x-Math.sin(this.yaw)*speed*dt,nz=this.z-Math.cos(this.yaw)*speed*dt,ny=this.y+(this.species==='crab'?0:this.vertical||0)*dt;
-      const clear=(x,y,z)=>Physics.inFluid(x,y+.05,z,B.water)&&Physics.inFluid(x,y+this.h,z,B.water)&&!Physics.intersects({x,y,z,w:this.w,h:this.h});
-      if(clear(nx,ny,nz)){this.x=nx;this.y=ny;this.z=nz;}else this.yaw+=Math.PI*.6;
-      this.vy=0;
-    }else{Physics.move(this,0,Physics.gravityStep(this,dt),0);this.health-=dt;if(this.health<=0){VoxelRuntime.objects.destroy(this);return;}}
-    this.mesh.rotation.y=this.yaw;this.tail.rotation.y=Math.sin(this.phase)*.3;this.lightTimer-=dt;if(this.lightTimer<=0){this.lightTimer=.25;ActorLighting.sample(this.mesh,this.x,this.y+.3,this.z);}
+      this.recoveryTimer=(this.recoveryTimer||0)-dt;
+      if(!this.clearWater(this.x,this.y,this.z)&&this.recoveryTimer<=0){this.recoveryTimer=.5;this.recoverWater();}
+      if(!this.goal||this.timer<=0||Math.hypot(this.goal.x-this.x,this.goal.y-this.y,this.goal.z-this.z)<.3)this.chooseGoal();
+      const g=this.goal||this,dx=g.x-this.x,dy=g.y-this.y,dz=g.z-this.z,len=Math.hypot(dx,dy,dz)||1;
+      const speed=this.species==='fish'?1.1:this.species==='jellyfish'?.35:.5;
+      this.vx=Motion.damp(this.vx,dx/len*speed,3,dt);this.vy=Motion.damp(this.vy,dy/len*speed,3,dt);this.vz=Motion.damp(this.vz,dz/len*speed,3,dt);
+      // Independent axes prevent a rejected dive/ascent from freezing all
+      // horizontal movement (and allow sliding along seabeds and walls).
+      let blocked=false;
+      for(const [axis,velocity]of [['y','vy'],['x','vx'],['z','vz']]){
+        const next={x:this.x,y:this.y,z:this.z};next[axis]+=this[velocity]*dt;
+        if(this.clearWater(next.x,next.y,next.z))this[axis]=next[axis];else{this[velocity]=0;blocked=true;}
+      }
+      if(blocked)this.goal=null;
+      if(Math.hypot(this.vx,this.vz)>.01)this.yaw=Motion.angle(this.yaw,Math.atan2(-this.vx,-this.vz),5,dt);
+    }else{this.goal=null;Physics.move(this,0,Physics.gravityStep(this,dt),0);this.health-=dt;if(this.health<=0){VoxelRuntime.objects.destroy(this);return;}}
+    this.mesh.rotation.set(this.species==='crab'?0:clamp(Math.atan2(this.vy,Math.hypot(this.vx,this.vz)),-.6,.6),this.yaw,0,'YXZ');this.tail.rotation.y=Math.sin(this.phase)*.3;this.lightTimer-=dt;if(this.lightTimer<=0){this.lightTimer=.25;ActorLighting.sample(this.mesh,this.x,this.y+.3,this.z);}
   }
   interact({action}){if(action!=='attack')return;const item=Player.held(),damage=item?Items.get(item.name)?.damage||1:1;this.health-=damage;Inventory.damageHeldTool();if(this.health<=0){if(['fish','crab'].includes(this.species))Entities.spawnItem(this.x,this.y+.2,this.z,{name:'raw_fish',count:1});VoxelRuntime.objects.destroy(this);}else{this.yaw+=Math.PI;this.timer=0;}}
 }
@@ -10313,7 +10386,12 @@ const Waterways = {
     Events.on('worldReset',()=>{Survey.serial++;Survey.busy=false;Watercraft.leave(false);Fishing.cancel();Fishing.latch=false;AquaticLife.elapsed=0;Survey.icons.clear();$('clock-readout').hidden=true;});
   },
   update(dt){Fishing.update(dt);AquaticLife.update(dt);},
-  presentation(dt){Survey.update(dt);const riding=!!Watercraft.riding;if(riding&&Settings.value.thirdPerson){for(const leg of Avatar.legs)leg.rotation.x=Math.PI/2;Avatar.root.position.y-=.96;}}
+  presentation(dt){Survey.update(dt);
+    for(const [mesh,hand]of [[Avatar.firstItem,'main'],[Avatar.thirdItem,'main'],[Avatar.firstOffItem,'off'],[Avatar.thirdOffItem,'off']])if(Player.held(hand)?.name==='fishing_rod'){
+      const drawing=Fishing.draw?.hand===hand?Fishing.charge:0;
+      mesh.rotation.x=-.18+drawing*.9-(Fishing.state?.hand===hand?Fishing.castPulse*.55:0);
+    }
+    const riding=!!Watercraft.riding;if(riding&&Settings.value.thirdPerson){for(const leg of Avatar.legs)leg.rotation.x=Math.PI/2;Avatar.root.position.y-=.96;}}
 };
 
 /* WATERWAYS_END */
