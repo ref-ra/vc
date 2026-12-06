@@ -297,3 +297,29 @@ Language-runtime release verification: **137 passed, 0 failed** in the full sequ
 `engine:ShieldGuard.hand()` reports the currently valid guard hand, or null. Guard is computed from current controls, inventory and input lifecycle rather than persisted as a latched flag. `Player.damage(amount,cause,knock,impact=null)` preserves existing calls; an optional world-space `{x,z}` impact explicitly makes directional shield blocking possible. Native melee/arrows supply it; old mod damage, environment damage and explosions do not implicitly become blockable. `shieldBlocked` emits `(incomingAmount, hand)` through the existing event bus. `engine:CombatFeedback.recover(seconds)` sets the native cooldown and its UI denominator together; the existing Interaction fields remain accessible. `engine:CarrotCrop` supports native planting checks; no new world authority or worker pool is introduced.
 
 `engine:RendererChoice` owns the boot-time context preference, persisted separately as `voxelcraft_renderer_v1` with values `auto`, `webgl2`, `webgl1`. It does not replace the live renderer. UI restart is blocked for any running world. Actual backend/fallback is reported separately from the saved request. New native blocks append to the old registry and use the same worker mesh/save contracts; new mob types are `boar`, `rabbit`, `cave_spider`. See [survival scope and compatibility](docs/SURVIVAL-AND-COMBAT.md).
+
+### Native dungeon encounters and equipment geometry
+
+The existing registry exposes `engine:DungeonWorld`, `engine:DungeonActors`,
+`engine:DungeonTraps` and `engine:SolidTools` alongside the existing native
+systems. These are built-in implementation systems, **not a new mod permission
+or alternate runtime**. Maintain their embedded source with
+`node tools/sync-dungeons.cjs` (`--check` verifies parity).
+
+Native `Mobs.spawnMob(type, x, y, z, options)` continues accepting the stable
+`zombie`, `skeleton` and `creeper` IDs. Optional native appearance fields are
+`variant` (`whole`, `headless`, `one_arm`, `crawler`, `miner`, `ragged`) and, for
+skeletons, `role` (`sword`, `archer`). Save snapshots include these plus optional
+validated TNT ignition fields. Display names are Walking Dead, Curse Bone and
+TNT Miner; old IDs must not be renamed in saves. Custom entities, dimensions and
+mod-item model paths remain unchanged.
+
+`worldInfo.rules.hostiles` still means **enabled** on disk. The **Disable
+hostiles** checkbox is its UI inverse. Ordinary darkness/night/Nether hostile
+spawn paths are removed; native encounter spawning requires an intact overworld
+spawner tile. New tiles optionally carry `encounter: 'dungeon' | 'mineshaft'`
+and finite `charges`. Old untagged tiles remain supported. Setting the current
+world toggle removes native hostiles but does not revoke trusted entity APIs or
+remove primed TNT/environmental traps. See
+[Dungeons & hostiles](docs/DUNGEONS-AND-HOSTILES.md) for generation ownership,
+cache bounds, save behavior and actual scope.

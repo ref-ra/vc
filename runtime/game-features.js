@@ -314,7 +314,8 @@ const Chat = {
   },
   command(text) {
     const [raw,...args]=text.slice(1).toLowerCase().split(/\s+/),cmd=({day:'day',night:'night',rain:'rain',clear:'clear'})[raw]||raw;
-    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite. Chat is local only; no server or AI bot.';
+    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /locate dungeon|mineshaft · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite. Chat is local only; no server or AI bot.';
+    if(cmd==='locate'){if(args.length!==1||!['dungeon','mineshaft'].includes(args[0]))throw Error('Use /locate dungeon or /locate mineshaft.');const site=DungeonWorld.locate(args[0]);if(!site)return 'No dry '+args[0]+' entrance found within the bounded search.';return site.theme+' '+site.kind+' entrance: '+site.entrance.x+' / '+site.entrance.y+' / '+site.entrance.z+'. Follow the stairs down. Existing saved chunks may predate this layout.';}
     if(cmd==='seed'){if(args.length)throw Error('Use /seed.');return 'Seed: '+Game.seed;}
     if(cmd==='time'||cmd==='day'||cmd==='night'){
       let value=cmd==='time'?(args[0]==='set'?args[1]:args[0]):cmd;

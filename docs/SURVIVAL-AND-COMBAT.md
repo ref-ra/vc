@@ -1,5 +1,7 @@
 # Survival & combat update
 
+**Later behavior change:** the [Dungeons & hostiles update](DUNGEONS-AND-HOSTILES.md) removes ambient/night/cave/Nether hostile spawning, replaces the checkbox with **Disable hostiles**, redesigns the three original hostiles and adds solid equipment. The information below describes the earlier survival increment except where updated.
+
 This is a native game update, not a mod ZIP. Existing worlds, controls, runtime ownership, worker meshing and the one-file launch remain in place.
 
 ## Attack readiness
@@ -68,7 +70,7 @@ All three are real native mobs: collision/raycast bounds, movement, lighting, da
 
 - **Boar:** a tusked, bristled ground animal with 14 health. Normally passive and attracted to carrots; retaliates against player melee/arrows for up to 12 seconds while able to see/reacquire the player. It does not attack merely because the player is near. Melee damage 4; drops pork and sometimes leather. Anger is transient AI state, not persisted across reloads.
 - **Rabbit:** a smaller long-eared forager with 4 health. Follows carrots, flees when hurt, and drops raw rabbit. Uses existing grounded animal movement; no breeding/taming system is implied.
-- **Cave spider:** a low, eight-legged hostile with 12 health and 2-damage melee. Can be selected by the existing dark hostile-spawn checks below the surface; drops string. It does not add poison, webs or wall-climbing. Hostile-off world rules still suppress natural hostile spawning.
+- **Cave spider:** a low, eight-legged hostile with 12 health and 2-damage melee. Now appears only through dungeon encounter anchors; drops string. It does not add poison, webs or wall-climbing. **Disable hostiles** suppresses native encounter spawning and removes existing native hostiles in the current world.
 
 The existing seven creatures remain. This is a focused three-creature increment, not a claim of an unlimited bestiary or biome overhaul.
 

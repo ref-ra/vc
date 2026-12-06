@@ -19,9 +19,9 @@ Editing pauses gameplay and uses preview controls, not live mining/movement butt
 The existing **New world → setup → Launch world** flow now includes:
 
 - **Generate structures**: enables rare seeded overworld discoveries in newly generated chunks.
-- **Hostile mob spawning**: enables natural night/dark-cave spawning, dungeon monster spawners and native Nether hostile spawning. Disable for peaceful exploration. This does not delete already existing mobs or forbid explicit commands/trusted mods from spawning entities; passive animals are unaffected.
+- **Disable hostiles**: checked disables native dungeon/mineshaft encounters and removes existing native hostile mobs. Passive animals are unaffected. Ambient night/dark-cave and Nether hostile spawning have been removed. Explicit trusted mod/entity APIs remain available; traps and primed TNT are environmental hazards. See [the current dungeon guide](DUNGEONS-AND-HOSTILES.md).
 
-Both default on. Rules are stored in `worldInfo.rules` as boolean `structures` and `hostiles` fields and survive library save/load, export/import and dimension travel. Old saves without rules retain enabled defaults. Existing generated chunks are not regenerated or stripped of old structures; there is no retroactive migration and no new in-world rule-switch UI. This is a spawning switch, not a complete difficulty-mode system.
+Structures default on; **Disable hostiles** defaults unchecked (encounters enabled). Rules are stored in `worldInfo.rules` as boolean `structures` and `hostiles` fields and survive library save/load, export/import and dimension travel. Old saves without rules retain enabled defaults. Existing generated chunks are not regenerated or stripped of old structures; there is no retroactive migration and modified chunks are protected. Settings now has the current-world hostile toggle. This is a spawning switch, not a complete difficulty-mode system.
 
 ## Rare discoveries
 

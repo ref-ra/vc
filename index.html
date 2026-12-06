@@ -627,6 +627,7 @@
         <div class="setting-grid">
           <label>Rendering engine <select id="rendering-engine" aria-describedby="renderer-status"><option value="auto">Three.js · Auto (recommended)</option><option value="webgl2">Three.js · WebGL2</option><option value="webgl1">Three.js · WebGL1 compatibility</option></select></label>
           <div><p id="renderer-status"></p><button class="btn small" id="renderer-restart" disabled>Restart from title to apply</button></div>
+          <label><input id="disable-hostiles" type="checkbox"> Disable hostiles (current world)</label>
           <label><input data-setting="attackIndicator" type="checkbox"> Attack cooldown indicator</label>
           <label>Quality preset <select id="graphics-preset"><option>Potato</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option><option>Custom</option></select></label>
           <label>View distance <output></output><input data-setting="distance" type="range" min="2" max="30" step="1"></label>
@@ -838,8 +839,8 @@ exports.activate = ctx =&gt; {
  <path fill="#395f2b" d="M853 112h17V91h20v21h-16v21h-21zM913 148h16v-21h18v23h-17v21h-17zM565 165h13v-19h15v25h-15v13h-13z"/>
  <path fill="#203b1e" d="M0 321h120v-12h156v12h226v-9h151v9h168v-10h179v19H0z"/>
  </svg></div><h3 id="setup-preview-title">The great outdoors</h3><p id="setup-preview-desc">Rolling hills, deep caves and new biomes over every horizon.</p><div class="preview-spec">DETERMINISTIC TERRAIN<br>ENDLESS EXPLORATION</div></aside></div>
-          <fieldset class="world-rules"><legend>World features</legend><label><input type="checkbox" id="world-structures" checked><span>Generate structures<small>Rare wrecks, hamlets, towers, ruins and underground discoveries.</small></span></label><label><input type="checkbox" id="world-hostiles" checked><span>Hostile mob spawning<small>Nighttime monsters, dark caves, dungeon spawners and the Nether. Disable for peaceful exploration.</small></span></label></fieldset>
-          <p class="setup-hint" id="setup-mode-hint">Gather resources, craft your gear and survive the night. Your adventure starts here.</p>
+          <fieldset class="world-rules"><legend>World features</legend><label><input type="checkbox" id="world-structures" checked><span>Generate structures<small>Rare wrecks, hamlets, towers, ruins and underground discoveries.</small></span></label><label><input type="checkbox" id="world-hostiles"><span>Disable hostiles<small>No Walking Dead, Curse Bone, TNT Miners or cave spiders. Otherwise, hostiles spawn only at dungeon/mineshaft encounters—not at night.</small></span></label></fieldset>
+          <p class="setup-hint" id="setup-mode-hint">Gather resources, build your shelter and explore dangerous dungeons when you choose.</p>
           <div class="setup-actions"><button class="btn" id="world-create-cancel">Cancel</button><button class="btn primary" id="btn-play">Launch world →</button></div>
         </section>
         <section id="launcher-pack-view" class="hidden" aria-labelledby="launcher-pack-title">
@@ -1290,6 +1291,7 @@ Blocks.define('sandstone_bricks',{hardness:1.2,tool:'pickaxe',tier:1,requiresToo
 Blocks.define('slate_tiles',{hardness:1.5,tool:'pickaxe',tier:1,requiresTool:true});
 Blocks.define('carved_oak_planks',{hardness:2,tool:'axe',flammable:20});
 Blocks.define('carrot_crop',{model:'crop',solid:false,transparent:true,hardness:0,needsSupport:'farmland',noItem:true,tex:'carrots_stage3',extraTex:['carrots_stage0','carrots_stage1','carrots_stage2','carrots_stage3'],drops:(r,meta)=>[{item:'carrot',count:meta>=7?r.irange(2,4):1}]});
+Blocks.define('spike_trap',{hardness:1.5,tool:'pickaxe',tier:1,requiresTool:true,interactive:'spike_trap',tex:'spike_plate',variants:m=>m===1?'spike_warning':m===2?'spike_spent':'spike_plate'});
 // Extra textures that are not a block face but must live in the atlas
 for (let i = 0; i < 10; i++) Blocks.textureNames.add('destroy_stage_' + i);
 Blocks.textureNames.add('missing');
@@ -1541,6 +1543,7 @@ const Recipes = {
     const patterns=[['MMM','M M'],['M M','MMM','MMM'],['MMM','M M','M M'],['M M','M M']];
     ARMOR_SLOTS.forEach((slot,i)=>R.addShaped(material+'_'+slot,1,patterns[i],{M:def.ingredient}));
   }
+  R.addShaped('spike_trap',2,['III','SRS','SSS'],{I:'iron_ingot',S:'stone',R:'redstone'});
   R.addShaped('shield',1,['PIP','PPP',' P '],{P:'tag:planks',I:'iron_ingot'});
   R.addShaped('packed_earth',4,['DG','GD'],{D:'dirt',G:'gravel'});
   for(const [result,input] of [['sandstone_bricks','sandstone'],['slate_tiles','andesite']])
@@ -1751,6 +1754,9 @@ G.fruit_loaf=p=>{G.bread(p);p.rect(4,7,2,2,C('#b34e42'));p.rect(10,8,2,2,C('#b34
 G.trail_ration=p=>{p.rect(3,4,10,9,C('#b5905c'));p.rect(4,4,8,3,C('#dec39a'));p.rect(5,7,6,3,C('#734b31'));p.rect(3,10,10,2,C('#637c3b'));return p.outline();};
 G.shield=p=>{p.rect(3,2,10,9,C('#abb3b4'));p.rect(4,3,8,8,C('#8f633a'));for(let y=11;y<15;y++)p.rect(4+y-11,y,8-2*(y-11),1,C('#abb3b4'));p.rect(7,3,2,10,C('#d0b879'));p.rect(4,6,8,2,C('#d0b879'));return p.outline();};
 for(let stage=0;stage<4;stage++)G['carrots_stage'+stage]=p=>{for(const x of [3,8,13]){const top=12-stage*2;p.line(x,15,x,top,C('#4e7c3b'));p.line(x,top+2,x-2,top,C('#72974a'));p.line(x,top+3,x+2,top+1,C('#91ae56'));if(stage===3)p.rect(x-1,13,3,3,C('#d78d39'));}return p;};
+G.spike_plate=p=>{p.mottle('#64675d',.06);p.rect(1,1,14,1,C('#343d36'));for(const x of [3,7,11])for(const y of [4,8,12])p.rect(x,y,2,1,C('#bcc3b4'));return p;};
+G.spike_warning=p=>{G.spike_plate(p);p.rect(1,1,14,2,C('#ba7441'));p.rect(1,13,14,2,C('#ba7441'));return p;};
+G.spike_spent=p=>{p.mottle('#3f453f',.08);p.line(2,2,13,13,C('#8c9284'));p.line(13,2,2,13,C('#8c9284'));return p;};
 G.packed_earth=p=>p.mottle('#7c6750',.17).speck(18,C('#a48d6e'));
 G.sandstone_bricks=p=>{p.mottle('#c5ab79',.08);for(const y of [0,8])p.rect(0,y,16,1,C('#89744d'));p.rect(7,0,1,8,C('#89744d'));p.rect(1,8,1,8,C('#89744d'));return p;};
 G.slate_tiles=p=>{p.mottle('#64747d',.1);for(const y of [0,4,8,12]){p.rect(0,y,16,1,C('#34434c'));p.rect((y*2)%16,y,1,4,C('#34434c'));}return p;};
@@ -2444,7 +2450,7 @@ const Terrain = {
   },
   // ---- Decoration: trees, plants, structures ----
   decorateChunk(c, cols) {
-    if(this.worldType==='flat'){Structures.decorate(c,cols);c.recomputeHeights();return;}
+    if(this.worldType==='flat'){if(!DungeonWorld.decorate(c))Structures.decorate(c,cols);c.recomputeHeights();return;}
     const r = this.chunkRand(c.cx, c.cz, 'deco');
     const ox = c.cx * CHUNK_W, oz = c.cz * CHUNK_W, bl = c.blocks;
     for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
@@ -2469,7 +2475,7 @@ const Terrain = {
         else if (p < bio.cactusP + bio.deadBushP) bl[bidx(x, h + 1, z)] = B.dead_bush;
       }
     }
-    Structures.decorate(c,cols);
+    if(!DungeonWorld.decorate(c))Structures.decorate(c,cols);
     c.recomputeHeights();
   },
   placeTree(x, y, z, biome, r) {
@@ -2529,7 +2535,7 @@ const Terrain = {
       world.setBlockGen(ox + dx, y + dy, oz + dz, id);
     }
     world.setBlockGen(ox, y + 1, oz, B.spawner);
-    world.setTileGen(ox, y + 1, oz, { type: 'spawner', mob: r.pick(['zombie', 'skeleton', 'zombie']), cooldown: 200 });
+    world.setTileGen(ox, y + 1, oz, { type: 'spawner', mob: r.pick(['zombie', 'skeleton', 'zombie']), cooldown: 200,encounter:'dungeon',charges:3 });
     const cx2 = ox + (r.chance(0.5) ? 2 : -2), cz2 = oz + (r.chance(0.5) ? 2 : -2);
     world.setBlockGen(cx2, y + 1, cz2, B.chest, r.int(4));
     if ((cx2 >> 4) === c.cx && (cz2 >> 4) === c.cz) world.setTileGen(cx2, y + 1, cz2, { type: 'chest', slots: this.lootChest(r, 'dungeon') });
@@ -4801,6 +4807,7 @@ const ItemModels = {
     if(def)b.setBlock(def,0);else if(item)b.setBlock({wind:0,wetness:0,emission:item.emission,emissionColor:item.emissionColor},0);
     const sky=world.getSky(floor(x),floor(y),floor(z)),block=world.getBlockLight(floor(x),floor(y),floor(z));
     const cl=[[sky,block,3],[sky,block,3],[sky,block,3],[sky,block,3]],bio=BIOMES[world.getBiome(floor(x),floor(z))];
+    if(SolidTools.supports(item))return SolidTools.geometry(item,sky,block,b);
     if(def&&def.model==='torch') {
       Mesher.emitModel(b,0,0,0,def,0,bio);const g=b.toGeometry();g.translate(-0.5,0,-0.5);return g;
     }
@@ -4918,12 +4925,13 @@ const Avatar = {
     const crouch=this.crouch,swing=Math.sin(this.phase)*Math.min(this.gaitSpeed/4,1)*.65,step=Motion.step(p,frame);
     const breathe=this.reducedMotion?0:Math.sin(this.poseTime*2.3)*.008;
     this.root.position.set(p.x,p.y-step-crouch*.4+this.swim*.3,p.z);this.root.rotation.set(this.swim*(-Math.PI/2+p.pitch),this.bodyYaw,0,'YXZ');
-    this.head.rotation.set(this.lookPitch*(1-this.swim),headYaw,0);this.head.position.y=24/16-crouch+breathe;this.head.position.z=-crouch*.35;
-    this.body.rotation.x=crouch;this.body.position.y=18/16-crouch*.5+breathe*.5;
+    this.head.rotation.set(this.lookPitch*(1-this.swim),headYaw,0);this.head.position.y=24/16-crouch+breathe;this.head.position.z=-crouch*.7;
+    this.body.rotation.x=-crouch;this.body.position.z=crouch*.25;this.body.position.y=18/16-crouch*.5+breathe*.5;
     for(let i=0;i<2;i++){
       const sign=i?1:-1,leg=p.inWater?Math.sin(this.phase+i*Math.PI)*.4:p.onGround?swing*sign:clamp(-p.vy*.035,-.35,.45)*sign;
-      this.legs[i].rotation.x=lerp(this.legs[i].rotation.x,leg,blend);
-      this.arms[i].position.y=1.5-crouch+breathe;
+      this.legs[i].rotation.x=lerp(this.legs[i].rotation.x,leg+crouch*.5,blend);
+      this.legs[i].position.y=.75*Math.cos(crouch*.5)+crouch*.4;this.legs[i].position.z=crouch*.35;
+      this.arms[i].position.y=1.5-crouch+breathe;this.arms[i].position.z=-crouch*.45;
       let arm=p.inWater?1.3+Math.sin(this.phase+i*Math.PI)*.65:swing*-sign;
       if(i===1&&Input.buttons[0]&&Input.active())arm=1+Math.sin(this.poseTime*12)*.3;
       if(i===0&&player.offhand[0])arm+=.3;
@@ -4939,6 +4947,9 @@ const Avatar = {
       this.thirdItem.geometry = this.firstItem.geometry.clone();
       ItemModels.attach(this.firstItem,name?Items.get(name):null,false);ItemModels.attach(this.thirdItem,name?Items.get(name):null,true);
     }
+    // Native solid tool heads need room inside a narrow portrait frustum.
+    // Re-evaluate on rotation without rebuilding geometry or touching mod rigs.
+    if(name&&name!=='shield'&&SolidTools.supports(Items.get(name)))this.firstItem.position.x=.10-.24*clamp((.9-Game.camera.aspect)/.44,0,1);
     if(name) {
       const sky=world.getSky(floor(p.x),floor(p.y+1),floor(p.z)),block=world.getBlockLight(floor(p.x),floor(p.y+1),floor(p.z)),key=sky*16+block;
       if(this.lightKey!==key || this.lightName!==name) {
@@ -5456,6 +5467,7 @@ const Settings = {
       if (['distance', 'pixelCap', 'effects', 'water', 'clouds', 'shadow', 'post', ...Object.keys(Environment.profiles.Medium),'windDirection','glassOpacity','glassRoughness','glassTint','heldIntensity','heldRadius','emissionStrength'].includes(key)) this.value.preset = 'Custom';
       this.apply(); this.persist();
     }));
+    $('disable-hostiles').onchange=e=>{if(Game.running)DungeonActors.disable(e.target.checked);};
     $('graphics-preset').onchange = e => this.preset(e.target.value);
     $('settings-close').onclick = () => { $('settings').classList.add('hidden'); Viewport.fitPanels(); };
     $('btn-settings').onclick = $('btn-title-settings').onclick = () => this.open();
@@ -5484,7 +5496,7 @@ const Settings = {
   setDistance(n) { n = clamp(n | 0, 2, 30); if (n !== this.value.distance) this.value.preset = 'Custom'; this.value.distance = n; this.apply(); this.persist(); },
   open() { if (Game.running) Game.pause(); $('settings').classList.remove('hidden'); this.sync(); Viewport.fitPanels(); },
   sync() {
-    RendererChoice.sync();
+    RendererChoice.sync();$('disable-hostiles').disabled=!Game.running;$('disable-hostiles').checked=Game.worldInfo?.rules?.hostiles===false;
     $('graphics-preset').value = this.value.preset;
     document.querySelectorAll('[data-setting]').forEach(el => {
       const v = this.value[el.dataset.setting];
@@ -6215,6 +6227,7 @@ const Interaction = {
     else if(Player.useHand!=='off'&&Player.held('off'))return Player.withHand('off',()=>this.use());
   },
   interact(def, x, y, z) {
+    if(def.interactive==='spike_trap'){DungeonTraps.rearm(x,y,z);return;}
     if(def.interactive==='bed'){Beds.use(x,y,z);return;}
     if (def.interactive === 'crafting') Screens.open('crafting');
     else if (def.interactive === 'furnace') { if (!world.getTile(x, y, z)) world.setTile(x, y, z, Furnace.create()); Screens.open('furnace', { x, y, z }); }
@@ -6853,7 +6866,7 @@ const Entities = {
         else if (!p.dead && Math.abs(p.x - nx) < 0.5 && Math.abs(p.z - nz) < 0.5 && ny > p.y - 0.1 && ny < p.y + p.h + 0.1) victim = 'player';
         if (victim) {
           const kb = [Math.sign(e.vx) * 3, 2, Math.sign(e.vz) * 3];
-          if (victim === 'player') Player.damage(e.damage, 'was shot by a skeleton', kb,{x:p.x-e.vx,z:p.z-e.vz}); else victim.hurt(e.damage, 'arrow', kb);
+          if (victim === 'player') Player.damage(e.damage, 'was shot by Curse Bone', kb,{x:p.x-e.vx,z:p.z-e.vz}); else victim.hurt(e.damage, 'arrow', kb);
           this.remove(e); continue;
         }
         if (hit) { e.stuck = true; e.x = hit.px; e.y = hit.py; e.z = hit.pz; e.age = 0; }
@@ -6929,16 +6942,16 @@ const MOB_TYPES = {
   cow:      { w: 0.45, h: 1.4,  health: 10, speed: 1.5, passive: true,  drops: [['beef', 1, 3], ['leather', 0, 2]], name: 'Cow' },
   sheep:    { w: 0.45, h: 1.3,  health: 8,  speed: 1.5, passive: true,  drops: [['mutton', 1, 2]], name: 'Sheep' },
   chicken:  { w: 0.2,  h: 0.7,  health: 4,  speed: 1.7, passive: true,  drops: [['chicken', 1, 1], ['feather', 0, 2]], name: 'Chicken' },
-  zombie:   { w: 0.3,  h: 1.95, health: 20, speed: 2.4, hostile: true,  damage: 3, drops: [['rotten_flesh', 0, 2]], burns: true, name: 'Zombie' },
-  skeleton: { w: 0.3,  h: 1.99, health: 20, speed: 2.6, hostile: true,  ranged: true, drops: [['bone', 0, 2], ['arrow', 0, 2]], burns: true, name: 'Skeleton' },
-  creeper:  { w: 0.3,  h: 1.7,  health: 20, speed: 2.6, hostile: true,  explodes: true, drops: [['gunpowder', 0, 2]], name: 'Creeper' }
+  zombie:   { w: 0.3,  h: 1.95, health: 20, speed: 2.4, hostile: true,  damage: 3, drops: [['rotten_flesh', 0, 2]], burns: true, name: 'Walking Dead' },
+  skeleton: { w: 0.3,  h: 1.99, health: 20, speed: 2.6, hostile: true,  ranged: true, damage:4, drops: [['bone', 0, 2], ['arrow', 0, 2]], burns: true, name: 'Curse Bone' },
+  creeper:  { w: 0.3,  h: 1.95, health: 20, speed: 2.6, hostile: true,  explodes: true, drops: [['gunpowder', 0, 2]], name: 'TNT Miner' }
 };
 const SHEEP_COLOR_WEIGHTS = [['white', 81], ['black', 5], ['gray', 5], ['light_gray', 5], ['brown', 3], ['pink', 1]];
 
 const Mobs = {
   list: [], scene: null, faceTex: new Map(),
-  snapshot(){return this.list.filter(m=>!m.dead&&!m.removed).slice(0,128).map(m=>({type:m.type,x:m.x,y:m.y,z:m.z,health:m.health,yaw:m.yaw,color:m.color,sheared:m.sheared,regrow:m.regrow}));},
-  restore(list){for(const d of list){const m=this.spawnMob(d.type,d.x,d.y,d.z);m.health=d.health;m.yaw=Number.isFinite(d.yaw)?d.yaw:0;if(d.color&&WOOL_COLORS[d.color])m.color=d.color;m.sheared=!!d.sheared;m.regrow=clamp(Number(d.regrow)||0,0,2400);if(m.type==='sheep')this.rebuild(m);}},
+  snapshot(){return this.list.filter(m=>!m.dead&&!m.removed).slice(0,128).map(m=>({type:m.type,x:m.x,y:m.y,z:m.z,health:m.health,yaw:m.yaw,color:m.color,sheared:m.sheared,regrow:m.regrow,...(m.hostileName?{variant:m.variant,role:m.role,fuse:m.fuse,igniteStage:m.igniteStage}:{})}));},
+  restore(list){for(const d of list){if(Game.worldInfo?.rules?.hostiles===false&&MOB_TYPES[d.type]?.hostile)continue;const m=this.spawnMob(d.type,d.x,d.y,d.z,d);m.health=d.health;m.yaw=Number.isFinite(d.yaw)?d.yaw:0;if(d.color&&WOOL_COLORS[d.color])m.color=d.color;m.sheared=!!d.sheared;m.regrow=clamp(Number(d.regrow)||0,0,2400);if(m.type==='sheep')this.rebuild(m);}},
   init(scene) { this.scene = scene; },
   clear() { for (const m of this.list) Resources.disposeTree(m.mesh); this.list.length = 0; },
 
@@ -6982,7 +6995,8 @@ const Mobs = {
   buildModel(m) {
     const g = new THREE.Group(), t = m.type, parts = { legs: [], arms: [] };
     const face = (base) => this.faceTexture(t, base);
-    if(t==='boar'){
+    if(['zombie','skeleton','creeper'].includes(t)){DungeonActors.build(m,g,parts);}
+    else if(t==='boar'){
       parts.body=this.box(g,12,9,17,0,10,0,'#66503d');parts.head=this.box(g,8,7,8,0,12,-10,'#574232',{face:face('#77604b'),neck:true});
       this.box(parts.head,6,3,3,0,0,-5,'#9b7b59');
       for(const x of [-4,4])this.box(parts.head,1.5,4,2,x,0,-5,'#e4dab7');
@@ -7039,11 +7053,12 @@ const Mobs = {
   },
 
   // ---- Spawning ----
-  spawnMob(type, x, y, z) {
+  spawnMob(type, x, y, z, options={}) {
     const def = MOB_TYPES[type]; if (!def) return null;
     const m = { type, def, x, y, z, vx: 0, vy: 0, vz: 0, w: def.w, h: def.h, yaw: rng.next() * Math.PI * 2, health: def.health, maxHealth: def.health, onGround: false, stepHeight: .6,
       dead: false, deathTimer: 0, hurtTimer: 0, state: 'idle', stateTimer: rng.range(1, 3), moveX: 0, moveZ: 0, attackCooldown: 0, fire: 0, walkPhase: 0, hpTimer: 0, fuse: -1, age: 0, mesh: null, parts: null, sheared: false, regrow: 0, color: 'white', lightTimer: 0, fleeFrom: null };
     if (type === 'sheep') { let r = rng.int(100), pick = 'white'; for (const [c, w] of SHEEP_COLOR_WEIGHTS) { if (r < w) { pick = c; break; } r -= w; } m.color = pick; }
+    DungeonActors.configure(m,options);
     m.hurt = (amount, source, kb) => this.hurt(m, amount, source, kb);
     this.buildModel(m);
     this.scene.add(m.mesh);
@@ -7058,7 +7073,7 @@ const Mobs = {
   spawnTick() {
     const p = player; if (!Game.running) return;
     const hostilesEnabled=Game.worldInfo?.rules?.hostiles!==false;
-    if(Nether.active()){if(hostilesEnabled&&this.list.length<10&&Scheduler.tick%80===0){const x=floor(p.x)+rng.irange(-20,20),z=floor(p.z)+rng.irange(-20,20);for(let y=40;y<75;y++)if(this.canStand(x,y,z,MOB_TYPES.zombie)&&Math.hypot(x-p.x,z-p.z)>10){this.spawnMob(rng.chance(.65)?'zombie':'skeleton',x+.5,y,z+.5);break;}}return;}
+    if(Nether.active())return;
     let passive = 0, hostile = 0;
     for (const m of this.list) if (!m.dead) { if (m.def.passive) passive++; else hostile++; }
     const rd = ChunkManager.renderDistance;
@@ -7078,36 +7093,7 @@ const Mobs = {
         }
       }
     }
-    // Hostile spawning in darkness
-    if (hostilesEnabled && hostile < 26 && Scheduler.tick % 2 === 0) {
-      const x = floor(p.x) + rng.irange(-48, 48), z = floor(p.z) + rng.irange(-48, 48);
-      const c = world.chunkAt(x, z);
-      if (c && c.state >= CH_LIT) {
-        const surface = c.height[(x & 15) * 16 + (z & 15)];
-        const y = rng.chance(0.5) ? surface : rng.irange(5, Math.max(6, surface));
-        const d = Math.sqrt(dist2(x, y, z, p.x, p.y, p.z));
-        if (d > 24 && d < 70) {
-          const type = y<surface-4&&rng.chance(.45)?'cave_spider':rng.pick(['zombie', 'zombie', 'skeleton', 'creeper']);
-          if (this.canStand(x, y, z, MOB_TYPES[type]) && world.getLightLevel(x, y, z, Sky.dayFactor) < 8 && !world.getDef(x, y - 1, z).liquid) {
-            const n = rng.irange(1, 3);
-            for (let i = 0; i < n; i++) { const sx = x + rng.irange(-2, 2), sz = z + rng.irange(-2, 2); if (this.canStand(sx, y, sz, MOB_TYPES[type])) this.spawnMob(type, sx + 0.5, y, sz + 0.5); }
-          }
-        }
-      }
-    }
-    // Monster spawners
-    if(!hostilesEnabled)return;
-    for (const c of world.chunks.values()) {
-      if (!c.tiles.size || Math.abs(c.cx - ChunkManager.pcx) > 2 || Math.abs(c.cz - ChunkManager.pcz) > 2) continue;
-      for (const [i, t] of c.tiles) if (t.type === 'spawner') {
-        const x = c.cx * 16 + (i >> 11), y = i & 127, z = c.cz * 16 + ((i >> 7) & 15);
-        if (dist2(x, y, z, p.x, p.y, p.z) > 256) continue;
-        if (--t.cooldown > 0) continue;
-        t.cooldown = 200 + rng.int(600);
-        if (hostile > 30) continue;
-        for (let k = 0; k < 4; k++) { const sx = x + rng.irange(-4, 4), sz = z + rng.irange(-4, 4), sy = y + rng.irange(-1, 1); if (this.canStand(sx, sy, sz, MOB_TYPES[t.mob])) { this.spawnMob(t.mob, sx + 0.5, sy, sz + 0.5); Particles.burst(sx + 0.5, sy + 1, sz + 0.5, 10, [0.9, 0.9, 0.9]); if (rng.chance(0.5)) break; } }
-      }
-    }
+    if(hostilesEnabled)DungeonActors.spawnEncounters();
   },
 
   // ---- Per-tick AI (20 Hz) ----
@@ -7136,20 +7122,19 @@ const Mobs = {
       if (feet.id === B.cactus && m.age % 10 === 0) this.hurt(m, 1, 'cactus');
       // Behaviour
       const canSeePlayer = !p.dead && !Player.isCreative() && dist < 24 && this.lineOfSight(m);
+      if(d.explodes&&DungeonActors.explosiveTick(m,dist,canSeePlayer))continue;
       if (aggressive && canSeePlayer) {
         m.state = 'chase';m.lastSeen={x:p.x,z:p.z,time:3};
         const dx = p.x - m.x, dz = p.z - m.z, hd = Math.hypot(dx, dz) || 1;
         m.yaw = Math.atan2(-dx, -dz);
-        if (d.ranged) {
+        if (d.ranged&&m.role!=='sword') {
           if (hd < 5) { m.moveX = -dx / hd; m.moveZ = -dz / hd; } else if (hd > 9) { m.moveX = dx / hd; m.moveZ = dz / hd; } else { m.moveX = -dz / hd * 0.6; m.moveZ = dx / hd * 0.6; }
           if (m.attackCooldown <= 0 && hd < 16 && this.lineOfSight(m)) { m.attackCooldown = 40; const ex = m.x, ey = m.y + m.h - 0.3, ez = m.z; const tx = p.x - ex, ty = p.y + 1.2 - ey + hd * 0.05, tz = p.z - ez; const l = Math.hypot(tx, ty, tz); Entities.spawnArrow(ex, ey, ez, tx / l * 24, ty / l * 24, tz / l * 24, 'skeleton', 2 + rng.int(3)); }
         } else if (d.explodes) {
           m.moveX = dx / hd; m.moveZ = dz / hd;
-          if (hd < 3) { if (m.fuse < 0) m.fuse = 30; } else if (hd > 6) m.fuse = -1;
-          if (m.fuse >= 0) { m.fuse--; if (m.fuse <= 0) { this.remove(m); Entities.explode(m.x, m.y + 0.5, m.z, 3); continue; } }
         } else {
           m.moveX = dx / hd; m.moveZ = dz / hd;
-          if (hd < 1.8 && Math.abs(p.y - m.y) < 2 && m.attackCooldown <= 0) { m.attackCooldown = 20; Player.damage(d.damage, 'was slain by a ' + d.name, [dx / hd * 6, 3, dz / hd * 6],{x:m.x,z:m.z}); }
+          if (hd < 1.8 && Math.abs(p.y - m.y) < 2 && m.attackCooldown <= 0) { m.attackCooldown = 20; Player.damage(d.damage, 'was slain by ' + (m.hostileName||d.name), [dx / hd * 6, 3, dz / hd * 6],{x:m.x,z:m.z}); }
         }
       } else if(aggressive&&m.lastSeen&&m.lastSeen.time>0){
         m.lastSeen.time-=TICK_DT;m.fuse=-1;
@@ -7215,7 +7200,7 @@ const Mobs = {
         if (m.deathTimer > 0.7) { Resources.disposeTree(m.mesh); m.removed = true; }
         continue;
       }
-      const d = m.def, speed = d.speed * (m.state === 'flee' ? 1.5 : 1) * (m.fuse >= 0 ? 0 : 1);
+      const d = m.def, speed = d.speed * (m.variant==='crawler'?.55:1) * (m.state === 'flee' ? 1.5 : 1) * (m.fuse >= 0 ? 0 : 1);
       const inWater = world.getBlock(floor(m.x), floor(m.y + 0.2), floor(m.z)) === B.water;
       const k = 1 - Math.exp(-(m.onGround ? 10 : 2) * dt);
       m.vx += (m.moveX * speed - m.vx) * k; m.vz += (m.moveZ * speed - m.vz) * k;
@@ -7261,6 +7246,7 @@ const Mobs = {
       m.parts.arms.forEach((a,i)=>{const target=m.type==='chicken'?(inWater||!m.onGround?Math.sin(m.poseTime*14+i*Math.PI)*.65:Math.sin(m.poseTime*2+i)*.035):m.type==='zombie'?1.35+Math.sin(m.poseTime*2+i)*.06:m.type==='skeleton'?(i?1.25:.3):swing*(i%2?1:-1)*.8+Math.sin(m.poseTime*1.7+i)*.025;a.rotation.x=lerp(a.rotation.x,target,blend);});
       m.mesh.position.set(m.x,m.y-Motion.step(m,dt),m.z);m.mesh.rotation.y=m.bodyYaw;
       if (m.fuse >= 0) { const s = 1 + (30 - m.fuse) / 30 * 0.25; m.mesh.scale.set(s, s, s); }
+      DungeonActors.pose(m,dt);
       // Hurt flash & lighting
       if (m.hurtTimer > 0) m.hurtTimer -= dt;
       if (m.hpTimer > 0) { m.hpTimer -= dt; if (m.hpTimer <= 0) m.parts.hp.visible = false; }
@@ -7288,6 +7274,7 @@ const Mobs = {
   },
   kill(m) {
     if(m.dead)return;
+    DungeonActors.onDeath(m);
     m.dead = true; m.deathTimer = 0; m.parts.hp.visible = false;
     m.deathStyle=/fire|lava/.test(m.deathCause||'')?'dissolve':world.getBlock(floor(m.x),floor(m.y+.3),floor(m.z))===B.water?'sink':m.deathCause==='fall'?'tumble':'fall';
     m.deathSign=m.vx+m.vz<0?-1:1;
@@ -7317,7 +7304,7 @@ const Mobs = {
   }
 };
 Object.values(Mobs).length; // (namespace ready)
-Events.on('tick', () => { Mobs.tick(); Mobs.spawnTick(); });
+Events.on('tick', () => { Mobs.tick(); Mobs.spawnTick();DungeonTraps.tick(); });
 /* ============================================================================
    16. SIMULATION — fluids, gravity blocks, fire, random ticks (farming, grass,
        saplings, leaves), redstone
@@ -8036,6 +8023,7 @@ const Save = {
     if(data.worldInfo!==undefined){const w=data.worldInfo;need(w&&typeof w.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(w.id)&&typeof w.name==='string'&&w.name.length<=80&&['infinite','flat'].includes(w.type)&&Number.isFinite(w.created)&&typeof w.seed==='string'&&w.seed.length<=512,'Invalid world metadata');}
     if(data.worldInfo?.rules!==undefined)need(data.worldInfo.rules&&typeof data.worldInfo.rules.structures==='boolean'&&typeof data.worldInfo.rules.hostiles==='boolean','Invalid world rules');
     if(data.nether!==undefined)Nether.validate(data.nether);
+    if(data.mobs!==undefined)for(const m of Array.isArray(data.mobs)?data.mobs:[]){if(m.variant!==undefined)need(DungeonActors.variants.includes(m.variant),'Invalid hostile variant');if(m.role!==undefined)need(['sword','archer','melee','miner','tnt'].includes(m.role),'Invalid hostile role');if(m.fuse!==undefined)need(Number.isInteger(m.fuse)&&m.fuse>=-1&&m.fuse<=46,'Invalid hostile fuse');if(m.igniteStage!==undefined)need(Number.isInteger(m.igniteStage)&&m.igniteStage>=0&&m.igniteStage<=14,'Invalid ignition');}
     if(data.mobs!==undefined){need(Array.isArray(data.mobs)&&data.mobs.length<=128,'Invalid saved mobs');for(const m of data.mobs)need(m&&MOB_TYPES[m.type]&&[m.x,m.y,m.z,m.health].every(Number.isFinite)&&Math.abs(m.x)<524000&&Math.abs(m.z)<524000&&Math.abs(m.y)<1000000&&m.health>0&&m.health<=MOB_TYPES[m.type].health&&(!m.color||WOOL_COLORS[m.color]),'Invalid saved mob');}
     need(data && data.version === 1 && (typeof data.seed === 'string' || typeof data.seed === 'number') && String(data.seed).length <= 512, 'Unsupported world format');
     const p = data.player;
@@ -8084,7 +8072,7 @@ const Save = {
           [t.input, t.fuel, t.output].forEach(stack);
           for (const k of ['burn', 'burnTotal', 'cook']) need(finite(t[k], 0, 1000000), 'Invalid furnace');
         }
-        if (t.type === 'spawner') need(MOB_TYPES[t.mob] && finite(t.cooldown, -100000, 100000), 'Invalid spawner');
+        if (t.type === 'spawner') {need(MOB_TYPES[t.mob] && finite(t.cooldown, -100000, 100000), 'Invalid spawner');if(t.charges!==undefined)need(Number.isInteger(t.charges)&&t.charges>=0&&t.charges<=100,'Invalid encounter charges');if(t.encounter!==undefined)need(['dungeon','mineshaft'].includes(t.encounter),'Invalid encounter type');}
       }
     }
     if(data.runtime)VoxelRuntime.validate(data.runtime);
@@ -8134,7 +8122,7 @@ const Worlds = {
     document.querySelector('.preview-picture').classList.toggle('flat-preview',flat);
     $('setup-preview-title').textContent=flat?'Room to build':'The great outdoors';
     $('setup-preview-desc').textContent=flat?'A level grass canvas. No generated caves or trees. Bring your biggest ideas.':'Rolling hills, deep caves and new biomes over every horizon.';
-    $('setup-mode-hint').textContent=$('mode-select').value==='creative'?'Unlimited blocks, flight and no survival damage. Build without limits.':'Gather resources, craft your gear and survive the night. Your adventure starts here.';
+    $('setup-mode-hint').textContent=$('mode-select').value==='creative'?'Unlimited blocks, flight and no survival damage. Build without limits.':'Gather resources, build your shelter and explore dangerous dungeons when you choose.';
   },
   id(){return 'w_'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));},
   init(){
@@ -8244,7 +8232,7 @@ const Menus = {
       await Worlds.ready;
       const seed=$('seed-input').value.trim()||String(Math.floor(Math.random()*1e9));
       Game.mode=$('mode-select').value;Settings.setDistance(parseInt($('rd-input').value)||Settings.value.distance);$('rd-slider').value=ChunkManager.renderDistance;$('rd-val').textContent=ChunkManager.renderDistance;
-      Game.start(seed,null,{name:$('world-name').value.trim()||'My new world',type:$('world-type').value,rules:{structures:$('world-structures').checked,hostiles:$('world-hostiles').checked}});
+      Game.start(seed,null,{name:$('world-name').value.trim()||'My new world',type:$('world-type').value,rules:{structures:$('world-structures').checked,hostiles:!$('world-hostiles').checked}});
     });
     $('btn-continue').addEventListener('click', () => Worlds.latest());
     $('btn-continue').disabled = !Save.hasSave();
@@ -8289,7 +8277,7 @@ const Game = {
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
     Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); RendererChoice.init(); AudioSystem.init();
     WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
-    TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init(); PlayerExperience.init(); Events.on('worldReset',()=>BowDraw.cancel());
+    Events.on('worldReset',()=>DungeonWorld.reset());DungeonActors.init();TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init(); PlayerExperience.init(); Events.on('worldReset',()=>BowDraw.cancel());
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
     window.addEventListener('pageshow',e=>{if(e.persisted&&EngineWorkers.closed)WorkerIntegration.init();});
     HUD.debug = false;
@@ -9149,7 +9137,8 @@ const Chat = {
   },
   command(text) {
     const [raw,...args]=text.slice(1).toLowerCase().split(/\s+/),cmd=({day:'day',night:'night',rain:'rain',clear:'clear'})[raw]||raw;
-    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite. Chat is local only; no server or AI bot.';
+    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /locate dungeon|mineshaft · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite. Chat is local only; no server or AI bot.';
+    if(cmd==='locate'){if(args.length!==1||!['dungeon','mineshaft'].includes(args[0]))throw Error('Use /locate dungeon or /locate mineshaft.');const site=DungeonWorld.locate(args[0]);if(!site)return 'No dry '+args[0]+' entrance found within the bounded search.';return site.theme+' '+site.kind+' entrance: '+site.entrance.x+' / '+site.entrance.y+' / '+site.entrance.z+'. Follow the stairs down. Existing saved chunks may predate this layout.';}
     if(cmd==='seed'){if(args.length)throw Error('Use /seed.');return 'Seed: '+Game.seed;}
     if(cmd==='time'||cmd==='day'||cmd==='night'){
       let value=cmd==='time'?(args[0]==='set'?args[1]:args[0]):cmd;
@@ -9276,6 +9265,353 @@ const CarrotCrop = {
 };
 
 /* SURVIVAL_COMBAT_END */
+
+/* SOLID_TOOLS_BEGIN */
+/* Solid native held/dropped tools. Batched cuboids, one existing atlas material.
+   Custom/mod item names retain their own sprite path. */
+const SolidTools = {
+  supports(item){return item?.name==='shield'||!!(item?.tool&&TOOL_TIERS[item.tool.tier]&&item.name===item.tool.tier+'_'+item.tool.kind&&['sword','pickaxe','axe','shovel','hoe'].includes(item.tool.kind));},
+  geometry(item,sky,light,b) {
+    const kind=item.tool.kind,tier=item.tool.tier;
+    const metal={wooden:'oak_planks',stone:'cobblestone',iron:'iron_block',golden:'gold_block',diamond:'diamond_block'}[tier]||'iron_block';
+    const cl=Array.from({length:4},()=>[sky,light,3]);
+    const box=(x0,y0,z0,x1,y1,z1,texture)=>{
+      const tile=Atlas.index(texture);for(let f=0;f<6;f++)Mesher.emitFace(b,f,x0,y0,z0,x1,y1,z1,tile,cl,WHITE_RGB,FACE_SHADE[f],null,false);
+    };
+    if(kind==='shield'){
+      box(-.16,0,-.045,.16,.40,.025,'spruce_planks');
+      for(const x of [-.18,.16])box(x,-.01,-.05,x+.02,.41,.04,'iron_block');
+      box(-.16,.40,-.05,.16,.425,.04,'iron_block');box(-.16,-.025,-.05,.16,0,.04,'iron_block');
+      box(-.13,-.06,-.04,.13,-.025,.025,'spruce_planks');box(-.09,-.085,-.04,.09,-.06,.025,'iron_block');
+      box(-.13,.09,.025,.13,.12,.045,'iron_block');box(-.13,.29,.025,.13,.32,.045,'iron_block');
+      box(-.045,.16,.025,.045,.25,.085,'iron_block');box(-.025,.11,-.09,.025,.29,-.045,'oak_log');
+    }else{
+      box(-.022,-.04,-.023,.022,.26,.023,'oak_log');
+      if(kind==='sword'){
+        box(-.035,-.055,-.035,.035,-.02,.035,metal);box(-.10,.11,-.035,.10,.145,.035,metal);
+        box(-.032,.145,-.018,.032,.46,.018,metal);box(-.020,.46,-.014,.020,.50,.014,metal);box(-.009,.50,-.009,.009,.52,.009,metal);
+        box(-.010,.17,-.022,.010,.45,-.018,'iron_block');
+      }else if(kind==='pickaxe'){
+        box(-.14,.25,-.035,.14,.29,.035,metal);box(-.18,.21,-.032,-.12,.26,.032,metal);box(.12,.21,-.032,.18,.26,.032,metal);
+      }else if(kind==='axe'){
+        box(-.025,.20,-.05,.12,.34,.05,metal);box(.10,.18,-.045,.16,.35,.045,metal);
+      }else if(kind==='shovel'){
+        box(-.065,.25,-.025,.065,.38,.025,metal);box(-.045,.38,-.025,.045,.415,.025,metal);
+      }else if(kind==='hoe'){
+        box(-.11,.27,-.032,.035,.305,.032,metal);box(-.14,.22,-.03,-.10,.29,.03,metal);
+      }
+    }
+    const geometry=b.toGeometry();geometry.userData.solidTool=true;return geometry;
+  }
+};
+
+/* SOLID_TOOLS_END */
+
+/* DUNGEON_WORLD_BEGIN */
+/* Large native encounters. Pure seeded plans; publication writes ONLY the
+   generating chunk. No world-sized registry, cross-chunk pending edits or loop. */
+const DungeonWorld = {
+  sites:new Map(), plans:new Map(), themes:['ossuary','archive','cistern','bastion','labyrinth'],
+  stats:{plans:0,lastMs:0,maxMs:0,lastBlocks:0},
+  remember(map,key,value,limit){if(map.has(key))map.delete(key);map.set(key,value);while(map.size>limit)map.delete(map.keys().next().value);return value;},
+  reset(){this.sites.clear();this.plans.clear();DungeonTraps.active.clear();},
+  region(seed,rx,rz) {
+    const key=String(seed)+':'+Terrain.worldType+':'+rx+':'+rz;
+    if(this.sites.has(key))return this.sites.get(key);
+    const r=new Rand(hashString(seed+':underworks:v1:'+rx+':'+rz));
+    const cx=rx*16+5+r.int(6),cz=rz*16+5+r.int(6),x=cx*16+8,z=cz*16+8;
+    if((Math.abs(cx)<5&&Math.abs(cz)<5)||!r.chance(.88))return this.remember(this.sites,key,null,32);
+    const kind=r.chance(.35)?'mineshaft':'dungeon',theme=kind==='mineshaft'?'mineshaft':r.pick(this.themes);
+    // Dry, covered land only; selection never depends on loaded neighbors.
+    const samples=[[-38,-38],[0,0],[30,30],[-30,30],[30,-30]].map(([a,b])=>Terrain.sample(x+a,z+b));
+    if(samples.some(s=>s.h<SEA_LEVEL+1||s.h>94||[BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH].includes(s.biome)))return this.remember(this.sites,key,null,32);
+    const entranceH=Terrain.heightAt(x-36,z-36);
+    if(entranceH<SEA_LEVEL+1||entranceH>94)return this.remember(this.sites,key,null,32);
+    const y=24+r.int(9);
+    const site={id:key,cx,cz,x,z,y,kind,theme,seed:hashString(key+':layout'),entrance:{x:x-36,y:entranceH+1,z:z-36},entranceH};
+    return this.remember(this.sites,key,site,32);
+  },
+  forChunk(cx,cz) {
+    const rx=Math.floor(cx/16),rz=Math.floor(cz/16);
+    // Centers are >=5 chunks inside each region; an 80m plan cannot cross it.
+    const site=this.region(Terrain.seed,rx,rz);
+    return site&&Math.abs(cx*16+8-site.x)<=55&&Math.abs(cz*16+8-site.z)<=55?site:null;
+  },
+  plan(site) {
+    const key=site.id+':'+site.seed+':'+site.theme;
+    if(this.plans.has(key))return this.plans.get(key);
+    const started=performance.now(),r=new Rand(site.seed),writes=new Map(),tiles=new Map(),rooms=[],edges=[];
+    const mine=site.kind==='mineshaft',wall=mine?B.stone:site.theme==='ossuary'?B.sandstone_bricks:site.theme==='cistern'?B.mossy_cobblestone:B.stone_bricks;
+    const floorBlock=mine?B.spruce_planks:site.theme==='archive'?B.carved_oak_planks:B.slate_tiles;
+    const put=(x,h,z,id,meta=0)=>{
+      if(Math.abs(x)>40||Math.abs(z)>40||h<8||h>115)throw Error('Encounter plan exceeded bounds');
+      writes.set(x+','+h+','+z,{x:site.x+x,y:h,z:site.z+z,id,meta});
+    };
+    const box=(x0,h0,z0,x1,h1,z1,id,meta=0)=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(let h=h0;h<=h1;h++)put(x,h,z,id,meta);};
+    const tile=(x,h,z,id,data)=>{put(x,h,z,id);tiles.set(x+','+h+','+z,{x:site.x+x,y:h,z:site.z+z,data});};
+    const chest=(x,h,z,rich=false)=>tile(x,h,z,B.chest,{type:'chest',slots:Terrain.lootChest(r,rich?'portal':'dungeon')});
+    const room=(x,z,y,radius=4,height=5)=>{
+      box(x-radius,y,z-radius,x+radius,y+height,z+radius,wall);
+      box(x-radius+1,y+1,z-radius+1,x+radius-1,y+height-1,z+radius-1,AIR);
+      box(x-radius+1,y,z-radius+1,x+radius-1,y,z+radius-1,floorBlock);
+    };
+    const corridor=(ax,az,bx,bz,y)=>{
+      // Axis-aligned 3-wide galleries, four clear blocks, sealed boundaries.
+      const x0=Math.min(ax,bx),x1=Math.max(ax,bx),z0=Math.min(az,bz),z1=Math.max(az,bz);
+      for(let x=x0-2;x<=x1+2;x++)for(let z=z0-2;z<=z1+2;z++)for(let h=y;h<=y+5;h++)if(!writes.has(x+','+h+','+z))put(x,h,z,wall);
+      box(x0-1,y+1,z0-1,x1+1,y+4,z1+1,AIR);box(x0-1,y,z0-1,x1+1,y,z1+1,floorBlock);
+    };
+    // A randomized spanning tree gives every room an exit. Optional loops vary
+    // routes without making the layout depend on chunk generation order.
+    const seen=new Set([0]),stack=[0];
+    while(stack.length){const at=stack[stack.length-1],x=at%5,z=Math.floor(at/5),neighbors=[];
+      for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz,n=nz*5+nx;if(nx>=0&&nx<5&&nz>=0&&nz<5&&!seen.has(n))neighbors.push(n);}
+      if(!neighbors.length){stack.pop();continue;}const next=r.pick(neighbors);seen.add(next);stack.push(next);edges.push([at,next]);
+    }
+    // Different architectural backbones, not only a new wall tint. Archives
+    // and mines use long parallel galleries on a service spine; bastions have
+    // a perimeter patrol route, cross-court and four side chambers. Crypts and
+    // labyrinths retain irregular branching (with fewer loops in the maze).
+    const edge=(a,b)=>{if(!edges.some(([x,z])=>x===a&&z===b||x===b&&z===a))edges.push([a,b]);};
+    if(mine||site.theme==='archive'){
+      edges.length=0;
+      for(let row=0;row<5;row++)for(let col=0;col<4;col++)edge(row*5+col,row*5+col+1);
+      const spine=mine?0:2;for(let row=0;row<4;row++)edge(row*5+spine,(row+1)*5+spine);
+    }else if(site.theme==='bastion'){
+      edges.length=0;
+      for(let i=0;i<4;i++){edge(i,i+1);edge(20+i,21+i);edge(i*5,(i+1)*5);edge(i*5+4,(i+1)*5+4);edge(10+i,11+i);edge(i*5+2,(i+1)*5+2);}
+      for(const [a,b]of [[6,5],[8,9],[16,15],[18,19]])edge(a,b);
+    }
+    for(let i=0;i<25;i++)for(const j of [i%5<4?i+1:-1,i<20?i+5:-1])if(j>=0&&r.chance(site.theme==='labyrinth'?.06:.2)&&!edges.some(([a,b])=>a===i&&b===j||a===j&&b===i))edges.push([i,j]);
+    const types=['crypt','archive','cistern','armory','vault','forge','shrine','store','pillars'];
+    const themed={ossuary:['crypt','crypt','crypt','shrine','vault','pillars'],archive:['archive','archive','store','forge','vault','pillars'],cistern:['cistern','cistern','cistern','shrine','store','pillars'],bastion:['armory','armory','forge','store','vault','pillars']};
+    for(let i=0;i<25;i++){
+      const x=(i%5-2)*10,z=(Math.floor(i/5)-2)*10,type=i===0?'entry':mine?(i%6===0?'ore_hall':'gallery'):r.pick(themed[site.theme]||types),radius=mine&&type==='gallery'||site.theme==='labyrinth'&&i%3===1?3:!mine&&i===12&&['bastion','cistern'].includes(site.theme)?5:4;
+      room(x,z,site.y,radius,mine?5:site.theme==='bastion'&&i===12?9:5+(type==='vault'?2:0));rooms.push({x:site.x+x,y:site.y+1,z:site.z+z,type,index:i,radius});
+    }
+    // Carve connections after room shells, before furnishings; paths are real
+    // walkable spaces, not disconnected diorama rooms.
+    for(const [a,b]of edges)corridor((a%5-2)*10,(Math.floor(a/5)-2)*10,(b%5-2)*10,(Math.floor(b/5)-2)*10,site.y);
+    for(const roomInfo of rooms){
+      const x=roomInfo.x-site.x,z=roomInfo.z-site.z,y=site.y,type=roomInfo.type;
+      // All furnishing stays off centerlines/doorways.
+      for(const dx of [-2,2]){put(x+dx,y+1,z+2,mine?B.oak_log:wall);if(mine)box(x+dx,y+1,z+2,x+dx,y+3,z+2,B.oak_log);}
+      if(mine){
+        box(x-2,y+4,z+2,x+2,y+4,z+2,B.oak_planks);
+        for(const dx of [-2,2])put(x+dx,y+2,z-2,roomInfo.index%2?B.iron_ore:B.coal_ore);
+        if(type==='ore_hall'){chest(x+2,y+1,z+1);put(x-2,y+1,z-2,B.furnace);}
+      }else if(type==='archive'){
+        for(const dx of [-2,1])box(x+dx,y+1,z-2,x+dx+1,y+3,z-2,B.bookshelf);chest(x+2,y+1,z+1);
+      }else if(type==='crypt'){
+        for(const dx of [-2,2])box(x+dx,y+1,z-2,x+dx,y+1,z+1,B.sandstone_bricks);
+      }else if(type==='cistern'){
+        for(const dx of [-2,2]){put(x+dx,y,z-2,B.water);put(x+dx,y-1,z-2,wall);put(x+dx,y,z+2,B.water);put(x+dx,y-1,z+2,wall);}
+      }else if(type==='vault'){chest(x+2,y+1,z+2,true);box(x-2,y+1,z-2,x-2,y+3,z-2,B.gold_block);}
+      else if(type==='forge'){put(x-2,y+1,z-2,B.furnace);chest(x+2,y+1,z-2);}
+      else if(type==='armory'){chest(x+2,y+1,z+2);put(x-2,y+1,z-2,B.iron_block);}
+      else if(type==='shrine'){put(x+2,y+1,z-2,wall);put(x+2,y+2,z-2,B.glowstone);}
+      else if(type==='store')chest(x+2,y+1,z+2);
+      // Intentional low lighting, with regular warm navigational landmarks.
+      if(roomInfo.index%3===0||type==='entry')put(x-2,y+3,z+2,B.glowstone);
+      if(roomInfo.index>0&&roomInfo.index%4===0){
+        const mob=mine?r.pick(['zombie','creeper','skeleton']):r.pick(['zombie','skeleton','skeleton','creeper','cave_spider']);
+        tile(x+2,y+1,z+2,B.spawner,{type:'spawner',mob,cooldown:40+r.int(80),encounter:site.kind,site:site.id,charges:3});
+      }
+      if(roomInfo.index%5===2){put(x+1,y,z-1,B.spike_trap);put(x+2,y,z-1,B.spike_trap);}
+      // A visible, avoidable pit branch. Centerlines remain complete.
+      if(roomInfo.index%7===3){box(x-2,y-3,z+1,x-1,y,z+2,AIR);box(x-2,y-4,z+1,x-1,y-4,z+2,wall);put(x-2,y-3,z+1,B.cactus);}
+    }
+    // Service level: lower galleries, storage and ore faces in the giant mine.
+    if(mine){
+      const lower=site.y-8;corridor(-12,28,20,28,lower);corridor(0,28,0,10,lower);corridor(20,28,20,10,lower);corridor(-20,20,-20,28,site.y);
+      for(const x of [0,20]){room(x,10,lower,4,5);corridor(x,10,x,28,lower);chest(x+2,lower+1,8);put(x-2,lower+3,12,B.glowstone);rooms.push({x:site.x+x,y:lower+1,z:site.z+10,type:'deep_store',radius:4,index:rooms.length});}
+      for(let i=0;i<=8;i++){const x=-20+i,h=site.y-i;box(x,h+1,27,x,h+4,29,AIR);box(x,h,27,x,h,29,B.spruce_planks);}
+    }
+    // Surface ruin and a continuous three-wide return stair, never a sealed box.
+    const depth=site.entranceH-site.y,end=-36+depth;
+    for(let i=0;i<=depth;i++){const x=-36+i,h=site.entranceH-i;box(x-1,h,-38,x+1,h+5,-34,wall);}
+    for(let i=0;i<=depth;i++){const x=-36+i,h=site.entranceH-i;box(x,h+1,-37,x,h+4,-35,AIR);box(x,h,-37,x,h,-35,B.stone_bricks);}
+    corridor(end,-36,end,-28,site.y);corridor(end,-28,-20,-28,site.y);corridor(-20,-28,-20,-20,site.y);
+    // Re-open lower stair approach after corridors which meet its landing.
+    for(let i=Math.max(0,depth-5);i<=depth;i++){const x=-36+i,h=site.entranceH-i;box(x,h+1,-37,x,h+4,-35,AIR);box(x,h,-37,x,h,-35,B.stone_bricks);}
+    const top=site.entranceH;box(-38,top,-38,-36,top,-34,wall);box(-37,top+1,-37,-35,top+3,-35,AIR);
+    for(const z of [-38,-34]){box(-38,top+1,z,-38,top+4,z,wall);put(-38,top+4,z,B.glowstone);}
+    box(-39,top,-37,-39,top,-35,B.gravel);box(-40,top-1,-37,-40,top-1,-35,B.cobblestone);
+    // Group final writes by ownership; modifying a generated neighbor is forbidden.
+    const chunks=new Map();for(const p of writes.values()){const k=chunkKey(p.x>>4,p.z>>4);if(!chunks.has(k))chunks.set(k,{blocks:[],tiles:[]});chunks.get(k).blocks.push(p);}
+    for(const [k,p]of tiles){const block=writes.get(k);if(!block||block.id!==B.spawner&&block.id!==B.chest)continue;chunks.get(chunkKey(p.x>>4,p.z>>4)).tiles.push(p);}
+    const plan={site,rooms,edges,chunks,blocks:writes.size};this.stats.plans++;this.stats.lastMs=performance.now()-started;this.stats.maxMs=Math.max(this.stats.maxMs,this.stats.lastMs);this.stats.lastBlocks=writes.size;
+    return this.remember(this.plans,key,plan,4);
+  },
+  decorate(c) {
+    if(c.modified||Game.worldInfo?.rules?.structures===false||VoxelRuntime.dimensions.active!=='engine:overworld')return false;
+    const site=this.forChunk(c.cx,c.cz);if(!site)return false;
+    const part=this.plan(site).chunks.get(c.key);if(!part)return false;
+    for(const p of part.blocks){const i=bidx(p.x&15,p.y,p.z&15);c.blocks[i]=p.id;c.meta[i]=p.meta;c.tiles.delete(i);}
+    for(const p of part.tiles)c.tiles.set(bidx(p.x&15,p.y,p.z&15),JSON.parse(JSON.stringify(p.data)));
+    c.recomputeHeights();return true;
+  },
+  locate(kind='dungeon') {
+    if(VoxelRuntime.dimensions.active!=='engine:overworld')throw Error('Dungeon entrances are in the overworld.');
+    let best=null,distance=Infinity;const rx=Math.floor(player.x/256),rz=Math.floor(player.z/256);
+    for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){
+      const site=this.region(Terrain.seed,rx+a,rz+b);if(!site||kind!=='any'&&site.kind!==kind)continue;
+      const d=Math.hypot(site.entrance.x-player.x,site.entrance.z-player.z);if(d<distance){best=site;distance=d;}
+    }return best;
+  }
+};
+
+const DungeonTraps = {
+  active:new Map(),
+  tick() {
+    if(!Game.running||Game.paused||player.dead||Player.isCreative())return;
+    const x=floor(player.x),y=floor(player.y-.05),z=floor(player.z),key=x+','+y+','+z;
+    if(world.getBlock(x,y,z)===B.spike_trap&&world.getMeta(x,y,z)<2&&!this.active.has(key)&&this.active.size<32){
+      world.setMeta(x,y,z,1);this.active.set(key,{x,y,z,ticks:16});HUD.message('Click! Spike plate — move away.');
+    }
+    for(const [key,t]of this.active){
+      if(world.getBlock(t.x,t.y,t.z)!==B.spike_trap){this.active.delete(key);continue;}
+      if(--t.ticks>0)continue;
+      if(Math.abs(player.x-t.x-.5)<.8&&Math.abs(player.z-t.z-.5)<.8&&Math.abs(player.y-t.y-1)<1.2)Player.damage(5,'was caught by a spike plate');
+      world.setMeta(t.x,t.y,t.z,2);Particles.burst(t.x+.5,t.y+1,t.z+.5,5,[.65,.67,.62],2);this.active.delete(key);
+    }
+  },
+  rearm(x,y,z){if(world.getMeta(x,y,z)===2){world.setMeta(x,y,z,0);HUD.message('Spike plate reset — stand clear.');}}
+};
+
+/* DUNGEON_WORLD_END */
+
+/* DUNGEON_ACTORS_BEGIN */
+/* Save-compatible hostile redesign. Old zombie/skeleton/creeper IDs remain;
+   per-actor visual/role variants are explicit and persisted, not global defs. */
+const DungeonActors = {
+  init(){Events.on('atlasRebuilt',()=>{for(const m of Mobs.list)if(m.hostileName&&!m.dead)Mobs.rebuild(m);});},
+  variants:['whole','headless','one_arm','crawler','miner','ragged'],
+  configure(m,options={}) {
+    if(!['zombie','skeleton','creeper'].includes(m.type))return;
+    const r=new Rand(hashString(Game.seed+':actor:'+m.type+':'+m.x+':'+m.y+':'+m.z));
+    m.variant=this.variants.includes(options.variant)?options.variant:m.type==='creeper'?'miner':r.pick(this.variants);
+    m.role=m.type==='skeleton'?(options.role==='sword'||options.role==='archer'?options.role:r.chance(.45)?'sword':'archer'):m.type==='creeper'?'tnt':m.variant==='miner'?'miner':'melee';
+    m.hostileName=m.type==='zombie'?(m.variant==='miner'?'Walking Dead Miner':'Walking Dead'):m.type==='skeleton'?'Curse Bone':'TNT Miner';
+    if(m.variant==='crawler'&&m.type!=='creeper'){m.h=.85;m.stepHeight=.45;}
+    m.fuse=Number.isInteger(options.fuse)&&options.fuse>=-1&&options.fuse<=46?options.fuse:-1;m.igniteStage=Number.isInteger(options.igniteStage)?clamp(options.igniteStage,0,14):0;
+  },
+  build(m,g,parts) {
+    const bone=m.type==='skeleton',tnt=m.type==='creeper',miner=tnt||m.variant==='miner';
+    const skin=bone?'#c7c7ab':'#8a9280',coat=bone?'#4c4c55':miner?'#65533b':'#52615a',lw=bone?2.3:4;
+    const box=(parent,w,h,d,x,y,z,color,opts={})=>Mobs.box(parent,w,h,d,x,y,z,color,opts);
+    parts.body=box(g,8,11,4.5,0,17.5,0,coat);
+    parts.head=box(g,7.5,7.5,7,0,27.5,0,skin,{face:Mobs.faceTexture(m.type,skin),neck:true});
+    for(const x of [-2.2,2.2])parts.legs.push(box(g,lw,12,lw,x,12,0,bone?skin:'#3d4241',{pivotTop:true}));
+    for(const x of [-6,6])parts.arms.push(box(g,lw,12,lw,x,23,0,skin,{pivotTop:true}));
+    // Torn coat lapels, belt, boot cuffs and a physical neck stump tell the
+    // silhouette apart from the previous green/flat gray default humanoids.
+    box(parts.body,1.2,8,1,-2,0,-2.6,bone?'#877b8b':'#a29b7e');box(parts.body,8.5,1.2,5,0,-3,0,'#302f2e');
+    if(bone){
+      for(const y of [-2,0,2])box(parts.body,6,.65,1.2,0,y,-2.8,'#c7c7ab');
+      box(parts.head,6,.8,1,0,2,-3.7,'#423c46');box(parts.head,1.2,2,1,-1.9,5,-3.8,'#8bc2bd');box(parts.head,1.2,2,1,1.9,5,-3.8,'#8bc2bd');
+    }else{
+      box(parts.body,2,4,1.3,2,1,-2.7,'#797256');box(parts.body,2,2,1.1,-2,-2,-2.7,'#303f37');
+      for(const leg of parts.legs)box(leg,lw+.6,2,lw+1,0,-11,0,'#292c2b');
+    }
+    if(miner){
+      box(parts.head,9,2.5,8,0,8,0,tnt?'#9e7443':'#806a45');box(parts.head,10,.8,9,0,6.7,-.4,'#443c31');box(parts.head,2.5,2,1.5,0,8,-4.7,'#e6d19d');
+      box(parts.body,1,10,1,-2.6,0,-2.7,'#b69b67');box(parts.body,1,10,1,2.6,0,-2.7,'#b69b67');
+    }
+    if(m.variant==='headless'&&!tnt){parts.head.visible=false;box(g,3,2.5,3,0,24,0,'#66594b');}
+    if(m.variant==='one_arm'&&!tnt){parts.arms[0].visible=false;box(parts.body,2,3,3,-5,4,0,bone?'#9b987c':'#696657');}
+    if(m.variant==='ragged'){box(parts.body,3,3,1.1,-2,-5,-2.7,'#8a7c62');box(parts.head,8,1,7.5,0,1,0,'#59554f');}
+    if(m.variant==='crawler'&&!tnt){
+      for(const leg of parts.legs)leg.visible=false;
+      parts.body.position.y=.35;parts.body.rotation.x=-.85;parts.head.position.y=.38;parts.head.position.z=-.30;
+      for(const arm of parts.arms){arm.position.y=.55;arm.position.z=-.13;}
+    }
+    const held=(name,arm,scale=1.1)=>{
+      const geometry=Entities.itemGeometry(name,m.x,m.y+1,m.z),uv=geometry.getAttribute('uv'),tiles=geometry.getAttribute('tile');
+      for(let i=0;i<uv.count;i++){const tile=tiles.getX(i);uv.setXY(i,((tile%Atlas.tilesPerRow)+clamp(uv.getX(i),.002,.998))/Atlas.tilesPerRow,(Math.floor(tile/Atlas.tilesPerRow)+clamp(uv.getY(i),.002,.998))/Atlas.tilesPerRow);}
+      const mesh=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({map:Atlas.texture,alphaTest:.1}));mesh.scale.setScalar(scale);mesh.position.set(0,-.66,-.1);mesh.rotation.set(-.3,0,-.12);arm.add(mesh);return mesh;
+    };
+    if(tnt){
+      // A real six-face TNT block, not a sprite glued to a creeper body.
+      const bomb=held('tnt',parts.arms[1],1.5);bomb.position.set(-.10,-.50,-.24);parts.bomb=bomb;
+      parts.fuse=Mobs.box(bomb,1,4,1,0,5,0,'#342d21');parts.spark=Mobs.box(bomb,1.8,1.8,1.8,0,7.5,0,'#ffc472');parts.spark.visible=false;parts.spark.userData.mesh.material.emissive.set('#ff6c23');
+      parts.igniter=held('flint_and_steel',parts.arms[0],.65);
+    }else if(bone&&m.role==='archer'){
+      parts.weapon=held('bow',parts.arms[1],.9);BowDraw.rig(parts.weapon);
+    }else if(bone){parts.weapon=held('iron_sword',parts.arms[1]);}
+    else if(miner){parts.weapon=held('iron_pickaxe',parts.arms[1]);}
+  },
+  // Called from the ordinary hostile AI after line-of-sight/creative/death
+  // checks. Ignition requires continued proximity; a lit fuse cannot reset.
+  explosiveTick(m,distance,canSee) {
+    if(m.type!=='creeper')return false;
+    if(m.fuse>=0){
+      m.state='lit';m.moveX=m.moveZ=0;m.fuse--;
+      if(m.fuse<=0){Mobs.remove(m);Entities.explode(m.x,m.y+.8,m.z,3);}
+      return true;
+    }
+    if(canSee&&distance<3){
+      m.igniteStage=Math.min(14,m.igniteStage+1);m.state='igniting';m.moveX=m.moveZ=0;
+      if(m.igniteStage===14){m.fuse=46;HUD.message('TNT Miner lit the charge — get clear!');Events.emit('tntMinerIgnited',m);}
+      return true;
+    }
+    m.igniteStage=Math.max(0,m.igniteStage-2);return false;
+  },
+  pose(m,dt) {
+    if(!m.hostileName)return;
+    if(m.variant==='crawler'&&m.type!=='creeper'){
+      m.parts.body.rotation.x=-.85;for(const a of m.parts.arms)a.rotation.x=.9+Math.sin(m.walkPhase)*.35;
+    }
+    if(m.type==='creeper'){
+      const ignite=m.igniteStage/14,lit=m.fuse>=0;
+      m.parts.arms[1].rotation.x=.8+ignite*.35;
+      m.parts.arms[0].rotation.x=.2+ignite*1.1;
+      m.parts.arms[0].rotation.z=.1+Math.sin(ignite*Math.PI)*.5;
+      m.parts.spark.visible=lit;m.parts.spark.userData.lit=lit;
+      if(lit){m.parts.spark.rotation.y+=dt*9;m.parts.spark.visible=Math.floor(m.fuse/3)%2===0;}
+      m.mesh.scale.setScalar(1); // No old whole-body balloon animation.
+      m.parts.bomb.scale.setScalar(1.5*(lit?1+.05*Math.sin(m.fuse*1.7):1));
+    }else if(m.type==='skeleton'){
+      if(m.role==='archer'){m.parts.arms[1].rotation.x=1.25;m.parts.arms[0].rotation.x=.8;BowDraw.pose(m.parts.weapon,m.state==='chase'?clamp(1-m.attackCooldown/40,0,1):0);ActorLighting.sample(m.parts.weapon.userData.bowRig.root,m.x,m.y+m.h*.8,m.z);}
+      else{m.parts.arms[1].rotation.x=m.attackCooldown>12?1.5:.25+Math.sin(m.walkPhase)*.25;}
+    }
+  },
+  onDeath(m){if(m.type==='creeper'&&m.fuse>=0){Entities.spawnTNT(m.x,m.y+.3,m.z,Math.max(8,m.fuse));m.fuse=-1;}},
+  spawnEncounters() {
+    if(Game.worldInfo?.rules?.hostiles===false||VoxelRuntime.dimensions.active!=='engine:overworld')return;
+    const p=player;let total=Mobs.list.reduce((n,m)=>n+(!m.dead&&m.def.hostile?1:0),0);
+    if(total>=24)return;
+    for(const c of world.chunks.values()){
+      if(c.state<CH_GENERATED||Math.abs(c.cx-ChunkManager.pcx)>2||Math.abs(c.cz-ChunkManager.pcz)>2)continue;
+      for(const [i,t]of c.tiles){
+        if(t.type!=='spawner'||!MOB_TYPES[t.mob]?.hostile||t.charges===0)continue;
+        const x=c.cx*16+(i>>11),y=i&127,z=c.cz*16+((i>>7)&15);
+        if(world.getBlock(x,y,z)!==B.spawner||dist2(x,y,z,p.x,p.y,p.z)>256)continue;
+        // An intact native spawner is the encounter anchor. Untagged old-save
+        // dungeon spawners remain usable; no darkness/night ambient path exists.
+        if(--t.cooldown>0)continue;
+        const local=Mobs.list.filter(m=>!m.dead&&m.def.hostile&&dist2(m.x,m.y,m.z,x,y,z)<196).length;
+        if(local>=3){t.cooldown=40;continue;}
+        let spawned=false;
+        for(let k=0;k<8;k++){
+          const sx=x+rng.irange(-3,3),sz=z+rng.irange(-3,3),sy=y;
+          if(Math.hypot(sx+.5-p.x,sz+.5-p.z)<4||!Mobs.canStand(sx,sy,sz,MOB_TYPES[t.mob]))continue;
+          Mobs.spawnMob(t.mob,sx+.5,sy,sz+.5,{variant:t.encounter==='mineshaft'&&t.mob==='zombie'?'miner':undefined});total++;spawned=true;break;
+        }
+        t.cooldown=spawned?160+rng.int(160):30;
+        if(spawned&&Number.isInteger(t.charges))t.charges=Math.max(0,t.charges-1);
+        c.modified=true;if(total>=24)return;
+      }
+    }
+  },
+  disable(value) {
+    Game.worldInfo.rules||={structures:true,hostiles:true};Game.worldInfo.rules.hostiles=!value;
+    if(value)for(const m of Mobs.list)if(m.def.hostile&&!m.dead)Mobs.remove(m);
+    HUD.message(value?'Hostiles disabled. Dungeon traps remain active.':'Dungeon hostiles enabled. No ambient night spawning.');
+  }
+};
+
+/* DUNGEON_ACTORS_END */
 
 /* Runtime extensions are trusted main-realm code, not a security sandbox. */
 const RuntimeUtil = {
@@ -9636,7 +9972,7 @@ class RuntimeHost {
 const VoxelRuntime=new RuntimeHost();
 Object.defineProperty(window,'VoxelRuntime',{value:VoxelRuntime,writable:false,configurable:false,enumerable:true});
 // Bootstrap lexical engine ownership once. Further registrations are automatic.
-for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,CoreCompute,Input,AudioSystem,Save,Worlds,Nether,Structures,ControlLayout,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,WorldAtmosphere,DeepOcean,Beds,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack,BowDraw,RenderPipeline,RendererChoice,ShieldGuard,CombatFeedback,CarrotCrop}))VoxelRuntime.registerSystem('engine:'+id,value);
+for(const [id,value]of Object.entries({Game,world,player,Player,Entities,Mobs,Physics,Interaction,Graphics,Environment,Avatar,Motion,Equipment,CoreCompute,Input,AudioSystem,Save,Worlds,Nether,Structures,ControlLayout,Resources,ChunkManager,Terrain,Mesher,Atlas,Blocks,Items,Settings,Scheduler,Events,WorkerIntegration,Sky,Weather,WorldAtmosphere,DeepOcean,Beds,Particles,Inventory,RenderQuality,Viewport,TouchControls,THREE,HUD,Menus,Screens,ResourcePack,BowDraw,RenderPipeline,RendererChoice,ShieldGuard,CombatFeedback,CarrotCrop,SolidTools,DungeonWorld,DungeonActors,DungeonTraps}))VoxelRuntime.registerSystem('engine:'+id,value);
 class NetherDimension extends RuntimeDimension {constructor(options){super(options);this.spawn=[.5,50,3.5];this.terrainTask='engine.nether';}}
 VoxelRuntime.classes.register('engine:NetherDimension',NetherDimension,{metadata:{native:true}});
 for(const [id,get]of Object.entries({renderer:()=>Game.renderer,scene:()=>Game.scene,camera:()=>Game.camera,workers:()=>EngineWorkers}))VoxelRuntime.registerSystem('engine:'+id,null,{get});
