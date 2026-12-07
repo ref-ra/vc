@@ -23,7 +23,7 @@ test('world library, UI and native Nether',{timeout:240000},async t=>{
     const card=page.locator(`[data-world-id="${flatId}"]`);await card.getByRole('button',{name:'Rename',exact:true}).click();await page.locator('#world-rename').fill('<b>Meadow</b>');await page.locator('#world-confirm-ok').click();await page.waitForFunction(()=>document.getElementById('world-confirm').classList.contains('hidden'));
     assert.equal(await card.locator('h3').innerText(),'<b>Meadow</b>');assert.equal(await card.locator('h3 b').count(),0);
     await page.locator('#worlds-search').fill('Meadow');assert.equal(await page.locator('.world-card').count(),1);await page.locator('#worlds-search').fill('');
-    const [download]=await Promise.all([page.waitForEvent('download'),page.locator(`[data-world-id="${flatId}"]`).getByRole('button',{name:'Export',exact:true}).click()]);assert.equal(download.suggestedFilename(),'voxelcraft-world.json');
+    const [download]=await Promise.all([page.waitForEvent('download'),page.locator(`[data-world-id="${flatId}"]`).getByRole('button',{name:'Export',exact:true}).click()]);assert.equal(download.suggestedFilename(),'voxelcraft-map.zip');
     await page.locator(`[data-world-id="${flatId}"]`).getByRole('button',{name:'Play',exact:true}).click();await page.waitForFunction(()=>Game.ready,null,{timeout:90000});
     assert.equal(await page.evaluate(()=>{Game.pause();return Game.worldInfo.name==='<b>Meadow</b>'&&world.getBlock(4,64,4)===B.gold_block&&Mobs.list.some(m=>m.type==='pig'&&m.health===6);}),true);
   });
@@ -62,7 +62,7 @@ test('world library, UI and native Nether',{timeout:240000},async t=>{
       const data=Save.serialize();let rejected=0;for(const change of [d=>d.worldInfo=null,d=>d.worldInfo.type='bad',d=>d.nether.portals=[{x:0,y:0,z:0,w:2,h:3}],d=>d.mobs=[{type:'zombie',x:Infinity,y:60,z:0,health:2}]]){const d=structuredClone(data);change(d);try{Save.validate(d);}catch{rejected++;}}try{Save.validate(null);}catch{rejected++;}
       window.importOriginal=data.worldInfo.id;window.importRaw=JSON.stringify(data);return {parity,rejected};
     });assert.deepEqual(r,{parity:true,rejected:5});
-    const raw=await page.evaluate(()=>importRaw);await page.locator('#import-file').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(raw)});await page.waitForFunction(()=>Game.worldInfo.id!==importOriginal&&Worlds.items.some(w=>w.id===Game.worldInfo.id),null,{timeout:60000});await page.waitForFunction(()=>Game.ready,null,{timeout:90000});
+    const raw=await page.evaluate(()=>importRaw);await page.locator('#import-file').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(raw)});await page.waitForFunction(()=>WorldPacks.templates.length===1,null,{timeout:60000});const copy=await page.evaluate(()=>WorldPacks.createTemplate(WorldPacks.templates[0].id));assert.equal(await page.evaluate(id=>Worlds.play(id),copy),true);await page.waitForFunction(()=>Game.ready,null,{timeout:90000});
     assert.equal(await page.evaluate(()=>Worlds.items.length===3&&Worlds.items.some(w=>w.id===importOriginal)),true);
     await page.evaluate(async()=>{await Save.save(true);Game.stop();});
     // Remove only the copy; keep both originals for the reload/deletion test.

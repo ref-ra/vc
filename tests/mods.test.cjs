@@ -23,8 +23,8 @@ test('ZIP mod packages: real UI, code loading, storage, dependency and archive s
   await page.goto(url);await page.waitForFunction(()=>VoxelRuntime.systems['engine:modPackages']&&ModPackages.ready);await page.evaluate(()=>ModPackages.ready);
   t.after(async()=>{if(!page.isClosed())await page.evaluate(()=>EngineWorkers.shutdown()).catch(()=>{});});
 
-  await t.test('visible title/pause buttons, inert ZIP import, accessible review and true multi-file execution',async()=>{
-    await page.locator('#btn-title-mods').click();await page.waitForSelector('#mods:not(.hidden)');
+  await t.test('trusted runtime inspector compatibility, inert ZIP import, accessible review and multi-file execution',async()=>{
+    await page.evaluate(()=>ModUI.open('runtime'));await page.waitForSelector('#mods:not(.hidden)');
     const bytes=await pack('imported',"window.zipTopLevel=(window.zipTopLevel||0)+1;const value=require('./lib/value');const data=require('./data.json');exports.activate=ctx=>{window.zipContext=ctx;ctx.systems.register('imported:answer',{value:value(data.n),asset:ctx.package.text('hello.txt')});};",{}, {'lib/value.js':'module.exports=n=>n*2;','data.json':'{"n":21}','hello.txt':'Packaged assets work','README.md':'Player guide: aim and tap Use. <img src=x onerror=window.guideExecuted=true>'});
     await upload(page,bytes);await waitIdle(page);
     assert.equal(await page.evaluate(()=>window.zipTopLevel||0),0);
@@ -37,10 +37,10 @@ test('ZIP mod packages: real UI, code loading, storage, dependency and archive s
     assert.deepEqual(result,{runs:1,value:{value:42,asset:'Packaged assets work'},hasPackage:true,active:true,stored:true});
     await page.locator('#mods-close').click();assert.equal(await page.locator('#mods').isVisible(),false);
     await page.evaluate(()=>{Settings.value.distance=2;Game.start('mod-package-test');Game.ready=true;$('loading').classList.add('hidden');Game.pause();});
-    await page.locator('#btn-mods').click();assert.equal(await page.evaluate(()=>Game.paused&&!Input.active()),true);
+    await page.evaluate(()=>ModUI.open('runtime'));assert.equal(await page.evaluate(()=>Game.paused&&!Input.active()),true);
     await page.keyboard.press('KeyG');assert.equal(await page.evaluate(()=>Game.mode),'survival');
     await page.keyboard.press('Escape');assert.equal(await page.locator('#mods').isVisible(),false);assert.equal(await page.evaluate(()=>Game.paused),true);
-    await page.locator('#btn-mods').click();
+    await page.evaluate(()=>ModUI.open('runtime'));
   });
 
   await t.test('asset bytes/URLs and CommonJS cycles/aliases are real; unload releases ownership',async()=>{
@@ -138,21 +138,21 @@ test('ZIP mod packages: real UI, code loading, storage, dependency and archive s
     assert.equal(await page.evaluate(()=>VoxelRuntime.mods.records.has('starter')),false);assert.equal(await page.evaluate(()=>EngineWorkers.registry.has('starter.terrain')),false);
   });
 
-  await t.test('persistent ZIPs, explicit remembered startup, safe mode, export and removal survive reload',async()=>{
+  await t.test('persistent ZIP approvals never auto-run globally; integrity, safe mode, export and removal survive reload',async()=>{
     await page.locator('[data-mod-id="provider"]').getByRole('button',{name:'Review & enable'}).click();await waitIdle(page);await approve(page,true);
     await page.reload();await page.waitForFunction(()=>ModPackages.ready);await page.evaluate(()=>ModPackages.ready);
-    const r=await page.evaluate(()=>({auto:VoxelRuntime.mods.records.has('provider'),inert:!VoxelRuntime.mods.records.has('imported'),installed:ModPackages.store.records.has('imported')}));assert.deepEqual(r,{auto:true,inert:true,installed:true});
+    const r=await page.evaluate(()=>({auto:VoxelRuntime.mods.records.has('provider'),inert:!VoxelRuntime.mods.records.has('imported'),installed:ModPackages.store.records.has('imported')}));assert.deepEqual(r,{auto:false,inert:true,installed:true});
     await page.evaluate(async()=>{const record=ModPackages.store.records.get('provider');await ModPackages.store.put({...record,hash:'0'.repeat(64)});});
     await page.reload();await page.waitForFunction(()=>ModPackages.ready);await page.evaluate(()=>ModPackages.ready);
-    assert.equal(await page.evaluate(()=>VoxelRuntime.mods.records.has('provider')),false);assert.match(await page.evaluate(()=>ModPackages.errors.get('provider')),/integrity/);assert.equal(await page.evaluate(()=>ModPackages.store.records.get('provider').autoStart),false);
+    assert.equal(await page.evaluate(()=>VoxelRuntime.mods.records.has('provider')),false);assert.match(await page.evaluate(async()=>{try{await ModPackages.prepare('provider');return '';}catch(e){return e.message;}}),/integrity/);
     await page.goto(url+'/?mods-off');await page.waitForFunction(()=>ModPackages.ready);await page.evaluate(()=>ModPackages.ready);assert.equal(await page.evaluate(()=>VoxelRuntime.mods.records.size),0);
-    await page.locator('#btn-title-mods').click();const downloading=page.waitForEvent('download');await page.locator('[data-mod-id="imported"]').getByRole('button',{name:'Export ZIP'}).click();const download=await downloading;const exported=await JSZip.loadAsync(readFileSync(await download.path()));assert.ok(exported.file('lib/value.js'));
+    await page.evaluate(()=>ModUI.open('runtime'));const downloading=page.waitForEvent('download');await page.locator('[data-mod-id="imported"]').getByRole('button',{name:'Export ZIP'}).click();const download=await downloading;const exported=await JSZip.loadAsync(readFileSync(await download.path()));assert.ok(exported.file('lib/value.js'));
     await page.locator('#mods-forget').click();await waitIdle(page);await page.locator('[data-mod-id="assets"]').getByRole('button',{name:'Remove',exact:true}).click();await waitIdle(page);await page.locator('#mods-approve').click();await waitIdle(page);assert.equal(await page.evaluate(()=>ModPackages.store.records.has('assets')),false);
     await page.goto(url);await page.waitForFunction(()=>ModPackages.ready);await page.evaluate(()=>ModPackages.ready);assert.equal(await page.evaluate(()=>VoxelRuntime.mods.records.size),0);assert.equal(await page.evaluate(()=>ModPackages.store.records.has('assets')),false);
   });
 
   await t.test('touch layout, focus trap and mod drop do not invoke resource-pack loader',async()=>{
-    await page.setViewportSize({width:390,height:844});await page.locator('#btn-title-mods').tap();
+    await page.setViewportSize({width:390,height:844});await page.evaluate(()=>ModUI.open('runtime'));
     const result=await page.evaluate(async()=>{
       const panel=$('mods-panel').getBoundingClientRect();window.packCalls=0;const original=ResourcePack.load;ResourcePack.load=async()=>{packCalls++;};
       const z=new JSZip();z.file('mod.json',JSON.stringify({format:'voxelcraft-mod',formatVersion:1,id:'dropped',name:'Dropped',version:'1.0.0',engine:'^1.0.0',permissions:[]}));z.file('main.js','exports.activate=()=>{};');const file=new File([await z.generateAsync({type:'blob'})],'dropped.zip',{type:'application/zip'}),transfer=new DataTransfer();transfer.items.add(file);$('mods-drop').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:transfer}));
@@ -163,7 +163,7 @@ test('ZIP mod packages: real UI, code loading, storage, dependency and archive s
 
   await t.test('IndexedDB/WebCrypto denial has explicit functional session-only import',async()=>{
     const session=await browser.newContext({viewport:{width:390,height:844}});await route(session);await session.addInitScript(()=>{Object.defineProperty(window,'indexedDB',{get(){throw new Error('Storage denied for test');}});Object.defineProperty(window,'crypto',{value:{}});});
-    const p=await session.newPage();await p.goto(url);await p.waitForFunction(()=>ModPackages.ready);await p.evaluate(()=>ModPackages.ready);await p.locator('#btn-title-mods').click();assert.match(await p.locator('#mods-storage').innerText(),/Session-only/);assert.equal(await p.locator('#mods-session').isChecked(),true);
+    const p=await session.newPage();await p.goto(url);await p.waitForFunction(()=>ModPackages.ready);await p.evaluate(()=>ModPackages.ready);await p.evaluate(()=>ModUI.open('runtime'));assert.match(await p.locator('#mods-storage').innerText(),/Session-only/);assert.equal(await p.locator('#mods-session').isChecked(),true);
     await upload(p,await pack('sessionmod','exports.activate=ctx=>ctx.systems.register("sessionmod:value",{ok:true});'));await waitIdle(p);await p.locator('[data-mod-id="sessionmod"]').getByRole('button',{name:'Review & enable'}).click();await waitIdle(p);assert.equal(await p.locator('#mods-remember').isDisabled(),true);await approve(p);assert.equal(await p.evaluate(()=>VoxelRuntime.systems['sessionmod:value'].ok),true);
     await p.reload();await p.waitForFunction(()=>ModPackages.ready);await p.evaluate(()=>ModPackages.ready);assert.equal(await p.evaluate(()=>ModPackages.store.records.size),0);await p.evaluate(()=>EngineWorkers.shutdown());await session.close();
   });

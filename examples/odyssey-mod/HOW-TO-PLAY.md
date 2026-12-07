@@ -1,5 +1,7 @@
 # ODYSSEY — Moon landing & EVA edition
 
+> **Current launcher:** Import ZIPs in **Packs → Imported**. Select/review them in **Create world → World mods** or **Edit mods** on a saved-world card, then launch/play that world. The older “Mods / Review & enable” wording below describes the legacy runtime inspector, not a global main-menu switch. Imports and remembered approval do not run code on startup. Export map ZIPs for portable worlds; Templates → Create makes copies. Save and leave a world before replacing/deleting its ZIP. Keep providers for saved dimensions/entities; world editing will not silently discard that content.
+
 Odyssey now has a playable Moon: the rocket descends and lands, and you can get out, explore, mine, build, collect samples, save and return to Earth. The flight remains a stylized guided journey, not an accurate orbital simulation.
 
 ## Update your existing Odyssey

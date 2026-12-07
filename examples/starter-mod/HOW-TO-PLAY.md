@@ -1,5 +1,7 @@
 # Pocket Realm demo — how to play
 
+> **Current launcher:** Import ZIPs in **Packs → Imported**. Select/review them in **Create world → World mods** or **Edit mods** on a saved-world card, then launch/play that world. The older “Mods / Review & enable” wording below describes the legacy runtime inspector, not a global main-menu switch. Imports and remembered approval do not run code on startup. Export map ZIPs for portable worlds; Templates → Create makes copies. Save and leave a world before replacing/deleting its ZIP. Keep providers for saved dimensions/entities; world editing will not silently discard that content.
+
 This is NOT a Minecraft Nether mod.
 Do NOT build an obsidian frame or use flint & steel to activate it.
 Flint & steel still starts ordinary fire. Walking into a ring does not activate it.

@@ -1,5 +1,7 @@
 # NEXUS — live portals & guns
 
+> **Current launcher:** Import ZIPs in **Packs → Imported**. Select/review them in **Create world → World mods** or **Edit mods** on a saved-world card, then launch/play that world. The older “Mods / Review & enable” wording below describes the legacy runtime inspector, not a global main-menu switch. Imports and remembered approval do not run code on startup. Export map ZIPs for portable worlds; Templates → Create makes copies. Save and leave a world before replacing/deleting its ZIP. Keep providers for saved dimensions/entities; world editing will not silently discard that content.
+
 A separate example from Pocket Realms. No obsidian, flint & steel, recipes or inventory items are required.
 
 ## Install and start

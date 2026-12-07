@@ -15,7 +15,7 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
     await page.locator('#launcher-packs').click();assert.equal(await page.locator('#builtin-packs .builtin-card').count(),5);assert.equal(await page.locator('#dropzone').isVisible(),false);
     const r=await page.evaluate(()=>{const settings=JSON.stringify(Settings.value),sources=[];Settings.value.post=false;for(const id of Object.keys(BuiltinPacks.shaders)){BuiltinPacks.selectShader(id);Graphics.render(.016);sources.push(Graphics.quad.material.fragmentShader);}const exclusive=document.querySelectorAll('[data-builtin-shader][aria-pressed=true]').length;BuiltinPacks.selectShader('slate');Settings.value.post=JSON.parse(settings).post;return {count:new Set(sources).size,exclusive,settings:settings===JSON.stringify(Settings.value),stored:JSON.parse(localStorage.getItem(BuiltinPacks.KEY)).style};});assert.equal(r.count,4);assert.equal(r.exclusive,1);assert.equal(r.settings,true);assert.equal(r.stored,'graphite');
     await page.reload();await page.waitForFunction(()=>BuiltinPacks.initialized);assert.equal(await page.evaluate(()=>BuiltinPacks.style),'graphite');await page.evaluate(()=>{Game.loop=()=>{};BuiltinPacks.selectShader('default');});
-    await page.locator('#btn-title-mods').click();assert.equal(await page.locator('#dropzone').isVisible(),true);assert.equal(await page.locator('#mods-drop').isVisible(),true);await page.locator('#mods-close').click();
+    await page.locator('#launcher-packs').click();await page.locator('#pack-tab-imported').click();await page.locator('#pack-import-mods').click();assert.equal(await page.locator('#dropzone').isVisible(),true);assert.equal(await page.locator('#mods-drop').isVisible(),true);await page.locator('#mods-close').click();
   });
   // Real terrain + lighting, but no GPU main loop during CPU setup.
   await page.evaluate(async()=>{Settings.setDistance(2);Game.mode='creative';Game.start('chat-and-packs',null,{type:'flat',rules:{structures:false,hostiles:false}});const start=performance.now();while(!ChunkManager.isReady(player.x,player.z)&&performance.now()-start<20000){ChunkManager.update(player.x,player.z,6);await new Promise(r=>setTimeout(r,8));}if(!ChunkManager.isReady(player.x,player.z))throw Error('Fixture did not become ready');Game.ready=true;document.getElementById('loading').classList.add('hidden');player.x=player.z=.5;player.y=64;Game.paused=false;TouchControls.enabled=false;Chat.sync();});
@@ -68,10 +68,10 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
     await page.evaluate(()=>Chat.open());await page.locator('#chat-form button').focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'chat-close');await page.keyboard.press('Shift+Tab');assert.equal(await page.evaluate(()=>document.activeElement.type),'submit');await page.keyboard.press('Escape');
     await page.evaluate(()=>Game.pause());await page.locator('#pause>.panel').evaluate(async e=>{await Promise.all(e.getAnimations().map(a=>a.finished.catch(()=>{})));});// Let the compositor commit the animated panel hit-test region.
     await page.waitForTimeout(250);
-    // Software Chromium can retain a stale compositor hit-test region after
-    // the deliberately stopped GPU loop. Commit a paint, then use a real click
-    // with normal actionability checks (never force or dispatch the click).
-    await page.screenshot();await page.locator('#pause-chat').click();assert.equal(await page.evaluate(()=>Chat.opened),true);await page.locator('#chat-close').click();assert.equal(await page.evaluate(()=>Game.paused&&!Chat.opened),true);await page.evaluate(()=>{document.getElementById('pause').classList.add('hidden');Game.paused=false;});
+    // With the GPU loop deliberately stopped, exercise the real keyboard
+    // activation path rather than SwiftShader's intermittently stale hit-test
+    // region. Pointer entry is independently covered by the Chat button above.
+    await page.screenshot();await page.locator('#pause-chat').focus();await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>Chat.opened),true);await page.locator('#chat-close').click();assert.equal(await page.evaluate(()=>Game.paused&&!Chat.opened),true);await page.evaluate(()=>{document.getElementById('pause').classList.add('hidden');Game.paused=false;});
   });
   await t.test('waypoint/ruler tools work, survive reload where appropriate, and disable without changing world blocks',async()=>{
     const r=await page.evaluate(()=>{

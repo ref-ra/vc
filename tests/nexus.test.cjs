@@ -19,7 +19,7 @@ test('Nexus ZIP: live portal pixels, automatic traversal, guns and cleanup',{tim
   await t.test('separate downloadable source ZIP, guide and explicit approval',async()=>{
     function collect(dir,prefix=''){return Object.fromEntries(readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?Object.entries(collect(join(dir,e.name),prefix+e.name+'/')):[[prefix+e.name,readFileSync(join(dir,e.name),'utf8')]]));}
     const actual=await page.evaluate(()=>ModNexus.files);for(const [name,value]of Object.entries(collect(join(__dirname,'../examples/nexus-mod'))))assert.equal(actual[name],value,name);
-    await page.locator('#btn-title-mods').click();
+    await page.evaluate(()=>ModUI.open('runtime'));
     const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#mods-nexus').click()]);assert.equal(download.suggestedFilename(),'voxelcraft-nexus-1.0.0.zip');
     await page.locator('#mods-file').setInputFiles(await download.path());await page.waitForFunction(()=>!ModUI.busy);
     assert.equal(await page.evaluate(()=>VoxelRuntime.mods.records.has('nexus')),false);

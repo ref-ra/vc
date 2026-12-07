@@ -266,3 +266,29 @@ export interface LifeCombatSystem {
   valid(actor: unknown): boolean;
   enemy(actor: object, target: object): boolean;
 }
+
+
+export interface WorldModRequirement { id: string; version: string; hash?: string | null }
+export interface WorldModProfile {
+  version: 1;
+  mods: WorldModRequirement[];
+  builtins: { style: 'default' | 'retro' | 'nostalgic' | 'graphite' | 'custom';
+    coordinates: boolean; explorer: boolean; ruler: boolean; shader?: string };
+}
+export interface WorldTemplateSummary {
+  id: string; name: string; requirements: WorldModRequirement[]; created: number;
+}
+export interface WorldPacksSystem {
+  readonly templates: WorldTemplateSummary[];
+  defaults(): WorldModProfile;
+  profile(data: any): WorldModProfile;
+  validateProfile(profile: unknown): void;
+  launch(data?: any, options?: {seed?: string; name?: string; type?: 'flat' | 'infinite';
+    mode?: 'survival' | 'creative'; reload?: boolean; rules?: {structures: boolean; hostiles: boolean}}): Promise<boolean>;
+  importFile(file: File): Promise<boolean>;
+  createTemplate(id: string): Promise<string | false>;
+  bundle(data: any): Promise<{blob: Blob; missing: string[]}>;
+  exportData(data: any): Promise<boolean>;
+  edit(worldId: string): Promise<void>;
+  saveEdit(): Promise<void>;
+}

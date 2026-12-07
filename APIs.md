@@ -31,7 +31,7 @@ IDs are bounded `owner:Name` strings. Mod IDs use lower-case letters, digits, `_
 
 ## 2. Trusted mod loading, permissions and dependencies
 
-**In-game ZIP importing is now available:** click **Mods** on the title or pause menu, import ZIPs, then **Review & enable**. The manager uses this same runtime—not a reduced mod API—and never executes imported code before approval. Startup execution is a separate opt-in for exact content/capabilities. See [ZIP format, authoring and safety guide](docs/MOD-FORMAT.md), [manifest schema](docs/mod.schema.json), and [working starter package source](examples/starter-mod/README.md). The Mods screen can generate/download that starter ZIP without console commands or a server.
+**In-game ZIP importing:** use **Packs → Imported**, then select/review packages separately in **Create world → World mods** or a saved world's **Edit mods**. Only the launched world's selected code runs; remembered approval never enables global startup. The manager uses this same runtime—not a reduced mod API—and never executes an imported map/mod just by importing it. See [ZIP format, authoring and safety guide](docs/MOD-FORMAT.md), [manifest schema](docs/mod.schema.json), and [working starter package source](examples/starter-mod/README.md). The Mods screen can generate/download that starter ZIP without console commands or a server.
 
 ZIP mods receive `ctx.package` for packaged files, JS/JSON modules, HTML/CSS/GLSL/WASM assets and owned Blob URLs. Standard programmatic mods receive null unless their trusted host supplies `packageAPI`. Both use the same classes/systems/hooks and capability declarations; `permissions:["*"]` is expanded to all known capabilities by the package importer before runtime approval. IndexedDB/WebCrypto are optional for session-only use. The importer is discoverable as `VoxelRuntime.systems['engine:modPackages']`; its native methods can be inspected using the normal runtime tools.
 
@@ -261,7 +261,7 @@ Final combined run: **58 passed, 0 failed**, approximately 64.7 seconds in this 
 
 ### ZIP importer follow-up — 2026-11-28
 
-The combined run now includes `tests/mods.test.cjs`: real mod file inputs, review/enable/disable/remove/export controls, inert code before consent, multi-file CommonJS/circular/JSON modules, packaged GLSL/Blob assets, native ESM/WASM asset loading, dependency order and rollback, corrupt/unsafe ZIP rejection, starter/source parity, actual starter portal/dimension/worker lifecycle, IndexedDB and remembered startup/reloads/safe mode, storage-denied session fallback and touch layout/drop isolation. See docs/MOD-FORMAT.md for importer-specific limits and host CSP requirements. The former 58-check run above is retained as historical validation of the runtime increment.
+The combined run now includes `tests/mods.test.cjs`: real mod file inputs, review/enable/disable/remove/export controls, inert code before consent, multi-file CommonJS/circular/JSON modules, packaged GLSL/Blob assets, native ESM/WASM asset loading, dependency order and rollback, corrupt/unsafe ZIP rejection, starter/source parity, actual starter portal/dimension/worker lifecycle, IndexedDB and remembered non-startup approval/reloads/safe mode, storage-denied session fallback and touch layout/drop isolation. See docs/MOD-FORMAT.md for importer-specific limits and host CSP requirements. The former 58-check run above is retained as historical validation of the runtime increment.
 
 Final ZIP-importer combined verification: **69 passed, 0 failed**, approximately 136.5 seconds; strict TypeScript declarations and starter/source synchronization also passed. This includes every previous suite plus the 10 new importer integration cases and their suite.
 
@@ -417,3 +417,42 @@ No arbitrary block reconstruction, unlimited settlement history, cross-dimension
 companion teleport or full distant economy is provided. See
 [Life Towns scope and verification](docs/LIFE-TOWNS.md). Sync maintained sources
 with `node tools/sync-life-towns.cjs` and verify with `--check`.
+
+
+### Native world profiles and map templates
+
+`engine:WorldPacks` coordinates the existing Worlds/Save/ModPackageManager APIs.
+`worldInfo.modProfile` is `{version:1, mods:[{id,version,hash?}], builtins:{style,
+coordinates,explorer,ruler,shader?}}`. SHA-256 hashes pin known exact ZIPs;
+required dependencies are materialized into each launched world's profile.
+It is selection data, **never an imported grant of code trust**.
+
+- `profile(data)` reads/validates a profile or derives legacy `runtime.mods`.
+- `launch(data?, options?)` returns `Promise<boolean>`; verifies packages,
+  requests review when needed, saves/leaves the current world, unloads tracked
+  providers, loads the selected dependency graph, fully validates and restores.
+  Missing requirements return false with feedback, not a stripped world.
+- `importFile(file)` stages JSON/map ZIP as an inert template, returning
+  `Promise<boolean>`. `Save.importFile` delegates here; it no longer plays an
+  imported world immediately.
+- `createTemplate(id)` returns a new saved-world ID or false; it never launches
+  gameplay. Template IDs come from `WorldPacks.templates`, not guessed values.
+- `bundle(data)` returns `Promise<{blob,missing}>`; `exportData(data)` downloads
+  a map ZIP. `Save.exportFile`/`Worlds.export` now use this asynchronous path.
+- `edit(worldId)` opens the world's selection UI after saving/leaving gameplay;
+  `saveEdit()` preserves the world ID/data while changing only its profile.
+
+`Save.validate(data,true)` is **staging-only** validation: it bounds/validates
+native data while deferring unknown item/block/runtime-provider lookup. Never
+use it as permission to call Game.start or execute map code. Launch always runs
+full `Save.validate(data)` after exact approved providers are active. Existing
+runtime object/class/system/dimension save contracts are unchanged.
+
+Map archives have `world.json` and optional `mods/<id>.zip` only. Directory and
+streaming CRC/length checks reuse `ModArchive`; map-specific caps do not weaken
+ordinary executable ZIP checks. World IndexedDB schema 2 adds `templates` in
+place, retaining the existing index/data and separate package store. Template
+JSON and each created copy are independent; deletion is referentially safe.
+The low-level trusted runtime inspector/manager remains for integrations (not a
+player-facing global enable switch). Same-realm code is still not sandboxed.
+See [format, controls and explicit limits](docs/WORLD-PACKS.md).
