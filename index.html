@@ -677,7 +677,8 @@ body.touch.coordinates-enabled #clock-readout{top:128px;}
         <label>Glass opacity <output></output><input data-setting="glassOpacity" type="range" min="0.03" max="0.65" step="0.01"></label>
         <label>Glass roughness <output></output><input data-setting="glassRoughness" type="range" min="0" max="1" step="0.05"></label>
         <label>Glass tint <select data-setting="glassTint"><option value="0">Clear</option><option value="1">Blue</option><option value="2">Amber</option><option value="3">Smoke</option></select></label>
-        <label>Cloud layers <select data-setting="cloudQuality"><option value="0">Off</option><option value="1">One · Fast</option><option value="2">Two · Volumetric</option><option value="3">Three · Volumetric</option></select></label>
+        <label><input data-setting="volumetricClouds" type="checkbox"> Volumetric clouds · costly; off uses fast shaded layers</label>
+        <label>Cloud layers <select data-setting="cloudQuality"><option value="0">Off</option><option value="1">One · Fast</option><option value="2">Two layers</option><option value="3">Three layers</option></select></label>
         <label><input data-setting="cloudShadows" type="checkbox"> Projected cloud shadows</label>
         <label>Atmospheric fog <select data-setting="fogQuality"><option value="0">Distance only</option><option value="1">Height + weather + caves</option><option value="2">Four-sample volume approximation</option></select></label>
         <label><input data-setting="heldLighting" type="checkbox"> Held-item world & entity light</label>
@@ -698,6 +699,7 @@ body.touch.coordinates-enabled #clock-readout{top:128px;}
           <label><input data-setting="uiSounds" type="checkbox"> Interface sounds</label>
           <label><input data-setting="contextHints" type="checkbox"> Contextual block &amp; tool hints</label>
           <label><input data-setting="actionReceipts" type="checkbox"> Pickup &amp; crafting receipts</label>
+          <label><input data-setting="delayBlock" type="checkbox"> Delay block · hold 0.25 seconds to destroy in Creative</label>
           <label><input data-setting="autoJump" type="checkbox"> Smooth auto-jump over blocks (sneak to bypass)</label>
           <label><input data-setting="thirdPerson" type="checkbox"> Third-person camera (F5 / View)</label>
           <label>Touch button size <output></output><input data-setting="controlSize" type="range" min="0.75" max="1.35" step="0.05"></label>
@@ -2646,20 +2648,29 @@ const Terrain = {
   }
 };
 /* ---- Rare, seeded overworld discoveries; bounded to their owning chunk ---- */
+/* STRUCTURES_BEGIN */
 const Structures = {
-  kinds:['dungeon','portal','cabin','watchtower','well','camp','stone_circle','shrine','obelisk','waystation','cellar','mineshaft','arch','cache','shipwreck','abandoned_house','hamlet','bell_tower','aqueduct','crypt','greenhouse','survey_camp'],
+  additions:['windmill','watermill','hunting_lodge','desert_temple','forest_ruins','quarry','orchard','caravanserai','signal_tower','herbalist_hut','ruined_keep','monastery'],
+  kinds:['dungeon','portal','cabin','watchtower','well','camp','stone_circle','shrine','obelisk','waystation','cellar','mineshaft','arch','cache','shipwreck','abandoned_house','hamlet','bell_tower','aqueduct','crypt','greenhouse','survey_camp','windmill','watermill','hunting_lodge','desert_temple','forest_ruins','quarry','orchard','caravanserai','signal_tower','herbalist_hut','ruined_keep','monastery'],
   candidate(seed,cx,cz){
-    if(Math.abs(cx)<4&&Math.abs(cz)<4)return null; // keep the origin clearing untouched
-    const rx=Math.floor(cx/12),rz=Math.floor(cz/12),r=new Rand(hashString(seed+':discovery:'+rx+':'+rz));
-    const tx=rx*12+2+r.int(8),tz=rz*12+2+r.int(8);if(cx!==tx||cz!==tz||!r.chance(.72))return null;
-    return {kind:this.kinds[r.int(this.kinds.length)],seed:hashString(seed+':site:'+cx+':'+cz)};
+    if(Math.abs(cx)<4&&Math.abs(cz)<4)return null;
+    return this.regionCandidates(seed,Math.floor(cx/12),Math.floor(cz/12)).find(p=>p.cx===cx&&p.cz===cz)||null;
+  },
+  regionCandidates(seed,rx,rz){
+    const rows=[];
+    for(let slot=0;slot<2;slot++){
+      const r=new Rand(hashString(seed+':discovery'+(slot?'-extra':'')+':'+rx+':'+rz)),cx=rx*12+2+r.int(8),cz=rz*12+2+r.int(8);
+      if(!r.chance(slot?.55:.72)||Math.abs(cx)<4&&Math.abs(cz)<4||rows.some(p=>Math.max(Math.abs(cx-p.cx),Math.abs(cz-p.cz))<2))continue;
+      rows.push({cx,cz,kind:this.kinds[r.int(this.kinds.length)],seed:hashString(seed+':site:'+cx+':'+cz)});
+    }
+    return rows;
   },
   biomeAllows(kind,biome){
     if(kind==='shipwreck')return [BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(biome);
     if([BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(biome))return false;
-    if(kind==='obelisk')return [BIO_DESERT,BIO_BADLANDS].includes(biome);
-    if(kind==='greenhouse')return [BIO_PLAINS,BIO_FOREST,BIO_BIRCH,BIO_MEADOW].includes(biome);
-    if(['hamlet','well','bell_tower','cabin','abandoned_house','waystation'].includes(kind))return ![BIO_MARSH,BIO_RAINFOREST,BIO_MOUNTAINS].includes(biome);
+    if(['obelisk','desert_temple','caravanserai'].includes(kind))return [BIO_DESERT,BIO_BADLANDS].includes(biome);
+    if(['greenhouse','orchard','herbalist_hut','windmill'].includes(kind))return [BIO_PLAINS,BIO_FOREST,BIO_BIRCH,BIO_MEADOW].includes(biome);
+    if(['hamlet','well','bell_tower','cabin','abandoned_house','waystation','watermill','hunting_lodge','monastery'].includes(kind))return ![BIO_MARSH,BIO_RAINFOREST,BIO_MOUNTAINS].includes(biome);
     if(kind==='aqueduct')return [BIO_PLAINS,BIO_MEADOW,BIO_DESERT,BIO_BADLANDS].includes(biome);
     return true;
   },
@@ -2701,8 +2712,10 @@ const Structures = {
   build(kind,c,y,r,options={}){
     const underground=kind==='cellar'||kind==='mineshaft';if(underground)y=Math.max(9,y-18);
     if(y<2||y+13>=CHUNK_H||!this.kinds.includes(kind))return false;
-    const plan=new Map(),tiles=[];
-    const ox=c.cx*16+8,oz=c.cz*16+8,put=(x,h,z,id,meta=0)=>{if(!Number.isInteger(id)||!Blocks.byId[id])throw Error('Unknown structure block');if(Math.abs(x)>6||Math.abs(z)>6||h+y<1||h+y>=127)throw Error('Structure exceeded footprint');const p={x:ox+x,y:y+h,z:oz+z,id,meta};plan.set(p.x+','+p.y+','+p.z,p);};
+    const variant=this.additions.includes(kind)?(options.variant??r.int(4)):0;
+    if(!Number.isInteger(variant)||variant<0||variant>3)throw Error('Invalid structure variant');
+    const v=variant,plan=new Map(),tiles=[];
+    const ox=c.cx*16+8,oz=c.cz*16+8,put=(x,h,z,id,meta=0)=>{if(!Number.isInteger(id)||!Blocks.byId[id])throw Error('Unknown structure block in '+kind+': '+id);if(Math.abs(x)>6||Math.abs(z)>6||h+y<1||h+y>=127)throw Error('Structure exceeded footprint');const p={x:ox+x,y:y+h,z:oz+z,id,meta};plan.set(p.x+','+p.y+','+p.z,p);};
     const box=(x0,h0,z0,x1,h1,z1,id)=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(let h=h0;h<=h1;h++)put(x,h,z,id);};
     const floorPad=(rad=3,block=B.cobblestone)=>{for(let x=-rad;x<=rad;x++)for(let z=-rad;z<=rad;z++){put(x,-1,z,block);for(let h=-2;h>=-4;h--){if(world.isSolid(ox+x,y+h,oz+z))break;put(x,h,z,block);}}};
     const loot=(x,h,z,rich=false)=>{put(x,h,z,B.chest);tiles.push({x:ox+x,y:y+h,z:oz+z,tile:{type:'chest',slots:Terrain.lootChest(r,rich?'portal':'discovery')}});};
@@ -2726,7 +2739,7 @@ const Structures = {
         floorPad(4,B.mossy_cobblestone);box(-3,0,-3,3,3,3,B.oak_planks);box(-2,0,-2,2,3,2,AIR);
         for(const x of [-3,3])for(const z of [-3,3])post(x,z,5,B.spruce_log);
         for(let layer=0;layer<4;layer++)for(let x=-4+layer;x<=4-layer;x++)for(let z=-4;z<=4;z++)if((x*3+z+layer)%7!==0)put(x,4+layer,z,B.spruce_planks);
-        box(-1,0,-3,0,2,-3,AIR);box(3,1,-1,3,3,1,AIR);put(-3,2,0,B.glass);put(-2,0,2,B.furnace);put(-2,1,2,B.flower_pot||B.brown_mushroom||B.dead_bush);loot(2,0,2);
+        box(-1,0,-3,0,2,-3,AIR);box(3,1,-1,3,3,1,AIR);put(-3,2,0,B.glass);put(-2,0,2,B.furnace);put(-2,1,2,B.bookshelf||B.brown_mushroom||B.dead_bush);loot(2,0,2);
         box(-1,0,1,0,0,1,B.oak_planks);put(0,1,1,B.white_wool);put(2,0,-1,B.mossy_cobblestone);break;
       }
       case 'hamlet':{
@@ -2763,6 +2776,63 @@ const Structures = {
       case 'survey_camp':{
         floorPad(4,B.gravel);for(const x of [-3,3])for(const z of [-3,3])post(x,z,3,B.spruce_log);box(-3,3,-3,3,3,3,B.white_wool);put(0,3,0,B.red_wool);box(-2,0,2,2,0,2,B.oak_planks);put(-2,1,2,B.crafting_table);put(2,1,2,B.furnace);loot(2,0,-2);put(-2,0,-2,B.bed,1);put(-1,0,-2,B.bed_head,1);break;
       }
+      case 'windmill':{
+        const width=2+v%2,height=6+(v>=2?2:0);floorPad(5,B.gravel);
+        box(-width,0,-width,width,height,width,B.oak_planks);box(1-width,0,1-width,width-1,height-1,width-1,AIR);box(0,0,-width,0,2,-width,AIR);
+        for(let h=0;h<=width;h++)box(-width+h,height+h,-width,width-h,height+h,width,B.spruce_planks);
+        box(-4,height-1,-width-1,4,height-1,-width-1,B.white_wool);box(0,height-4,-width-1,0,height+2,-width-1,B.white_wool);put(0,height-1,-width-1,B.oak_log);
+        box(-5,0,3,5,0,5,B.farmland);for(let x=-5;x<=5;x++)put(x,1,4,B.wheat,7);put(-1,0,0,B.crafting_table);loot(1,0,1);break;
+      }
+      case 'watermill':{
+        const depth=2+v%2;floorPad(6,B.cobblestone);box(-5,0,-depth,0,3,depth,B.spruce_planks);box(-4,0,1-depth,-1,2,depth-1,AIR);box(-3,0,-depth,-3,1,-depth,AIR);box(-5,4,-depth-1,0,4,depth+1,B.spruce_planks);
+        box(2,-1,-5,4,-1,5,B.stone_bricks);for(const x of [2,4])box(x,0,-5,x,0,5,B.stone_bricks);box(3,0,-4,3,0,4,B.water);
+        for(let h=0;h<5;h++)for(let z=-2;z<=2;z++)if(h===0||h===4||Math.abs(z)===2||h===2||z===0)put(1,h,z,B.oak_log);
+        if(v>=2){box(-5,0,4,0,0,5,B.oak_planks);for(const x of [-5,0])post(x,5,3);box(-5,3,4,0,3,5,B.white_wool);}loot(-4,0,1);put(-1,0,0,B.furnace);break;
+      }
+      case 'hunting_lodge':{
+        room(B.spruce_planks,B.spruce_log);const side=v%2?1:-1;box(side>0?3:-6,0,-2,side>0?6:-3,2,2,B.oak_log);box(side>0?4:-5,0,-1,side>0?5:-4,1,1,AIR);box(side>0?3:-4,0,0,side>0?4:-3,1,0,AIR);
+        if(v>=2){for(const x of [-3,3])post(x,-5,3);box(-3,3,-5,3,3,-4,B.spruce_planks);box(-3,-1,-5,3,-1,-4,B.oak_planks);}put(-2,0,1,B.furnace);put(0,0,2,B.bed,1);put(1,0,2,B.bed_head,1);loot(2,0,1);break;
+      }
+      case 'desert_temple':{
+        const width=4+v%2,levels=4+(v>=2?2:0);floorPad(6,B.sandstone);for(let h=0;h<levels;h++){const w=Math.max(1,width-h);box(-w,h,-w,w,h,w,B.sandstone);}box(-1,0,-width,1,2,1,AIR);put(0,2,1,B.glowstone);loot(0,0,2,true);for(const x of [-width,width])post(x,-width,3+(v>=2?2:0),B.sandstone);break;
+      }
+      case 'forest_ruins':{
+        const span=3+v%2;floorPad(5,B.mossy_cobblestone);for(const x of [-span,span])for(const z of [-span,span])post(x,z,3+(v>=2?2:0),B.stone_bricks);
+        box(-span,0,span,span,1,span,B.mossy_cobblestone);box(-span,0,-span,-span,2,span,B.mossy_cobblestone);box(-span,4,span,span,4,span,B.stone_bricks);
+        if(v>=2){box(0,0,-2,2,0,1,B.stone_bricks);put(1,1,0,B.gold_block);}else{box(-1,0,-1,1,0,1,B.dirt);put(0,1,0,B.fern);}loot(span-1,0,span-1);break;
+      }
+      case 'quarry':{
+        const depth=3+v%2;floorPad(6,B.stone);box(-4,-depth,-4,4,1,4,AIR);box(-4,-depth-1,-4,4,-depth-1,4,B.stone);
+        for(let h=0;h<=depth;h++)box(-1,-h,-5+h,1,-h,-5+h,B.cobblestone);for(const x of [-5,5])post(x,4,5+(v>=2?2:0));box(-5,4,4,5,4,4,B.spruce_log);box(0,-1,4,0,4,4,B.oak_log);put(0,-2,4,B.iron_block);
+        for(const x of [-3,3])put(x,-depth,2,v>=2?B.gold_ore:B.iron_ore);loot(3,0,-5);break;
+      }
+      case 'orchard':{
+        floorPad(6,B.grass_block);for(const x of [-4,0,4])for(const z of [-3,3]){post(x,z,3+(v%2));const h=3+v%2;box(x-1,h,z-1,x+1,h+1,z+1,v>=2?B.birch_leaves:B.oak_leaves);put(x,h-1,z,v>=2?B.birch_log:B.oak_log);}
+        box(-5,0,-6,5,0,-6,B.oak_planks);if(v>=2){box(-5,0,-1,5,0,1,B.farmland);for(let x=-5;x<=5;x++){put(x,1,-1,B.carrot_crop,7);put(x,1,1,B.wheat,7);}put(0,0,0,B.water);}else box(-5,0,0,5,0,0,B.gravel);loot(5,0,5);break;
+      }
+      case 'caravanserai':{
+        const wall=v%2?B.sandstone:B.cobblestone;floorPad(6,wall);for(const x of [-5,5])box(x,0,-5,x,3,5,wall);for(const z of [-5,5])box(-5,0,z,5,3,z,wall);box(-1,0,-5,1,2,-5,AIR);
+        for(const x of [-4,4])box(x,3,-4,x,3,4,B.spruce_planks);box(-4,0,2,4,0,2,B.oak_planks);put(-4,1,2,B.crafting_table);put(4,1,2,B.furnace);
+        if(v>=2){for(const x of [-2,2])for(const z of [-2,2])post(x,z,3,B.spruce_log);box(-2,3,-2,2,3,2,B.white_wool);}else{box(-1,-1,-1,1,-1,1,B.stone_bricks);put(0,0,0,B.water);}loot(4,0,4);break;
+      }
+      case 'signal_tower':{
+        const height=6+v%2*2;floorPad(4,B.stone_bricks);for(const x of [-2,2])for(const z of [-2,2])post(x,z,height,B.oak_log);box(-2,height,-2,2,height,2,B.oak_planks);
+        for(let h=0;h<height;h++)put(h%2?-1:0,h,0,B.oak_planks);for(const x of [-2,2])for(const z of [-2,2])put(x,height+1,z,B.stone_bricks);
+        if(v>=2){post(0,0,height+5,B.oak_log);box(1,height+2,0,3,height+4,0,B.red_wool);}else{box(-1,height+1,-1,1,height+1,1,B.netherrack);put(0,height+2,0,B.fire);}loot(1,height+1,1);break;
+      }
+      case 'herbalist_hut':{
+        room(B.birch_planks,B.oak_planks);const x=v%2?5:-5;box(x-1,0,-3,x+1,0,3,B.farmland);for(let z=-2;z<=2;z++)put(x,1,z,v>=2?B.carrot_crop:B.wheat,7);
+        if(v>=2){for(const z of [-3,3])post(x,z,3,B.birch_log);box(x-1,3,-3,x+1,3,3,B.glass);}put(-2,0,1,B.crafting_table);put(2,0,1,B.bookshelf);loot(2,0,2);break;
+      }
+      case 'ruined_keep':{
+        const height=3+v%2*2;floorPad(6,B.stone_bricks);for(const x of [-5,5])box(x,0,-5,x,height,5,B.mossy_cobblestone);for(const z of [-5,5])box(-5,0,z,5,height,z,B.stone_bricks);box(-1,0,-5,1,2,-5,AIR);box(3,1,5,5,height,5,AIR);
+        const x=v>=2?-4:4;box(x-1,0,2,x+1,height+3,4,B.stone_bricks);box(x,0,2,x,height+2,3,AIR);put(x,height+3,3,B.glowstone);loot(-3,0,3,true);break;
+      }
+      case 'monastery':{
+        const depth=3+v%2;floorPad(6,B.stone_bricks);box(-4,0,-depth,4,4,depth,B.stone_bricks);box(-3,0,1-depth,3,3,depth-1,AIR);box(0,0,-depth,0,2,-depth,AIR);for(let h=0;h<4;h++)box(-5+h,5+h,-depth-1,5-h,5+h,depth+1,B.spruce_planks);
+        for(const x of [-3,3])box(x,0,-1,x,0,1,B.oak_planks);box(-3,0,depth-1,3,2,depth-1,B.bookshelf);put(0,3,0,B.glowstone);
+        if(v>=2){for(const x of [-5,5])post(x,-5,4,B.stone_bricks);box(-5,4,-5,5,4,-4,B.stone_bricks);}loot(2,0,depth-2);break;
+      }
       case 'cabin':room();put(-2,0,1,B.crafting_table);put(-2,0,2,B.furnace);loot(2,0,2);put(0,3,0,B.glowstone);break;
       case 'waystation':room(B.cobblestone,B.oak_planks);box(-2,0,1,2,0,1,B.oak_planks);put(-2,1,2,B.crafting_table);loot(2,0,2);break;
       case 'watchtower':floorPad(2);for(const x of [-2,2])for(const z of [-2,2])post(x,z,8);box(-2,4,-2,2,4,2,B.oak_planks);box(-2,8,-2,2,8,2,B.oak_planks);box(-2,9,-2,2,9,2,B.oak_log);box(-1,9,-1,1,9,1,AIR);for(let h=0;h<8;h++){const [x,z]=[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]][h];box(x,h+1,z,x,h+2,z,AIR);put(x,h,z,B.oak_planks);}loot(1,9,1);break;
@@ -2785,9 +2855,11 @@ const Structures = {
     if(options.natural&&!this.validatePlan(plan,c,y,kind,underground))return false;
     for(const p of plan.values())world.setBlockGen(p.x,p.y,p.z,p.id,p.meta);
     for(const p of tiles)world.setTileGen(p.x,p.y,p.z,p.tile);
-    c.discovery={kind,x:ox,y,z:oz};c.recomputeHeights();return true;
+    c.discovery={kind,x:ox,y,z:oz,variant};c.recomputeHeights();return true;
   }
 };
+
+/* STRUCTURES_END */
 
 /* ============================================================================
    8. LIGHTING ENGINE — sky light + block light, BFS propagation
@@ -5437,7 +5509,7 @@ const Environment = {
       u.uCameraClip.value.set(Game.camera.near,Game.camera.far);
     }
     const skyUniforms=Sky.dome.material.uniforms;
-    skyUniforms.uClouds.value=s.clouds?s.cloudQuality:0;skyUniforms.uRain.value=Math.max(Weather.coverage,Weather.amount);skyUniforms.uSunDirection.value.copy(Sky.directional.position).normalize();skyUniforms.uCloudOffset.value.copy(this.cloudOffset);skyUniforms.uCloudCamera.value.copy(c);
+    skyUniforms.uCloudVolume.value=s.volumetricClouds?1:0;skyUniforms.uClouds.value=s.clouds?s.cloudQuality:0;skyUniforms.uRain.value=Math.max(Weather.coverage,Weather.amount);skyUniforms.uSunDirection.value.copy(Sky.directional.position).normalize();skyUniforms.uCloudOffset.value.copy(this.cloudOffset);skyUniforms.uCloudCamera.value.copy(c);
     const depth=Graphics.depthMaterial.uniforms;depth.uWind.value.copy(this.wind);depth.uVegetation.value=s.vegetation;depth.uTime.value=Graphics.time;
     // Sort transparent chunk batches by their actual geometry centres rather
     // than the chunk's y=0 origin. Opaque depth remains authoritative.
@@ -5502,9 +5574,9 @@ const Settings = {
     Ultra: { ...Environment.profiles.Ultra, distance: 9, pixelCap: 1.75, effects: true, water: true, clouds: true, shadow: 1024, post: true }
   },
   ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 30], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
-  value: { ...Environment.profiles.Medium, attackIndicator:true, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, contextHints: true, actionReceipts: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
+  value: { ...Environment.profiles.Medium, attackIndicator:true, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, contextHints: true, actionReceipts: true, delayBlock: false, volumetricClouds: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
   init() {
-    if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low' });
+    if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low', volumetricClouds:false });
     try {
       const saved = JSON.parse(localStorage.getItem(this.key));
       if(saved && saved.preset in Environment.profiles) for(const [key,value]of Object.entries(Environment.profiles[saved.preset])) {
@@ -5529,7 +5601,8 @@ const Settings = {
     panel.querySelectorAll('[data-setting]').forEach(el => el.addEventListener('input', () => {
       const key = el.dataset.setting;
       this.value[key] = el.type === 'checkbox' ? el.checked : +el.value;
-      if (['distance', 'pixelCap', 'effects', 'water', 'clouds', 'shadow', 'post', ...Object.keys(Environment.profiles.Medium),'windDirection','glassOpacity','glassRoughness','glassTint','heldIntensity','heldRadius','emissionStrength'].includes(key)) this.value.preset = 'Custom';
+      if(key==='delayBlock')Interaction.breaking=null;
+      if (['distance', 'pixelCap', 'effects', 'water', 'clouds', 'volumetricClouds', 'shadow', 'post', ...Object.keys(Environment.profiles.Medium),'windDirection','glassOpacity','glassRoughness','glassTint','heldIntensity','heldRadius','emissionStrength'].includes(key)) this.value.preset = 'Custom';
       this.apply(); this.persist();
     }));
     $('disable-hostiles').onchange=e=>{if(Game.running)DungeonActors.disable(e.target.checked);};
@@ -5624,6 +5697,7 @@ const Graphics = {
       m.uniforms.uShadowTexel.value = size ? 1 / size : 1;
       m.uniforms.uShadowStrength.value = 0;
     }
+    Sky.dome.material.uniforms.uCloudVolume.value=s.volumetricClouds?1:0;
     Sky.dome.material.uniforms.uClouds.value = s.clouds ? s.cloudQuality : 0;
   },
   loadGrade(source) {
@@ -6231,7 +6305,15 @@ const Interaction = {
   mine(dt) {
     const t = this.target, def = world.getDef(t.x, t.y, t.z);
     if (def.id === AIR || def.liquid) { this.breaking = null; return; }
-    if (Player.isCreative()) { if (this.useCooldown <= 0) { this.breakBlock(t.x, t.y, t.z, false); this.breaking = null; this.useCooldown = 0.15; } return; }
+    if (Player.isCreative()) {
+      if(this.useCooldown>0)return;
+      if(Settings.value.delayBlock){
+        if(!this.breaking||this.breaking.x!==t.x||this.breaking.y!==t.y||this.breaking.z!==t.z)this.breaking={x:t.x,y:t.y,z:t.z,progress:0};
+        this.breaking.progress+=clamp(dt,0,.05)/.25;
+        if(this.breaking.progress<1)return;
+      }
+      this.breakBlock(t.x,t.y,t.z,false);this.breaking=null;this.useCooldown=.15;return;
+    }
     if (!this.breaking || this.breaking.x !== t.x || this.breaking.y !== t.y || this.breaking.z !== t.z) this.breaking = { x: t.x, y: t.y, z: t.z, progress: 0 };
     const time = breakTime(def, Player.held());
     if (time === Infinity) { this.breaking.progress = 0; return; }
@@ -7022,6 +7104,73 @@ const MOB_TYPES = {
 };
 const SHEEP_COLOR_WEIGHTS = [['white', 81], ['black', 5], ['gray', 5], ['light_gray', 5], ['brown', 3], ['pink', 1]];
 
+/* LAND_WATER_BEGIN */
+/* Shared native land-actor swimming. Bounded shoreline search; no teleport,
+   no global pathfinder, no second physics world and no aquatic-AI replacement. */
+const LandWater={
+  wet(o){return Physics.inFluid(o.x,o.y+Math.min(.2,o.h*.3),o.z,B.water);},
+  clear(o,x,y,z){
+    for(const xx of [floor(x-o.w),floor(x+o.w)])for(const zz of [floor(z-o.w),floor(z+o.w)])if(!world.isLoaded(xx,zz))return false;
+    return !Physics.intersects({x,y,z,w:o.w,h:o.h});
+  },
+  surface(o){
+    if(o.y<0&&DeepOcean.enabled())return SEA_LEVEL+Physics.fluidHeight(floor(o.x),SEA_LEVEL,floor(o.z),B.water);
+    let y=floor(o.y+Math.min(.2,o.h*.3));for(let i=0;i<128&&y<127&&world.getBlock(floor(o.x),y+1,floor(o.z))===B.water;i++)y++;
+    return y+Physics.fluidHeight(floor(o.x),y,floor(o.z),B.water);
+  },
+  shore(o,surface){
+    const sx=floor(o.x),sz=floor(o.z),fy=surface-Math.min(.75,o.h*.65),queue=[{x:sx,z:sz,first:null}],seen=new Set([sx+','+sz]);
+    for(let at=0;at<queue.length&&at<192;at++){
+      const a=queue[at];
+      for(const [dx,dz]of [[1,0],[0,1],[-1,0],[0,-1]]){
+        const x=a.x+dx,z=a.z+dz,key=x+','+z;if(seen.has(key)||Math.abs(x-sx)>10||Math.abs(z-sz)>10||!world.isLoaded(x,z))continue;seen.add(key);
+        const first=a.first||{x:x+.5,z:z+.5};
+        if(Physics.inFluid(x+.5,surface-.2,z+.5,B.water)){
+          if(this.clear(o,x+.5,fy,z+.5))queue.push({x,z,first});continue;
+        }
+        for(let y=floor(surface)-1;y<=Math.ceil(surface)+1;y++){
+          const below=world.getDef(x,y-1,z),feet=world.getBlock(x,y,z);
+          if(!below.solid||below.liquid||[B.lava,B.fire,B.cactus,B.water].includes(feet)||[B.lava,B.fire,B.cactus].includes(below.id)||y-fy>1.85||!this.clear(o,x+.5,y,z+.5))continue;
+          return {...first,bank:a.first?null:{x:x+.5,y,z:z+.5}};
+        }
+      }
+    }
+    return null;
+  },
+  move(o,dt,speed,dx=0,dz=0,controlled=false){
+    dt=clamp(dt,0,.05);
+    // A bank kick can carry the actor above the water sample while it is
+    // still below the bank top. Keep swimming until it actually lands dry;
+    // switching to dry physics mid-kick drops it back into the water.
+    if(o.onGround&&!this.wet(o)){this.dry(o);return;}
+    const surface=this.surface(o);o.waterPlanTimer=(o.waterPlanTimer||0)-dt;
+    if(!controlled&&o.waterPlanTimer<=0){o.waterPlanTimer=.8;o.waterRoute=this.shore(o,surface);}
+    const route=!controlled&&o.waterRoute;
+    if(route){dx=route.x-o.x;dz=route.z-o.z;}
+    else if(!controlled&&Math.hypot(dx,dz)<.1){dx=-Math.sin(o.yaw||0);dz=-Math.cos(o.yaw||0);}
+    const len=Math.hypot(dx,dz);if(len>.05){dx/=len;dz/=len;}
+    const swimSpeed=Math.min(3,speed*.7),k=1-Math.exp(-7*dt);o.vx=lerp(o.vx||0,dx*swimSpeed,k);o.vz=lerp(o.vz||0,dz*swimSpeed,k);
+    const targetY=surface-Math.min(.75,o.h*.65);
+    o.waterLift=Math.max(0,(o.waterLift||0)-dt);o.waterJumpCooldown=Math.max(0,(o.waterJumpCooldown||0)-dt);
+    const bank=route?.bank;
+    // A swimmer is not onGround: requiring that flag to jump locks it against
+    // an ordinary bank forever. Kick only toward verified, clear dry footing.
+    if(o.waterJumpCooldown<=0&&len>.05){
+      const candidate=bank||((o.hitX||o.hitZ)?this.shore(o,surface)?.bank:null);
+      if(candidate&&Math.hypot(candidate.x-o.x,candidate.z-o.z)<1.9&&this.clear(o,o.x,candidate.y,o.z)){
+        o.waterLift=.55;o.waterJumpCooldown=.7;o.vy=6;
+      }
+    }
+    if(o.waterLift<=0)o.vy=Motion.damp(o.vy||0,clamp((targetY-o.y)*5,-1.8,3.2),7,dt);
+    else o.vy=Math.max(1.5,o.vy-8*dt);
+    o.noStep=true;Physics.move(o,o.vx*dt,o.vy*dt,o.vz*dt);o.fallStart=o.y;
+    if(Math.hypot(o.vx,o.vz)>.05)o.yaw=Motion.angle(o.yaw||0,Math.atan2(-o.vx,-o.vz),7,dt);
+    if((o.hitX||o.hitZ)&&!route&&!controlled){o.yaw=(o.yaw||0)+dt*2;o.waterPlanTimer=Math.min(o.waterPlanTimer,.15);}
+  },
+  dry(o){o.noStep=false;o.waterRoute=null;o.waterPlanTimer=0;o.waterLift=0;}
+};
+
+/* LAND_WATER_END */
 const Mobs = {
   list: [], scene: null, faceTex: new Map(),
   snapshot(){return this.list.filter(m=>!m.dead&&!m.removed).slice(0,128).map(m=>({type:m.type,x:m.x,y:m.y,z:m.z,health:m.health,yaw:m.yaw,color:m.color,sheared:m.sheared,regrow:m.regrow,...(m.hostileName?{variant:m.variant,role:m.role,fuse:m.fuse,igniteStage:m.igniteStage}:{})}));},
@@ -7226,7 +7375,7 @@ const Mobs = {
         else { m.state = 'wander'; m.stateTimer = rng.range(2, 5); const a = m.yaw+rng.range(-1.4,1.4); m.moveX = -Math.sin(a); m.moveZ = -Math.cos(a); }
       }
       // Avoid walking into water / off cliffs while wandering
-      if (m.state === 'wander') {
+      if (m.state === 'wander' && !LandWater.wet(m)) {
         const ax = floor(m.x + m.moveX * 1.2), az = floor(m.z + m.moveZ * 1.2), ay = floor(m.y);
         const ahead = world.getDef(ax, ay, az), below = world.getDef(ax, ay - 1, az), below2 = world.getDef(ax, ay - 2, az);
         if (ahead.liquid || below.liquid || (!below.solid && !below2.solid)) { m.moveX = -m.moveX; m.moveZ = -m.moveZ; m.yaw += Math.PI; }
@@ -7277,18 +7426,14 @@ const Mobs = {
         continue;
       }
       const d = m.def, speed = d.speed * (m.variant==='crawler'?.55:1) * (m.state === 'flee' ? 1.5 : 1) * (m.fuse >= 0 ? 0 : 1);
-      const inWater = world.getBlock(floor(m.x), floor(m.y + 0.2), floor(m.z)) === B.water;
-      const k = 1 - Math.exp(-(m.onGround ? 10 : 2) * dt);
-      m.vx += (m.moveX * speed - m.vx) * k; m.vz += (m.moveZ * speed - m.vz) * k;
-      m.noStep=inWater;let verticalMove;
-      if (inWater) {
-        let top=floor(m.y+.2);while(top+1<CHUNK_H&&world.getBlock(floor(m.x),top+1,floor(m.z))===B.water)top++;
-        const surface=top+Physics.fluidHeight(floor(m.x),top,floor(m.z),B.water),rise=clamp((surface+.03-m.y-m.h*.8)*5,-1.5,2.5);
-        m.vy=Motion.damp(m.vy,rise,7,dt);
-      }
-      else verticalMove=Physics.gravityStep(m,dt);
+      const inWater = world.getBlock(floor(m.x), floor(m.y + 0.2), floor(m.z)) === B.water || ((m.waterLift||0)>0&&m.waterRoute);
       const prevOnGround = m.onGround;
-      Physics.move(m, m.vx * dt, verticalMove ?? m.vy * dt, m.vz * dt);
+      if(inWater)LandWater.move(m,dt,speed,m.moveX,m.moveZ);
+      else{
+        LandWater.dry(m);const k=1-Math.exp(-(m.onGround?10:2)*dt);
+        m.vx+=(m.moveX*speed-m.vx)*k;m.vz+=(m.moveZ*speed-m.vz)*k;
+        Physics.move(m,m.vx*dt,Physics.gravityStep(m,dt),m.vz*dt);
+      }
       if ((m.hitX || m.hitZ) && m.onGround && !inWater && Physics.canAutoJump(m,m.moveX,m.moveZ)) {m.vy = Physics.JUMP_VEL;m.onGround=false;}
       if (!prevOnGround && m.onGround && m.fallStart !== undefined) { const fd = m.fallStart - m.y; if (fd > 3) this.hurt(m, floor(fd - 3), 'fall'); }
       if (m.onGround || inWater) m.fallStart = m.y; else if (m.fallStart === undefined || m.y > m.fallStart) m.fallStart = m.y;
@@ -7683,11 +7828,11 @@ const Sky = {
   init(scene) {
     this.group = new THREE.Group(); scene.add(this.group);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, uClouds: { value: 0 }, uTime: { value: 0 },uRain:{value:0},uCloudOffset:{value:new THREE.Vector2()},uCloudCamera:{value:new THREE.Vector3()},uSunDirection:{value:new THREE.Vector3(.4,1,.6)},uCloudLight:{value:1} }, side: THREE.BackSide, depthWrite: false, depthTest: false,
+      uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, uCloudVolume:{value:1}, uClouds: { value: 0 }, uTime: { value: 0 },uRain:{value:0},uCloudOffset:{value:new THREE.Vector2()},uCloudCamera:{value:new THREE.Vector3()},uSunDirection:{value:new THREE.Vector3(.4,1,.6)},uCloudLight:{value:1} }, side: THREE.BackSide, depthWrite: false, depthTest: false,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `
       ${ENV_NOISE_GLSL}
-      uniform vec3 top; uniform vec3 hor; uniform float uTime; uniform float uClouds; uniform float uRain; uniform float uCloudLight;
+      uniform float uCloudVolume; uniform vec3 top; uniform vec3 hor; uniform float uTime; uniform float uClouds; uniform float uRain; uniform float uCloudLight;
       uniform vec2 uCloudOffset; uniform vec3 uCloudCamera;uniform vec3 uSunDirection; varying vec3 vP;
       // Continuous 3D value noise. Distinct altitude bands have distinct seeds,
       // scales and wind speeds: they are not the same mask stacked three times.
@@ -7702,25 +7847,32 @@ const Sky = {
         float coverage=mix(.57,.30,uRain);
         return max(0.0,(broad-coverage)*2.4+(billow-.48)*.85)*envelope;
       }
+      // Phone-friendly path: two 2D noise reads per distinct altitude band,
+      // not dozens of 3D density/shadow evaluations at every screen pixel.
+      float cloudFast(vec3 p,float layer){
+        vec2 uv=p.xz*(.008/(1.0+layer*.36))-uCloudOffset*(1.0+layer*.41)+vec2(layer*71.0,layer*-43.0);
+        float n=envNoise(uv)*.78+envNoise(uv*2.1+17.0)*.22;
+        return smoothstep(mix(.56,.31,uRain),mix(.72,.55,uRain),n);
+      }
       void main(){vec3 d=normalize(vP);vec3 col=mix(hor,top,smoothstep(-0.05,0.45,d.y));
         if(uClouds>0.5 && abs(d.y)>0.015){
           // Far band first; integrate thickness within each slab, then composite
-          // the nearer band over it. Max 24 density steps at Ultra, 12 at High.
+          // the nearer band over it. Max 15 density steps at Ultra, 8 at High.
           for(int band=0;band<3;band++){
             float layer=d.y>0.0?2.0-float(band):float(band);if(layer>=uClouds)continue;
             float base=154.0+layer*87.0,thick=42.0-layer*9.0;
             float a=(base-uCloudCamera.y)/d.y,b=(base+thick-uCloudCamera.y)/d.y;float enter=max(0.0,min(a,b)),exitT=max(a,b);
             if(exitT<=enter)continue;
-            if(uClouds<1.5){
+            if(uClouds<1.5 || uCloudVolume<.5){
               vec3 p=uCloudCamera+d*(enter+exitT)*.5;
-              float density=cloudDensity(p,layer,base,thick);
-              col=mix(col,mix(hor,vec3(uCloudLight),.65)*(1.0-uRain*.32),density*1.4*smoothstep(.015,.12,abs(d.y)));
+              float density=cloudFast(p,layer);
+              col=mix(col,mix(hor,vec3(uCloudLight),.65)*(1.0-uRain*.32),clamp(density*.86,0.,.95)*smoothstep(.015,.12,abs(d.y)));
             }else{
-              float samples=uClouds>2.5?8.0:6.0;
+              float samples=uClouds>2.5?5.0:4.0;
               float stepLength=min((exitT-enter)/samples,thick*1.8);
               float transmission=1.0;vec3 lightSum=vec3(0.0);
               for(int sampleIndex=0;sampleIndex<8;sampleIndex++){
-                if(float(sampleIndex)>=samples)break;
+                if(float(sampleIndex)>=samples||transmission<.025)break;
                 float t=enter+(float(sampleIndex)+.5)*(exitT-enter)/samples;
                 vec3 p=uCloudCamera+d*t;float density=cloudDensity(p,layer,base,thick);
                 if(density>.005){
@@ -8435,7 +8587,7 @@ const Game = {
     player.x = best[0]; player.y = best[1]; player.z = best[2]; player.vy = 0; player.fallStart = best[1];
     player.spawn = best.slice(); this.freshSpawn = false;
   },
-  pause() { if (!this.running) return; this.lastRender=0;this.paused = true; $('pause').classList.remove('hidden'); Input.unlock(); Viewport.fitPanels(); },
+  pause() { if (!this.running) return; this.lastRender=0;this.paused = true;Interaction.breaking=null; $('pause').classList.remove('hidden'); Input.unlock(); Viewport.fitPanels(); },
   resume() { Input.reset(); RenderQuality.reset(); this.paused = false; $('pause').classList.add('hidden'); if (!player.dead) Input.lock(); },
   toggleMode() {
     this.mode = this.mode === 'creative' ? 'survival' : 'creative';
@@ -10111,9 +10263,9 @@ const Survey = {
     if(['dungeon','mineshaft'].includes(kind)){const s=DungeonWorld.locate(kind);return s?[{kind,x:s.entrance.x,y:s.entrance.y,z:s.entrance.z,large:true}]:[];}
     if(!Structures.kinds.includes(kind))throw Error('Unknown structure. Use /structures for names.');
     const rx=Math.floor(player.x/192),rz=Math.floor(player.z/192),found=[];
-    // One seeded candidate per region; never scan/generate every chunk.
-    for(let a=-14;a<=14;a++)for(let b=-14;b<=14;b++){
-      const r=new Rand(hashString(Terrain.seed+':discovery:'+(rx+a)+':'+(rz+b))),cx=(rx+a)*12+2+r.int(8),cz=(rz+b)*12+2+r.int(8),site=Structures.candidate(Terrain.seed,cx,cz);if(!site)continue;
+    // Two bounded seeded opportunities per region; no terrain generation in search.
+    for(let a=-14;a<=14;a++)for(let b=-14;b<=14;b++)for(const site of Structures.regionCandidates(Terrain.seed,rx+a,rz+b)){
+      const {cx,cz}=site;
       const x=cx*16+8,z=cz*16+8,s=Terrain.sample(x,z),wet=s.h<SEA_LEVEL-5;
       const actual=wet?'shipwreck':site.kind==='shipwreck'?'abandoned_house':site.kind;
       if(actual!==kind||!wet&&(s.h<SEA_LEVEL||s.h>110||!Structures.biomeAllows(actual,s.biome)))continue;
@@ -10674,7 +10826,8 @@ const LifeNav={
     if(!end)return [];const path=[];for(let k=end;k&&seen.get(k)!==null;k=seen.get(k)){const p=points.get(k);path.push({x:p.x+.5,y:p.y,z:p.z+.5});}return path.reverse();
   },
   move(o,goal,dt,speed){
-    if(!goal)return;
+    if(LandWater.wet(o)||((o.waterLift||0)>0&&o.waterRoute)){const dx=(goal?.x??o.x)-o.x,dz=(goal?.z??o.z)-o.z;LandWater.move(o,dt,speed,dx,dz);o.path=[];o.pathTimer=0;return;}
+    LandWater.dry(o);if(!goal)return;
     o.pathTimer-=dt;const moved=!o.pathGoal||Math.hypot(o.pathGoal.x-goal.x,o.pathGoal.z-goal.z)>3;
     if(moved||o.pathTimer<=0){const route=this.route(o,goal);if(route){o.pathTimer=1.5+o.personality.caution;o.pathGoal={x:goal.x,y:goal.y,z:goal.z};o.path=route;}}
     while(o.path?.length&&Math.hypot(o.path[0].x-o.x,o.path[0].z-o.z)<.28)o.path.shift();
@@ -10847,7 +11000,8 @@ class NativeLifeActor extends RuntimeEntity{
     }
     this.vx=this.vz=0;
     if(this.goal)LifeNav.move(this,this.goal,dt,this.state==='flee'?2.8:this.kind==='golem'?1.7:this.kind==='rager'?3:this.state==='combat'||this.state==='advance'?2.3:1.2);
-    else Physics.move(this,0,Physics.gravityStep(this,dt),0);
+    else if(LandWater.wet(this))LandWater.move(this,dt,1.4);
+    else {LandWater.dry(this);Physics.move(this,0,Physics.gravityStep(this,dt),0);}
     // A moved/edited home cannot trap an NPC forever inside a solid wall.
     if(Physics.intersects(this)&&this.onGround!==true){this.stuck=(this.stuck||0)+dt;if(this.stuck>2){const p=LifeTowns.clearNear(this,this.home,4);if(p)Object.assign(this,p);this.stuck=0;}}else this.stuck=0;
     LifeModels.animate(this,dt);
@@ -10895,7 +11049,7 @@ const RagerMount={
   update(o,dt){
     if(player.dead){this.leave(false);return;}const i=Input.active()?o.riderInput:null,dir=Player.forward(),right=[Math.cos(player.yaw),-Math.sin(player.yaw)],mx=i?.mx||0,mz=i?.mz||0,len=Math.max(1,Math.hypot(mx,mz)),speed=7;
     o.vx=(dir[0]*mz+right[0]*mx)/len*speed;o.vz=(dir[2]*mz+right[1]*mx)/len*speed;o.yaw=Motion.angle(o.yaw,player.yaw,7,dt);if(i?.jump&&o.onGround)o.vy=8;
-    const old=[o.x,o.y,o.z];Physics.move(o,o.vx*dt,Physics.gravityStep(o,dt),o.vz*dt);
+    const old=[o.x,o.y,o.z];if(LandWater.wet(o))LandWater.move(o,dt,speed,o.vx/speed,o.vz/speed,true);else{LandWater.dry(o);Physics.move(o,o.vx*dt,Physics.gravityStep(o,dt),o.vz*dt);}
     if(Physics.intersects({x:o.x,y:o.y+1.25,z:o.z,w:.3,h:1.8})){[o.x,o.y,o.z]=old;o.vx=o.vz=0;}
     Object.assign(player,{x:o.x,y:o.y+1.25,z:o.z,onGround:true,fallStart:o.y+1.25,inWater:false,headInWater:false});
   },

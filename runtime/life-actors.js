@@ -24,7 +24,8 @@ const LifeNav={
     if(!end)return [];const path=[];for(let k=end;k&&seen.get(k)!==null;k=seen.get(k)){const p=points.get(k);path.push({x:p.x+.5,y:p.y,z:p.z+.5});}return path.reverse();
   },
   move(o,goal,dt,speed){
-    if(!goal)return;
+    if(LandWater.wet(o)||((o.waterLift||0)>0&&o.waterRoute)){const dx=(goal?.x??o.x)-o.x,dz=(goal?.z??o.z)-o.z;LandWater.move(o,dt,speed,dx,dz);o.path=[];o.pathTimer=0;return;}
+    LandWater.dry(o);if(!goal)return;
     o.pathTimer-=dt;const moved=!o.pathGoal||Math.hypot(o.pathGoal.x-goal.x,o.pathGoal.z-goal.z)>3;
     if(moved||o.pathTimer<=0){const route=this.route(o,goal);if(route){o.pathTimer=1.5+o.personality.caution;o.pathGoal={x:goal.x,y:goal.y,z:goal.z};o.path=route;}}
     while(o.path?.length&&Math.hypot(o.path[0].x-o.x,o.path[0].z-o.z)<.28)o.path.shift();
@@ -197,7 +198,8 @@ class NativeLifeActor extends RuntimeEntity{
     }
     this.vx=this.vz=0;
     if(this.goal)LifeNav.move(this,this.goal,dt,this.state==='flee'?2.8:this.kind==='golem'?1.7:this.kind==='rager'?3:this.state==='combat'||this.state==='advance'?2.3:1.2);
-    else Physics.move(this,0,Physics.gravityStep(this,dt),0);
+    else if(LandWater.wet(this))LandWater.move(this,dt,1.4);
+    else {LandWater.dry(this);Physics.move(this,0,Physics.gravityStep(this,dt),0);}
     // A moved/edited home cannot trap an NPC forever inside a solid wall.
     if(Physics.intersects(this)&&this.onGround!==true){this.stuck=(this.stuck||0)+dt;if(this.stuck>2){const p=LifeTowns.clearNear(this,this.home,4);if(p)Object.assign(this,p);this.stuck=0;}}else this.stuck=0;
     LifeModels.animate(this,dt);
@@ -245,7 +247,7 @@ const RagerMount={
   update(o,dt){
     if(player.dead){this.leave(false);return;}const i=Input.active()?o.riderInput:null,dir=Player.forward(),right=[Math.cos(player.yaw),-Math.sin(player.yaw)],mx=i?.mx||0,mz=i?.mz||0,len=Math.max(1,Math.hypot(mx,mz)),speed=7;
     o.vx=(dir[0]*mz+right[0]*mx)/len*speed;o.vz=(dir[2]*mz+right[1]*mx)/len*speed;o.yaw=Motion.angle(o.yaw,player.yaw,7,dt);if(i?.jump&&o.onGround)o.vy=8;
-    const old=[o.x,o.y,o.z];Physics.move(o,o.vx*dt,Physics.gravityStep(o,dt),o.vz*dt);
+    const old=[o.x,o.y,o.z];if(LandWater.wet(o))LandWater.move(o,dt,speed,o.vx/speed,o.vz/speed,true);else{LandWater.dry(o);Physics.move(o,o.vx*dt,Physics.gravityStep(o,dt),o.vz*dt);}
     if(Physics.intersects({x:o.x,y:o.y+1.25,z:o.z,w:.3,h:1.8})){[o.x,o.y,o.z]=old;o.vx=o.vz=0;}
     Object.assign(player,{x:o.x,y:o.y+1.25,z:o.z,onGround:true,fallStart:o.y+1.25,inWater:false,headInWater:false});
   },

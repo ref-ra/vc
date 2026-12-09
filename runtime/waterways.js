@@ -23,9 +23,9 @@ const Survey = {
     if(['dungeon','mineshaft'].includes(kind)){const s=DungeonWorld.locate(kind);return s?[{kind,x:s.entrance.x,y:s.entrance.y,z:s.entrance.z,large:true}]:[];}
     if(!Structures.kinds.includes(kind))throw Error('Unknown structure. Use /structures for names.');
     const rx=Math.floor(player.x/192),rz=Math.floor(player.z/192),found=[];
-    // One seeded candidate per region; never scan/generate every chunk.
-    for(let a=-14;a<=14;a++)for(let b=-14;b<=14;b++){
-      const r=new Rand(hashString(Terrain.seed+':discovery:'+(rx+a)+':'+(rz+b))),cx=(rx+a)*12+2+r.int(8),cz=(rz+b)*12+2+r.int(8),site=Structures.candidate(Terrain.seed,cx,cz);if(!site)continue;
+    // Two bounded seeded opportunities per region; no terrain generation in search.
+    for(let a=-14;a<=14;a++)for(let b=-14;b<=14;b++)for(const site of Structures.regionCandidates(Terrain.seed,rx+a,rz+b)){
+      const {cx,cz}=site;
       const x=cx*16+8,z=cz*16+8,s=Terrain.sample(x,z),wet=s.h<SEA_LEVEL-5;
       const actual=wet?'shipwreck':site.kind==='shipwreck'?'abandoned_house':site.kind;
       if(actual!==kind||!wet&&(s.h<SEA_LEVEL||s.h>110||!Structures.biomeAllows(actual,s.biome)))continue;

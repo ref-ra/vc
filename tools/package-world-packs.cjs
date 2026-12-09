@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process'),Zip=require('jszip');
 const root=path.join(__dirname,'..');
 (async()=>{
- for(const tool of ['sync-world-packs.cjs','sync-mod-starter.cjs','sync-life-towns.cjs','sync-waterways.cjs','sync-dungeons.cjs','sync-game-features.cjs','sync-survival-combat.cjs'])execFileSync(process.execPath,[path.join(__dirname,tool),'--check'],{cwd:root,stdio:'inherit'});
+ for(const tool of ['sync-world-packs.cjs','sync-mod-starter.cjs','sync-life-towns.cjs','sync-waterways.cjs','sync-dungeons.cjs','sync-game-features.cjs','sync-survival-combat.cjs','sync-shores-structures.cjs'])execFileSync(process.execPath,[path.join(__dirname,tool),'--check'],{cwd:root,stdio:'inherit'});
  execFileSync(process.execPath,[path.join(__dirname,'package-offline.cjs')],{cwd:root,stdio:'inherit'});
  const zip=new Zip();
  const files={

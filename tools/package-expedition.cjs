@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process'),Zip=require('jszip');
 const root=path.join(__dirname,'..');
 (async()=>{
- for(const tool of ['sync-expedition.cjs','sync-player-experience.cjs'])execFileSync(process.execPath,[path.join(__dirname,tool),'--check'],{cwd:root,stdio:'inherit'});
+ for(const tool of ['sync-expedition.cjs','sync-player-experience.cjs','sync-shores-structures.cjs','sync-life-towns.cjs','sync-waterways.cjs'])execFileSync(process.execPath,[path.join(__dirname,tool),'--check'],{cwd:root,stdio:'inherit'});
  execFileSync(process.execPath,[path.join(__dirname,'package-world-packs.cjs')],{cwd:root,stdio:'inherit'});
  const zip=await Zip.loadAsync(fs.readFileSync(path.join(root,'releases/voxelcraft-world-packs.zip')),{checkCRC32:true});
  const notes=fs.readFileSync(path.join(root,'docs/EXPEDITION-POLISH.md'));
