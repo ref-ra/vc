@@ -120,8 +120,23 @@ const WaterModels = {
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeBoundingSphere();return new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));
   },
   item(item,sky,light,b){
-    if(!['clock','fishing_rod',...WaterwayContent.woods.map(w=>w+'_boat')].includes(item?.name))return null;
+    if(!['air_canister','cinder_lantern','clock','fishing_rod',...WaterwayContent.woods.map(w=>w+'_boat')].includes(item?.name))return null;
     const cl=Array.from({length:4},()=>[sky,light,3]);const box=(x0,y0,z0,x1,y1,z1,texture)=>{for(let f=0;f<6;f++)Mesher.emitFace(b,f,x0,y0,z0,x1,y1,z1,Atlas.index(texture),cl,WHITE_RGB,FACE_SHADE[f],null,false);};
+    if(item.name==='air_canister'||item.name==='cinder_lantern'){
+      if(item.name==='air_canister'){
+        box(-.10,-.18,-.09,.10,.18,.09,'diamond_block');
+        for(const y of [-.18,-.03,.15])box(-.112,y,-.102,.112,y+.035,.102,'iron_block');
+        box(-.035,.18,-.035,.035,.25,.035,'iron_block');box(-.07,.24,-.025,.07,.27,.025,'gold_block');
+      }else{
+        // Open cage exposes a warm core from EVERY side, including the held
+        // model's rear face; a solid iron box hid the light-bearing center.
+        box(-.075,-.13,-.075,.075,.13,.075,'glowstone');
+        for(const y of [-.18,.14])box(-.12,y,-.12,.12,y+.04,.12,'iron_block');
+        for(const x of [-.11,.085])for(const z of [-.11,.085])box(x,-.14,z,x+.025,.14,z+.025,'iron_block');
+        box(-.065,.18,-.02,-.04,.27,.02,'iron_block');box(.04,.18,-.02,.065,.27,.02,'iron_block');box(-.065,.25,-.02,.065,.275,.02,'iron_block');
+      }
+      const g=b.toGeometry();g.userData.waterwayItem=true;return g;
+    }
     if(item.name==='fishing_rod'){
       box(-.018,-.06,-.02,.018,.55,.02,'oak_log');box(-.012,.55,-.012,.012,.75,.012,'birch_planks');box(-.04,.03,-.055,.04,.10,.035,'iron_block');box(-.025,.045,-.075,.025,.085,-.055,'spruce_planks');
       box(.008,.30,.04,.014,.75,.046,'white_wool');box(-.01,.29,.028,.03,.33,.062,'red_wool');
@@ -252,10 +267,17 @@ const AquaticLife = {
     if(this.list().length>=18||VoxelRuntime.objects.records.size>=200)return;
     for(let tries=0;tries<8;tries++){
       const x=floor(player.x)+rng.irange(-28,28),z=floor(player.z)+rng.irange(-28,28),c=world.chunkAt(x,z);if(!c||c.state<CH_LIT)continue;
-      let y=Math.min(124,world.getHeight(x,z)-1);while(y>2&&world.getBlock(x,y,z)!==B.water)y--;if(y<3||world.getBlock(x,y-1,z)!==B.water)continue;
-      const roll=rng.next(),species=roll<.70?'fish':roll<.82?'turtle':roll<.92?'jellyfish':'crab';let depth=species==='turtle'?y-.4:y-1-rng.int(3);
-      if(species==='crab'){depth=y-1;while(depth>1&&world.getBlock(x,depth-1,z)===B.water)depth--;}
-      if(world.getBlock(x,floor(depth),z)!==B.water||world.getBlock(x,floor(depth+.6),z)!==B.water)continue;
+      const top=Math.min(124,world.getHeight(x,z)-1);
+      // Read the actual water column: terrain estimates ignore player edits,
+      // and a twelve-block fallback pins every deep diver's wildlife overhead.
+      const bottom=Math.max(top-128,DeepOcean.enabled()?Math.min(1,Terrain.heightAt(x,z)):1);
+      let floorY=top;while(floorY>bottom&&world.getBlock(x,floorY-1,z)===B.water)floorY--;
+      const openBelow=world.getBlock(x,floorY-1,z)===B.water,minSwimY=openBelow?DeepOcean.MIN_Y+1:floorY+.5;
+      const roll=rng.next(),species=roll<.70?'fish':roll<.82?'turtle':roll<.92?'jellyfish':'crab';
+      let depth;if(species==='crab'){if(!world.isSolid(x,floorY-1,z))continue;depth=floorY+.02;}
+      else if(player.headInWater)depth=clamp(player.y+rng.range(-7,7),minSwimY,top-.9);
+      else depth=top-1-rng.next()*Math.max(1,Math.min(10,top-floorY-1));
+      if(depth>top-.4||!world.isLoaded(x,z)||world.getBlock(x,floor(depth),z)!==B.water)continue;
       const o=VoxelRuntime.objects.spawn('engine:Aquatic',{x:x+.5,y:depth,z:z+.5,species,variant:rng.int(8),yaw:rng.next()*Math.PI*2});
       if(!o.clearWater(o.x,o.y,o.z)){VoxelRuntime.objects.destroy(o);continue;}break;
     }
@@ -263,7 +285,7 @@ const AquaticLife = {
 };
 class NativeAquatic extends RuntimeEntity {
   constructor(data={}){
-    super();this.restore(data);this.w=this.species==='turtle'?.65:this.species==='fish'?.53:this.species==='crab'?.42:.24;this.h=this.species==='jellyfish'?.75:.4;this.timer=0;this.phase=0;this.lightTimer=0;this.mesh=new THREE.Group();const color=AquaticLife.colors[this.variant];
+    super();this.restore(data);this.w=this.species==='turtle'?.65:this.species==='fish'?.53:this.species==='crab'?.42:.24;this.h=this.species==='jellyfish'?.75:.4;this.timer=0;this.stalled=0;this.turn=0;this.pitch=0;this.steerTimer=0;this.swimAge=0;this.phase=0;this.lightTimer=0;this.mesh=new THREE.Group();const color=AquaticLife.colors[this.variant];
     let body,tail;
     if(this.species==='fish'){
       const deep=this.variant%3===0?.38:.22,len=this.variant%2?.62:.78;
@@ -273,7 +295,14 @@ class NativeAquatic extends RuntimeEntity {
     }else if(this.species==='turtle'){body=[[0,.20,0,.75,.30,.9,'#68734b'],[0,.36,0,.53,.10,.65,'#89905b'],[0,.16,-.57,.30,.23,.30,'#8c9f6b'],[-.16,.22,-.64,.04,.04,.05,'#222c27'],[.16,.22,-.64,.04,.04,.05,'#222c27']];tail=[[-.48,.09,-.25,.28,.07,.30,'#849565'],[.48,.09,-.25,.28,.07,.30,'#849565'],[-.45,.09,.29,.23,.07,.24,'#849565'],[.45,.09,.29,.23,.07,.24,'#849565']];}
     else if(this.species==='crab'){body=[[0,.13,0,.44,.20,.35,'#b27650'],[-.13,.28,-.15,.05,.16,.05,'#3f4234'],[.13,.28,-.15,.05,.16,.05,'#3f4234']];tail=[];for(const side of [-1,1])for(let i=0;i<3;i++)tail.push([side*.29,.09,-.13+i*.13,.24,.045,.045,'#c2885e']);tail.push([-.32,.15,-.30,.18,.13,.19,'#ce9870'],[.32,.15,-.30,.18,.13,.19,'#ce9870']);}
     else{body=[[0,.48,0,.45,.28,.45,'#a4b9c9'],[0,.66,0,.30,.10,.30,'#c2cdd4']];tail=[[-.13,.19,-.13,.035,.40,.035,'#8d9bb2'],[.13,.19,-.13,.035,.40,.035,'#8d9bb2'],[-.13,.19,.13,.035,.40,.035,'#8d9bb2'],[.13,.19,.13,.035,.40,.035,'#8d9bb2']];}
-    this.mesh.add(WaterModels.boxes(body));this.tail=WaterModels.boxes(tail);this.mesh.add(this.tail);
+    this.body=WaterModels.boxes(body);this.mesh.add(this.body);this.tail=new THREE.Group();this.mesh.add(this.tail);this.appendages=[];
+    // Actual articulated tail/flippers/tentacles, each rotating at its root.
+    for(const [i,part]of tail.entries()){
+      const pivot=new THREE.Group(),piece=part.slice();
+      const center=this.species==='fish'?[0,.18,.34]:this.species==='turtle'?[part[0]*.7,part[1],part[2]]:this.species==='jellyfish'?[part[0],.4,part[2]]:[part[0]*.6,part[1],part[2]];
+      pivot.position.set(...center);piece[0]-=center[0];piece[1]-=center[1];piece[2]-=center[2];pivot.add(WaterModels.boxes([piece]));this.tail.add(pivot);this.appendages.push(pivot);
+    }
+
   }
   restore(d){for(const key of ['x','y','z']){if(d[key]!==undefined&&(!Number.isFinite(d[key])||Math.abs(d[key])>(key==='y'?1000000:523950)))throw Error('Invalid aquatic position');this[key]=d[key]??this[key];}if(d.species!==undefined&&!AquaticLife.species.includes(d.species)||d.variant!==undefined&&(!Number.isInteger(d.variant)||d.variant<0||d.variant>7)||d.yaw!==undefined&&!Number.isFinite(d.yaw))throw Error('Invalid aquatic variant');this.species=d.species||'fish';this.variant=d.variant??0;this.yaw=d.yaw||0;this.health=Number.isFinite(d.health)&&d.health>0&&d.health<=12?d.health:this.species==='turtle'?12:4;}
   serialize(){return {...super.serialize(),species:this.species,variant:this.variant,yaw:this.yaw,health:this.health};}
@@ -283,7 +312,7 @@ class NativeAquatic extends RuntimeEntity {
     // surface are real boundaries, and no unloaded column is a swim target.
     for(let xx=floor(x-this.w+.001);xx<=floor(x+this.w-.001);xx++)for(let zz=floor(z-this.w+.001);zz<=floor(z+this.w-.001);zz++){
       if(!world.isLoaded(xx,zz))return false;
-      for(let yy=floor(y+.01);yy<=floor(y+this.h-.01);yy++)if(world.getBlock(xx,yy,zz)!==B.water)return false;
+      for(let yy=floor(y+.01);yy<=floor(y+this.h-.01);yy++)if(world.getBlock(xx,yy,zz)!==B.water||Math.min(y+this.h-.01,yy+1)>yy+Physics.fluidHeight(xx,yy,zz,B.water)+.001)return false;
     }
     return true;
   }
@@ -296,39 +325,82 @@ class NativeAquatic extends RuntimeEntity {
     }
     return false;
   }
+  passage(x,y,z){
+    // A clear endpoint behind a bank is not a reachable destination. Sample
+    // the body along a bounded swept segment before committing to a heading.
+    const dx=x-this.x,dy=y-this.y,dz=z-this.z,n=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/.45));
+    if(n>24)return false;for(let i=1;i<=n;i++){const t=i/n;if(!this.clearWater(this.x+dx*t,this.y+dy*t,this.z+dz*t))return false;}return true;
+  }
   chooseGoal(){
-    this.goal=null;this.timer=2+rng.next()*4;
-    for(let i=0;i<16;i++){
-      const a=rng.next()*Math.PI*2,r=1+rng.next()*4,x=this.x+Math.sin(a)*r,z=this.z+Math.cos(a)*r;
-      let y=this.y+rng.range(-2.5,2.5);
-      if(this.species==='crab'){
-        y=floor(this.y)+1;while(y>this.y-3&&world.getBlock(floor(x),floor(y-1),floor(z))===B.water)y--;
-        if(!world.isSolid(floor(x),floor(y-1),floor(z)))continue;y+=.02;
-      }
-      if(this.clearWater(x,y,z)){this.goal={x,y,z};break;}
+    this.goal=null;this.timer=this.species==='fish'?7:this.species==='jellyfish'?19:13;this.steerTimer=0;
+    if(this.species==='crab'){
+      // Crabs really settle to the floor; swimmers must never inherit this.
+      if(this.clearWater(this.x,this.y-.65,this.z)){this.goal={x:this.x,y:this.y-.65,z:this.z};return;}
+      for(let i=0;i<14;i++){const a=rng.next()*Math.PI*2,r=.6+rng.next()*2,x=this.x+Math.sin(a)*r,z=this.z+Math.cos(a)*r;let y=floor(this.y)+1;for(let j=0;j<4&&world.getBlock(floor(x),floor(y-1),floor(z))===B.water;j++)y--;if(world.isSolid(floor(x),floor(y-1),floor(z))&&this.passage(x,y+.02,z)){this.goal={x,y:y+.02,z};return;}}
+      return;
     }
+    // Alternate substantial dives/ascents instead of accepting almost-flat
+    // random goals forever near a surface. All 3 axes remain independent.
+    const nearSurface=!this.clearWater(this.x,this.y+3,this.z);
+    const dive=nearSurface||((this.excursion=(this.excursion||0)+1)%2===1)?-1:1;
+    for(let i=0;i<20;i++){
+      const a=rng.next()*Math.PI*2,r=1+rng.next()*3.5,x=this.x+Math.sin(a)*r,z=this.z+Math.cos(a)*r;
+      const vertical=i<10?dive*(.9+rng.next()*2.4):rng.range(-2.8,2.8),y=this.y+vertical;
+      if(this.passage(x,y,z)){this.goal={x,y,z};return;}
+    }
+    // Escape candidates include PURE vertical travel, essential in deep shafts
+    // and narrow water lanes where every diagonal candidate hits a wall.
+    for(const [dx,dy,dz]of [[0,-1,0],[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]])if(this.passage(this.x+dx,this.y+dy,this.z+dz)){this.goal={x:this.x+dx,y:this.y+dy,z:this.z+dz};return;}
+    this.timer=.5;
+  }
+  steer(g){
+    const d=[g.x-this.x,g.y-this.y,g.z-this.z],len=Math.hypot(...d)||1;this.heading=d.map(v=>v/len);
+    // Probe ahead, not just one tiny frame into the bank. Slide locally around
+    // obstacles in 3D without discarding a valid dive because X was blocked.
+    if(this.passage(this.x+this.heading[0]*.9,this.y+this.heading[1]*.9,this.z+this.heading[2]*.9))return;
+    let best=-Infinity,heading=null;
+    for(const [x,y,z]of [[0,-1,0],[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],[1,-1,0],[-1,-1,0],[0,-1,1],[0,-1,-1],[1,1,0],[-1,1,0],[0,1,1],[0,1,-1]]){
+      if(this.species==='crab'&&y>0)continue;const n=Math.hypot(x,y,z),h=[x/n,y/n,z/n];if(!this.passage(this.x+h[0]*.8,this.y+h[1]*.8,this.z+h[2]*.8))continue;
+      const score=h[0]*this.heading[0]+h[1]*this.heading[1]+h[2]*this.heading[2]+(h[0]*this.vx+h[1]*this.vy+h[2]*this.vz)*.12;if(score>best){best=score;heading=h;}
+    }
+    this.heading=heading||[0,0,0];
+  }
+  animate(dt){
+    const speed=Math.hypot(this.vx,this.vy,this.vz),reduced=Avatar.reducedMotion;
+    this.phase+=dt*(this.species==='turtle'?2.8:this.species==='jellyfish'?2.4:4+speed*6);
+    const amplitude=reduced?.35:1;
+    for(const [i,p]of this.appendages.entries()){
+      if(this.species==='fish')p.rotation.y=Math.sin(this.phase)*.55*amplitude;
+      else if(this.species==='turtle'){p.rotation.z=Math.sin(this.phase+(i%2)*Math.PI)*.35*amplitude;p.rotation.y=Math.cos(this.phase+i)*.18*amplitude;}
+      else if(this.species==='jellyfish'){p.rotation.z=Math.sin(this.phase+i*1.5)*.13*amplitude;p.rotation.x=Math.cos(this.phase+i)*.12*amplitude;}
+      else p.rotation.y=Math.sin(this.phase+i*1.7)*.3*amplitude;
+    }
+    if(this.species==='jellyfish')this.body.scale.set(1+Math.sin(this.phase)*.07*amplitude,1-Math.sin(this.phase)*.08*amplitude,1+Math.sin(this.phase)*.07*amplitude);
+    const horizontal=Math.hypot(this.vx,this.vz);if(horizontal>.035){const yaw=Math.atan2(-this.vx,-this.vz),old=this.yaw;this.yaw=Motion.angle(this.yaw,yaw,5,dt);this.turn=Motion.damp(this.turn,clamp(Motion.delta(old,yaw),-.5,.5)*speed,4,dt);}
+    this.pitch=Motion.damp(this.pitch,this.species==='crab'?0:clamp(Math.atan2(this.vy,horizontal),-.85,.85),5,dt);
+    this.mesh.rotation.set(this.pitch,this.yaw,this.species==='fish'?-this.turn*.28*amplitude:0,'YXZ');
+    this.lightTimer-=dt;if(this.lightTimer<=0){this.lightTimer=.3;ActorLighting.sample(this.mesh,this.x,this.y+.3,this.z);}
   }
   update(dt){
-    if(Game.paused||!world.isLoaded(floor(this.x),floor(this.z)))return;dt=Math.min(dt,.05);this.phase+=dt*(this.species==='turtle'?2:6);this.timer-=dt;
+    if(Game.paused||!world.isLoaded(floor(this.x),floor(this.z)))return;dt=clamp(dt,0,.05);this.timer-=dt;this.swimAge+=dt;
     const water=Physics.inFluid(this.x,this.y+.1,this.z,B.water);
     if(water){
       this.recoveryTimer=(this.recoveryTimer||0)-dt;
       if(!this.clearWater(this.x,this.y,this.z)&&this.recoveryTimer<=0){this.recoveryTimer=.5;this.recoverWater();}
       if(!this.goal||this.timer<=0||Math.hypot(this.goal.x-this.x,this.goal.y-this.y,this.goal.z-this.z)<.3)this.chooseGoal();
-      const g=this.goal||this,dx=g.x-this.x,dy=g.y-this.y,dz=g.z-this.z,len=Math.hypot(dx,dy,dz)||1;
-      const speed=this.species==='fish'?1.1:this.species==='jellyfish'?.35:.5;
-      this.vx=Motion.damp(this.vx,dx/len*speed,3,dt);this.vy=Motion.damp(this.vy,dy/len*speed,3,dt);this.vz=Motion.damp(this.vz,dz/len*speed,3,dt);
-      // Independent axes prevent a rejected dive/ascent from freezing all
-      // horizontal movement (and allow sliding along seabeds and walls).
-      let blocked=false;
+      const g=this.goal||this;this.steerTimer-=dt;if(this.steerTimer<=0){this.steerTimer=.3;this.steer(g);}
+      const h=this.heading||[0,0,0],speed=this.species==='fish'?1.1:this.species==='jellyfish'?.4:.55,pulse=this.species==='jellyfish'?.65+.35*Math.sin(this.phase):1;
+      this.vx=Motion.damp(this.vx,h[0]*speed*pulse,3,dt);this.vy=Motion.damp(this.vy,h[1]*speed*pulse,3,dt);this.vz=Motion.damp(this.vz,h[2]*speed*pulse,3,dt);
+      const old=[this.x,this.y,this.z];let blocked=false;
       for(const [axis,velocity]of [['y','vy'],['x','vx'],['z','vz']]){
         const next={x:this.x,y:this.y,z:this.z};next[axis]+=this[velocity]*dt;
         if(this.clearWater(next.x,next.y,next.z))this[axis]=next[axis];else{this[velocity]=0;blocked=true;}
       }
-      if(blocked)this.goal=null;
-      if(Math.hypot(this.vx,this.vz)>.01)this.yaw=Motion.angle(this.yaw,Math.atan2(-this.vx,-this.vz),5,dt);
+      if(blocked)this.steerTimer=0;
+      const moved=Math.hypot(this.x-old[0],this.y-old[1],this.z-old[2]);this.stalled=moved<dt*.025?this.stalled+dt:0;
+      if(this.stalled>.8){this.goal=null;this.stalled=0;}
     }else{this.goal=null;Physics.move(this,0,Physics.gravityStep(this,dt),0);this.health-=dt;if(this.health<=0){VoxelRuntime.objects.destroy(this);return;}}
-    this.mesh.rotation.set(this.species==='crab'?0:clamp(Math.atan2(this.vy,Math.hypot(this.vx,this.vz)),-.6,.6),this.yaw,0,'YXZ');this.tail.rotation.y=Math.sin(this.phase)*.3;this.lightTimer-=dt;if(this.lightTimer<=0){this.lightTimer=.25;ActorLighting.sample(this.mesh,this.x,this.y+.3,this.z);}
+    this.animate(dt);
   }
   interact({action}){if(action!=='attack')return;const item=Player.held(),damage=item?Items.get(item.name)?.damage||1:1;this.health-=damage;Inventory.damageHeldTool();if(this.health<=0){if(['fish','crab'].includes(this.species))Entities.spawnItem(this.x,this.y+.2,this.z,{name:'raw_fish',count:1});VoxelRuntime.objects.destroy(this);}else{this.yaw+=Math.PI;this.timer=0;}}
 }

@@ -1,0 +1,3 @@
+const fs=require('node:fs'),path=require('node:path'),root=path.join(__dirname,'..'),file=path.join(root,'index.html');let html=fs.readFileSync(file,'utf8'),original=html;
+for(const [source,tag]of [['nether-terrain','NETHER_TERRAIN'],['expedition-polish','EXPEDITION_POLISH']]){const start='/* '+tag+'_BEGIN */',end='/* '+tag+'_END */',a=html.indexOf(start),b=html.indexOf(end);if(a<0||b<a)throw Error('Missing '+tag);html=html.slice(0,a)+start+'\n'+fs.readFileSync(path.join(root,'runtime/'+source+'.js'),'utf8')+'\n'+html.slice(b);}
+if(process.argv.includes('--check')){if(html!==original)throw Error('Expedition source/HTML mismatch');console.log('Expedition source/HTML parity OK');}else fs.writeFileSync(file,html);

@@ -70,9 +70,15 @@ const LifeModels={
     o.mesh=g;o.parts=p;
   },
   animate(o,dt){
-    o.phase+=Math.hypot(o.vx,o.vz)*dt*5;for(const [i,leg]of o.parts.legs.entries())leg.rotation.x=Math.sin(o.phase+i*Math.PI)*.6;
-    for(const [i,arm]of o.parts.arms.entries())arm.rotation.x=o.attackFlash>0?-.8+Math.sin(o.attackFlash*20)*.6:Math.sin(o.phase+i*Math.PI)*.25;
-    o.mesh.rotation.y=o.yaw;o.parts.hp.visible=o.hurtFlash>0;o.parts.hp.scale.x=Math.max(.01,o.health/o.maxHealth);o.parts.hp.quaternion.copy(Game.camera.quaternion);
+    const speed=Math.hypot(o.vx,o.vz),reduced=Avatar.reducedMotion,scale=reduced?.3:1;
+    o.gait=Motion.damp(o.gait||0,Math.min(1,speed/1.5),8,dt);o.phase+=speed*dt*(o.kind==='golem'?3.2:5);o.idleTime=(o.idleTime||0)+dt;
+    for(const [i,leg]of o.parts.legs.entries()){const phase=o.parts.legs.length===4?[0,Math.PI,Math.PI,0][i]:i*Math.PI;leg.rotation.x=Motion.damp(leg.rotation.x,Math.sin(o.phase+phase)*o.gait*.6*scale,12,dt);}
+    const attack=clamp(1-o.attackFlash/.45,0,1),swing=o.attackFlash>0?-Math.sin(attack*Math.PI)*1.5:0;
+    for(const [i,arm]of o.parts.arms.entries())arm.rotation.x=Motion.damp(arm.rotation.x,o.attackFlash>0?swing:Math.sin(o.phase+i*Math.PI)*o.gait*.25*scale,15,dt);
+    if(o.parts.body)o.parts.body.rotation.z=Math.sin(o.phase)*o.gait*(o.kind==='golem'?.035:.015)*scale;
+    if(o.parts.head)o.parts.head.rotation.x=Motion.damp(o.parts.head.rotation.x,o.attackFlash>0?-.08:Math.sin(o.idleTime*1.8)*.018*scale,5,dt);
+    o.mesh.rotation.y=o.yaw;o.parts.hp.visible=o.hurtFlash>0;o.parts.hp.scale.x=Math.max(.01,o.health/o.maxHealth);
+    o.parts.hp.quaternion.copy(o.mesh.quaternion).invert().multiply(Game.camera.quaternion);
     o.lightTimer-=dt;if(o.lightTimer<=0){o.lightTimer=.3;ActorLighting.sample(o.mesh,o.x,o.y+o.h*.7,o.z);}
     if(o.parts.weapon?.userData.bowRig)BowDraw.pose(o.parts.weapon,o.target?clamp(1-o.attackCooldown/2.4,0,1):0);
   }

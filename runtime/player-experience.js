@@ -199,10 +199,18 @@ const PlayerExperience = {
     this.saveState = state;
     if (!this.saveRoot) return;
     this.saveRoot.dataset.state = state; this.saveRoot.hidden = state === 'idle'; this.saveAge = 0;
-    this.saveRoot.textContent = state === 'error' ? 'Not saved · open Menu → Export JSON to keep a backup' : state === 'saved' ? 'World saved on this device' : '';
+    this.saveRoot.textContent = state === 'error' ? 'Not saved · open Menu → Export map ZIP to keep a backup' : state === 'saved' ? 'World saved on this device' : '';
   },
   target() {
-    if (!Settings.value.contextHints || !Input.active() || !['engine:overworld','engine:nether'].includes(VoxelRuntime.dimensions.active) || Interaction.targetRuntime) return null;
+    if (!Settings.value.contextHints || !Input.active() || !['engine:overworld','engine:nether'].includes(VoxelRuntime.dimensions.active)) return null;
+    const actor=Interaction.targetRuntime?.instance,useKey=TouchControls.enabled?'Use':'Right click';
+    if(actor instanceof NativeAquatic)return {title:prettify(actor.species),hint:actor.species==='crab'?'Seabed scavenger · crawls on the floor':'Free-swimming wildlife · explores water depth'};
+    if(actor instanceof NativeLifeActor){
+      const title=actor.kind==='golem'?'Rocky Golem':prettify(actor.kind),trait=actor.personality.label;
+      const hint=actor.kind==='rager'?(actor.tamed?(RagerMount.owns(actor)?useKey+' · Ride | Sneak + Use · Follow / Stay':'Bonded to another owner'):actor.naturalFriendly?'Sneak + apple · trust '+actor.trust+'/4':trait+' · cannot be tamed'):['trader','merchant'].includes(actor.kind)?useKey+' + emeralds · Trade | Sneak · Iron':actor.kind==='civilian'?useKey+' + bread · Help town':['bandit','threat'].includes(actor.kind)?trait+' · Hostile':trait+' · '+(LifeTowns.hostile(actor.town)?'Hostile':'Town protector');
+      return {title,hint};
+    }
+    if(actor)return null;
     const t = Interaction.target; if (!t) return null;
     const def = world.getDef(t.x,t.y,t.z), held = Player.held(), use = TouchControls.enabled ? 'Use' : 'Right click', mine = TouchControls.enabled ? 'Mine' : 'Left click';
     let hint;
