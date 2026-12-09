@@ -23,6 +23,27 @@ test('game shell suppresses browser gestures while preserving forms and scrollin
     for(const key of ['inputSelect','inputCopy'])assert.equal(r[key],false,key);
     assert.equal(r.body,'none');assert.equal(r.sourceSelect,'none');
   });
+  await t.test('world hub uses live Nether messaging, blue native-feel tabs, and no browser branding',async()=>{
+    const r=await page.evaluate(()=>{
+      const badge=document.querySelector('#launcher-feature-copy');
+      const initial=badge?.textContent;
+      Worlds.items=[{id:'spotlight-test',name:'Test world',type:'flat',mode:'survival',created:0,updated:0,bytes:1024}];Worlds.render();
+      const refreshed=badge?.textContent;Worlds.items=[];Worlds.render();
+      return {
+      title:document.title,badge:initial,refreshed,
+      browserTag:document.querySelector('.edition-tag')?.textContent,
+      tabBlue:getComputedStyle(document.querySelector('#pack-tab-builtin')).backgroundImage,
+      tabSelected:document.querySelector('#pack-tab-builtin').getAttribute('aria-selected'),
+      animation:getComputedStyle(document.querySelector('#launcher-feature-badge')).animationName,
+      shell:getComputedStyle(document.querySelector('#app')).touchAction,
+      canvas:getComputedStyle(document.querySelector('#gl')).touchAction,
+      panel:getComputedStyle(document.querySelector('.panel')).touchAction
+      };
+    });
+    assert.equal(r.badge,'THE NETHER · PLAYABLE NOW');assert.equal(r.refreshed,'NETHER READY · 1 SAVED WORLD');assert.match(r.browserTag,/WORLD HUB/);assert.doesNotMatch(r.browserTag,/BROWSER/i);
+    assert.equal(r.tabSelected,'true');assert.notEqual(r.tabBlue,'rgba(0, 0, 0, 0)');assert.equal(r.animation,'feature-breathe');
+    assert.equal(r.shell,'pan-x pan-y');assert.equal(r.canvas,'none');assert.equal(r.panel,'pan-y');
+  });
   await t.test('keyboard zoom, trackpad pinch and Safari gestures are blocked without consuming ordinary wheel',async()=>{
     const r=await page.evaluate(()=>{
       const out={},input=document.getElementById('world-name');

@@ -77,20 +77,21 @@ const ShieldGuard = {
 };
 
 const CombatFeedback = {
-  duration:.32, blocked:0,
+  duration:.32, blocked:0, critical:0,
   recover(seconds){Interaction.attackCooldown=seconds;this.duration=seconds;},
+  criticalHit(){this.critical=.85;},
   update(dt) {
-    this.blocked=Math.max(0,this.blocked-dt);
+    this.blocked=Math.max(0,this.blocked-dt);this.critical=Math.max(0,this.critical-dt);
     const active=Input.active(),guard=ShieldGuard.hand(),remaining=Math.max(0,Interaction.attackCooldown);
-    const visible=Settings.value.attackIndicator&&active&&(remaining>0||Interaction.targetMob||Interaction.targetRuntime||guard||this.blocked>0);
+    const visible=Settings.value.attackIndicator&&active&&(remaining>0||Interaction.targetMob||Interaction.targetRuntime||guard||this.blocked>0||this.critical>0);
     const element=$('attack-readiness');element.hidden=!visible;
     if(!visible)return;
     const progress=clamp(1-remaining/Math.max(.001,this.duration),0,1),percent=Math.round(progress*100);
     element.firstElementChild.style.transform=`scaleX(${progress})`;
-    element.classList.toggle('ready',remaining<=0);
+    element.classList.toggle('ready',remaining<=0);element.classList.toggle('critical',this.critical>0);
     element.setAttribute('aria-valuenow',String(percent));
-    element.setAttribute('aria-valuetext',guard?'Shield raised':remaining>0?`Attack recovering: ${percent}%`:'Attack ready');
-    element.lastElementChild.textContent=this.blocked>0?'Blocked':guard?'Guard':remaining>0?'Recovering':'Ready';
+    element.setAttribute('aria-valuetext',this.critical>0?'Critical hit · 1.5× damage':guard?'Shield raised':remaining>0?`Attack recovering: ${percent}%`:'Attack ready');
+    element.lastElementChild.textContent=this.critical>0?'CRITICAL · 1.5×':this.blocked>0?'Blocked':guard?'Guard':remaining>0?'Recovering':'Ready';
   }
 };
 
