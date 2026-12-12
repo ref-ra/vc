@@ -7,8 +7,12 @@ const Personality={
 };
 const LifeNav={
   budget:2,
+  naturalFloor(x,y,z){const def=world.getDef(floor(x),floor(y)-1,floor(z)),name=def?.name||'';return !!def?.solid&&!def.liquid&&!/(?:leaves|_log|_wood|_planks|_fence|_gate|_ladder|_scaffolding)$/.test(name);},
   clear(o,x,y,z){return world.isLoaded(floor(x),floor(z))&&!Physics.intersects({x,y,z,w:o.w,h:o.h})&&![B.water,B.lava,B.fire,B.cactus].includes(world.getBlock(floor(x),floor(y),floor(z)))&&world.isSolid(floor(x),floor(y-.05),floor(z));},
-  ground(o,x,z,near){for(const dy of [0,1,-1]){const y=floor(near)+dy;if(y>0&&y<124&&this.clear(o,x,y,z))return {x,y,z};}return null;},
+  ground(o,x,z,near,natural=false,maxDrop=3){const ys=[0,1,...Array.from({length:maxDrop},(_,i)=>-i-1)];for(const dy of ys){const y=floor(near)+dy;if(y>0&&y<124&&(!natural||this.naturalFloor(x,y,z))&&this.clear(o,x,y,z))return {x,y,z};}return null;},
+  clearNear(o,p,radius=3,natural=false,maxDrop=3){for(let r=0;r<=radius;r++)for(let i=0;i<(r?12:1);i++){const a=i*Math.PI/6,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,point=this.ground(o,x,z,p.y,natural,maxDrop);if(point)return point;}return null;},
+
+
   route(o,goal){
     const sx=floor(o.x),sz=floor(o.z),tx=floor(goal.x),tz=floor(goal.z);
     if(this.budget<=0)return null;this.budget--;
@@ -27,6 +31,9 @@ const LifeNav={
     if(LandWater.wet(o)||((o.waterLift||0)>0&&o.waterRoute)){const dx=(goal?.x??o.x)-o.x,dz=(goal?.z??o.z)-o.z;LandWater.move(o,dt,speed,dx,dz);o.path=[];o.pathTimer=0;return;}
     LandWater.dry(o);if(!goal)return;
     o.pathTimer-=dt;const moved=!o.pathGoal||Math.hypot(o.pathGoal.x-goal.x,o.pathGoal.z-goal.z)>3;
+    const drift=o.navPosition?Math.hypot(o.x-o.navPosition.x,o.z-o.navPosition.z):1;o.navPosition={x:o.x,z:o.z};
+    o.navStuck=drift<.025&&o.path?.length?(o.navStuck||0)+dt:0;
+    if(o.navStuck>.85){o.path=[];o.pathTimer=0;o.navStuck=0;if(o.onGround)o.vy=Math.max(o.vy||0,Physics.JUMP_VEL*.72);}
     if(moved||o.pathTimer<=0){const route=this.route(o,goal);if(route){o.pathTimer=1.5+o.personality.caution;o.pathGoal={x:goal.x,y:goal.y,z:goal.z};o.path=route;}}
     while(o.path?.length&&Math.hypot(o.path[0].x-o.x,o.path[0].z-o.z)<.28)o.path.shift();
     const target=o.path?.[0];if(!target){o.vx=o.vz=0;Physics.move(o,0,Physics.gravityStep(o,dt),0);return;}

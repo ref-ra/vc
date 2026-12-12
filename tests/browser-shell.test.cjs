@@ -23,6 +23,35 @@ test('game shell suppresses browser gestures while preserving forms and scrollin
     for(const key of ['inputSelect','inputCopy'])assert.equal(r[key],false,key);
     assert.equal(r.body,'none');assert.equal(r.sourceSelect,'none');
   });
+  await t.test('world hub uses live Nether messaging, game-native framing, and no browser branding',async()=>{
+    const r=await page.evaluate(()=>{
+      const badge=document.querySelector('#launcher-feature-copy');
+      const initial=badge?.textContent;
+      Worlds.items=[{id:'spotlight-test',name:'Test world',type:'flat',mode:'survival',created:0,updated:0,bytes:1024}];Worlds.render();
+      const refreshed=badge?.textContent;Worlds.items=[];Worlds.render();
+      return {
+      title:document.title,badge:initial,refreshed,
+      browserTag:document.querySelector('.edition-tag')?.textContent,
+      tabSurface:getComputedStyle(document.querySelector('#pack-tab-builtin')).backgroundImage,
+      tabSelected:document.querySelector('#pack-tab-builtin').getAttribute('aria-selected'),
+      launcherDirection:getComputedStyle(document.querySelector('.launcher-rail')).gridTemplateColumns,
+      buttonShape:getComputedStyle(document.querySelector('.launcher-nav .btn')).borderRadius,
+      buttonCase:getComputedStyle(document.querySelector('.launcher-nav .btn')).textTransform,
+      animation:getComputedStyle(document.querySelector('#launcher-feature-badge')).animationName,
+      hubRadius:getComputedStyle(document.querySelector('#start>.world-hub')).borderRadius,
+      inventoryRadius:getComputedStyle(document.querySelector('#screen-panel')).borderRadius,
+      pauseRadius:getComputedStyle(document.querySelector('#pause>.panel')).borderRadius,
+      settingsRadius:getComputedStyle(document.querySelector('#settings-panel')).borderRadius,
+      shell:getComputedStyle(document.querySelector('#app')).touchAction,
+      canvas:getComputedStyle(document.querySelector('#gl')).touchAction,
+      panel:getComputedStyle(document.querySelector('.panel')).touchAction
+      };
+    });
+    assert.equal(r.badge,'THE NETHER · PLAYABLE NOW');assert.equal(r.refreshed,'NETHER READY · 1 SAVED WORLD');assert.match(r.browserTag,/WORLD HUB/);assert.doesNotMatch(r.browserTag,/BROWSER/i);
+    assert.equal(r.tabSelected,'true');assert.match(r.tabSurface,/linear-gradient/);assert.equal(r.buttonShape,'0px');assert.equal(r.buttonCase,'uppercase');assert.equal(r.animation,'feature-breathe');
+    assert.deepEqual([r.hubRadius,r.inventoryRadius,r.pauseRadius,r.settingsRadius],['0px','2px','2px','2px']);
+    assert.equal(r.shell,'pan-x pan-y');assert.equal(r.canvas,'none');assert.equal(r.panel,'pan-y');
+  });
   await t.test('keyboard zoom, trackpad pinch and Safari gestures are blocked without consuming ordinary wheel',async()=>{
     const r=await page.evaluate(()=>{
       const out={},input=document.getElementById('world-name');
@@ -45,11 +74,11 @@ test('game shell suppresses browser gestures while preserving forms and scrollin
     await page.keyboard.type('New name');assert.equal(await page.locator('#world-name').inputValue(),'New name');await page.locator('#world-name').evaluate(e=>e.blur());
     const style=await page.locator('#world-name').evaluate(e=>({font:parseFloat(getComputedStyle(e).fontSize),select:getComputedStyle(e).userSelect}));assert.ok(style.font>=16);assert.equal(style.select,'text');
     const session=await context.newCDPSession(page);
-    await page.evaluate(()=>{const p=document.querySelector('#start>.panel');p.scrollTop=0;});
+    await page.evaluate(()=>{const p=document.querySelector('.launcher-main');p.scrollTop=0;});
     await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:25,y:550,id:1}]});
     for(let y=530;y>=290;y-=20)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:25,y,id:1}]});
     await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    await page.waitForFunction(()=>document.querySelector('#start>.panel').scrollTop>0,null,{timeout:10000});
+    await page.waitForFunction(()=>document.querySelector('.launcher-main').scrollTop>0,null,{timeout:10000});
     const scale=await page.evaluate(()=>visualViewport.scale);
     await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:150,y:250,id:2},{x:230,y:250,id:3}]});
     for(let d=0;d<=60;d+=15)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:150-d,y:250,id:2},{x:230+d,y:250,id:3}]});

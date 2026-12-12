@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Voxelcraft — browser Minecraft clone</title>
+<title>Voxelcraft — Your World Hub</title>
 <!--
   ============================================================================
   VOXELCRAFT — a single-file Minecraft clone for the browser
@@ -203,6 +203,8 @@
   #attack-readiness[hidden] {display:none;}
   #attack-readiness i {display:block;width:100%;height:100%;background:#dfaf66;transform-origin:left;}
   #attack-readiness.ready i {background:#c3d78e;}
+  #attack-readiness.critical i {background:#5bd6ff;box-shadow:0 0 9px #35bfffa8;}
+  #attack-readiness.critical span {color:#b8efff;}
   #attack-readiness span {position:absolute;top:9px;left:50%;transform:translateX(-50%);font-size:10px;color:#f5f0d9;text-shadow:0 1px 3px #000;white-space:nowrap;}
   #renderer-status {font-size:12px;line-height:1.5;}
   #settings-panel { width: 680px; max-width: 100%; min-width: 0; }
@@ -532,6 +534,449 @@ body.touch.coordinates-enabled #clock-readout{top:128px;}
 .pack-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.pack-tabs [aria-selected=true]{background:#81ce47!important;color:#172511!important}.pack-tabs .btn{min-height:44px}.world-mod-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #81976a44;padding:10px 0;overflow-wrap:anywhere}.world-mod-builtins{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0}#world-mod-editor{margin-top:20px;padding:18px;text-align:left}#world-mod-editor p{font-size:12px;line-height:1.6;color:#bfd0b2}#world-mod-editor select{width:100%;margin-top:8px}#world-mod-editor input[type=checkbox]{width:18px;height:18px;accent-color:#81ce47}#world-mod-status[data-error=true]{color:#ffb69d}#imported-pack-cards,#template-cards{margin-top:20px}#imported-pack-cards .btn,#template-cards .btn{margin:5px 5px 0 0;min-height:40px}#pack-shelf-builtin[hidden],#pack-shelf-imported[hidden],#pack-shelf-templates[hidden],#world-mod-save[hidden],#btn-play[hidden]{display:none!important}@media(max-width:540px){.world-mod-row{align-items:flex-start;flex-direction:column}.pack-tabs{gap:5px}.pack-tabs .btn{font-size:11px;padding:9px}}
 
 #expedition-status{position:absolute;left:50%;top:max(140px,calc(50% - 130px));transform:translateX(-50%);width:224px;max-width:calc(100% - 28px);padding:9px 12px;border:1px solid #94b4a94d;border-radius:4px;background:#112520dd;color:#dfede2;text-align:center;pointer-events:none;font:11px/1.6 monospace;z-index:8}#expedition-status strong,#expedition-status span{display:block}#expedition-status strong{letter-spacing:1.2px;font-size:12px}#expedition-status span{font-size:10px;color:#b6d2cb}#expedition-status>div{height:3px;background:#71938444;margin-top:6px;overflow:hidden}#expedition-status i{display:block;height:100%;background:#96d1d5;transition:width .15s linear}#expedition-status[data-danger=true]{border-color:#e9a27d;color:#ffd3b3}#expedition-status[data-danger=true] i{background:#efad82}@media(max-height:450px){#expedition-status{top:92px;width:190px;padding:6px 9px}}@media(prefers-reduced-motion:reduce){#expedition-status i{transition:none}}
+
+  /* Native-feeling world hub: sapphire focus, deliberate tabs, and an honest live feature badge. */
+  :root { --hub-blue:#52c9ff; --hub-blue-bright:#8adfff; --hub-blue-dark:#123d58; }
+  html,body,#app { touch-action:pan-x pan-y; -webkit-tap-highlight-color:transparent; }
+  .panel,.launcher-main,.launcher-rail { overscroll-behavior:contain; }
+  .panel { touch-action:pan-y; }
+  input,select,textarea,button,a,[role=tab] { touch-action:manipulation; }
+  #gl,#touch-controls,#hotbar,#offhand-hud,.touch-btn,.launcher-nav .btn { touch-action:none; }
+  #start {background:radial-gradient(ellipse at 86% 4%,#158cc32b,transparent 39%),radial-gradient(ellipse at 12% 0,#16658a38,transparent 64%),linear-gradient(145deg,#09141c,#0b151b 58%,#0e1c22);}
+  #start>.world-hub {border-color:#244c61;background:#111c22;box-shadow:0 30px 120px #000c,0 0 0 1px #66d5ff0c;}
+  .launcher-rail {background:linear-gradient(180deg,#101b21,#0d171d);border-color:#203c4b;}
+  .brand-name small,.launcher-kicker {color:#78c9e7;}
+  .brand-mark {filter:drop-shadow(0 0 10px #42bce344);}
+  .launcher-nav .btn {color:#a9bdc7;min-height:45px;border-radius:6px;transition:color .18s,background .18s,border-color .18s,transform .18s;}
+  .launcher-nav .btn:hover {background:#142d39;color:#ecf9ff;border-color:#23516a;transform:translateX(2px);}
+  .launcher-nav .btn[aria-current=page] {background:linear-gradient(90deg,#38b8f31c,#3bbce90a);color:#9ce3ff;border-color:#30749666;box-shadow:inset 3px 0 var(--hub-blue),0 0 24px #178ac015;}
+  .launcher-rail-bottom {color:#8599a4;}
+  .launcher-rail-bottom strong {color:#d1f2ff;}
+  .status-dot {background:#52d8ff;box-shadow:0 0 10px #52d8ff88;}
+  .edition-tag {color:#97cfe2;border-color:#31596c;background:#10222c;border-radius:99px;padding:6px 10px;letter-spacing:.5px;}
+  .launcher-hero {border-color:#39738b;background:#102936;box-shadow:0 14px 42px #0003;}
+  .hero-shade {background:linear-gradient(90deg,#07151be8 0%,#0b1b1fc7 39%,transparent 92%),linear-gradient(0deg,#07191bb8,transparent 75%);}
+  .hero-label {gap:9px;padding:9px 12px;background:#0b202bd9;border:1px solid #4ac9f377;border-radius:6px;color:#d9f7ff;box-shadow:0 0 26px #19a9e42c;animation:feature-breathe 3.2s ease-in-out infinite;}
+  .hero-label b {color:#75dcff;letter-spacing:1px;}
+  .feature-orb {width:7px;height:7px;flex:none;border-radius:50%;background:#53d5ff;box-shadow:0 0 0 4px #53d5ff1c,0 0 13px #53d5ff;animation:feature-pulse 1.8s ease-out infinite;}
+  @keyframes feature-pulse {0%{box-shadow:0 0 0 0 #53d5ff55,0 0 10px #53d5ff}75%,100%{box-shadow:0 0 0 8px #53d5ff00,0 0 12px #53d5ff}}
+  @keyframes feature-breathe {0%,100%{border-color:#4ac9f355;transform:translateY(0)}50%{border-color:#76e0ffbb;transform:translateY(-2px)}}
+  .library-heading h2 {color:#edf8fc;}
+  #worlds-count {color:#a7e7ff;border-color:#34708a;background:#122832;border-radius:99px;}
+  .library-actions .btn,.setup-actions .btn,.pack-tabs .btn {border-radius:7px;transition:transform .16s,background .16s,border-color .16s,box-shadow .16s;}
+  .library-actions .btn:hover,.setup-actions .btn:hover,.pack-tabs .btn:hover {transform:translateY(-1px);}
+  .world-card {border-color:#294958;border-left-color:#3287a7;background:linear-gradient(100deg,#152831,#16232a);border-radius:7px;transition:transform .16s,border-color .16s,background .16s,box-shadow .16s;}
+  .world-card:hover {transform:translateY(-1px);background:#192e38;border-color:#4d9cba;box-shadow:0 8px 22px #0003;}
+  .world-card h3 {color:#e8f7fc;}
+  .world-card p {color:#b0c7d0;}
+  .world-icon {border-color:#4c8ca5;background:linear-gradient(160deg,#4ab8df 0 25%,#27778a 25% 38%,#685943 38% 65%,#403b31 65%);}
+  .world-actions .btn:first-child {background:#167ba0;border-color:#5cc7ed;border-bottom-color:#0b4055;color:#f0fbff;}
+  .world-actions .btn:first-child:hover {background:#1999c6;}
+  .world-empty {border-color:#35647a;background:#132630;color:#a9c8d4;border-radius:8px;}
+  .world-empty::before {color:#67d1fb;}
+  #worlds-search {border-color:#315367;background:#0d1b22;color:#eaf8ff;border-radius:7px;}
+  #worlds-search:focus {border-color:#53c9f2;box-shadow:0 0 0 3px #44bce82c;}
+  .launcher-footer {border-color:#29414d;color:#829aa5;}
+  #msgs .nutrition-receipt {border-left-color:#54c8ff!important;color:#d9f5ff!important;box-shadow:0 0 18px #1a9ac51c;}
+  #start .btn.primary,.setup-actions .primary {background:linear-gradient(135deg,#38b9eb,#1879ab);border-color:#73d9ff;border-bottom-color:#104a65;color:#041c27;text-shadow:0 1px #ffffff55;box-shadow:0 5px 15px #1688b32c;}
+  #start .btn.primary:hover:not(:disabled),.setup-actions .primary:hover:not(:disabled) {background:linear-gradient(135deg,#61d1fa,#2698cc);border-color:#a2ebff;color:#061c25;}
+  #screen-panel [data-tab] {min-height:36px;border:1px solid #486777;border-radius:6px;background:#24343c;color:#d2e2e7;transition:background .15s,border-color .15s,transform .15s;}
+  #screen-panel [data-tab].sel {background:linear-gradient(135deg,#14739a,#15516c);border-color:#62d1f8;color:#ecfaff;box-shadow:0 0 0 1px #51c9f333,inset 0 1px #ffffff22;}
+  #screen-panel [data-tab]:hover {transform:translateY(-1px);border-color:#70cbe9;}
+  .pack-tabs {gap:9px;padding:5px;border:1px solid #28495a;background:#0d1b22;border-radius:9px;}
+  .pack-tabs .btn {flex:1;min-height:46px;border:1px solid transparent!important;background:transparent!important;color:#a9c0cb!important;border-radius:6px;}
+  .pack-tabs .btn[aria-selected=true] {background:linear-gradient(135deg,#174d68,#15384b)!important;border-color:#43b8e777!important;color:#bdeeff!important;box-shadow:inset 0 0 0 1px #43b8e722,0 3px 14px #0003;}
+  [role=tab]:focus-visible,.launcher-nav .btn:focus-visible,.btn:focus-visible {outline:2px solid #76dcff;outline-offset:2px;}
+  #builtin-packs .btn,#imported-pack-cards .btn,#template-cards .btn {border-radius:7px;}
+  .setup-preview {border-color:#315d70;background:#142832;border-radius:8px;}
+  .setup-preview h3 {color:#bcecff;}
+  .preview-spec {color:#72caec;}
+  .setup-heading h1 {color:#e8f7fc;}
+  .setup-heading p,.pack-notes {color:#a8bec8;}
+  @media(max-width:820px){#start>.world-hub{border-radius:8px}.launcher-main{padding:18px}.hero-label{right:9px;bottom:9px;font-size:8px}.launcher-hero{height:220px}}
+  @media(max-width:540px){.pack-tabs{position:sticky;top:0;z-index:3;backdrop-filter:blur(12px)}.pack-tabs .btn{padding:8px 5px;min-height:44px}.world-card{gap:9px}.world-actions .btn{min-height:40px!important}.library-heading{align-items:flex-start;flex-direction:column}.launcher-topline{margin-bottom:11px}}
+  @media(prefers-reduced-motion:reduce){.hero-label,.feature-orb{animation:none!important}.world-card,.launcher-nav .btn,.library-actions .btn,.setup-actions .btn{transition:none}}
+/* UI_REDESIGN_BEGIN */
+/* Voxelcraft interface system: editorial world hub, glass-faceted panels, and
+   clear combat/touch states. Embedded in the standalone page by sync-ui-redesign. */
+:root {
+  --ui-ink:#071018;
+  --ui-surface:#0d1822;
+  --ui-surface-2:#12212d;
+  --ui-surface-3:#182b39;
+  --ui-line:#b8dff21f;
+  --ui-line-strong:#a7e4ff4f;
+  --ui-text:#edf6fc;
+  --ui-muted:#9bb0bf;
+  --ui-dim:#708696;
+  --ui-cyan:#66d5ff;
+  --ui-blue:#298cbf;
+  --ui-violet:#9a8bff;
+  --ui-amber:#ffd18c;
+  --ui-danger:#ff8f9e;
+  --ui-radius:16px;
+  --ui-shadow:0 24px 80px #0009,0 1px 0 #ffffff0c inset;
+}
+html,body {background:#050b10;color:var(--ui-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}
+button,input,select,textarea {font:inherit;}
+::selection {background:#3ea9df66;color:#fff;}
+.btn {min-height:40px;padding:9px 14px;border:1px solid #a7d8f22b;border-bottom-color:#a7d8f23c;border-radius:10px;background:linear-gradient(180deg,#1a2b37,#12212c);box-shadow:0 5px 14px #0002,inset 0 1px #ffffff10;color:#dcebf4;text-shadow:none;font-family:inherit;font-size:12px;font-weight:650;line-height:1.1;letter-spacing:.01em;transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease,color .18s ease;}
+.btn:hover:not(:disabled) {transform:translateY(-1px);border-color:#74d8ff80;background:linear-gradient(180deg,#243f50,#172a37);box-shadow:0 8px 20px #0004,0 0 0 1px #4bb9e517;color:#fff;}
+.btn:active:not(:disabled) {transform:translateY(1px) scale(.985);}
+.btn:disabled {opacity:.44;filter:saturate(.55);}
+.btn.primary {border-color:#8be2ffad;background:linear-gradient(135deg,#7be1ff,#38a9d9 56%,#287eaf);box-shadow:0 9px 24px #1682b344,inset 0 1px #ffffff8a;color:#041724;text-shadow:0 1px #ffffff66;font-weight:800;}
+.btn.primary:hover:not(:disabled) {background:linear-gradient(135deg,#a1edff,#55c2ec 56%,#3595c9);border-color:#c7f5ff;box-shadow:0 12px 30px #1682b366;color:#041724;}
+.btn.small {min-height:34px;padding:7px 11px;border-radius:9px;font-size:11px;}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible {outline:2px solid #7ee0ff;outline-offset:3px;}
+input,select,textarea {min-height:42px;padding:10px 12px;border:1px solid #a7d8f22b;border-radius:10px;background:#08131bf2;color:var(--ui-text);box-shadow:inset 0 1px 2px #0005;}
+input[type=checkbox],input[type=radio],input[type=range] {accent-color:#5bc9ef;}
+input::placeholder,textarea::placeholder {color:#738999;}
+select option {background:#10202b;color:#ecf7fc;}
+.eyebrow,.launcher-kicker {font:750 10px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:#8ddfff;}
+.overlay {padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 38%,#16354bb8,#060c12dc 72%);backdrop-filter:blur(16px) saturate(.82);-webkit-backdrop-filter:blur(16px) saturate(.82);}
+.overlay:not(.hidden) {animation:ui-overlay-in .24s ease-out both;}
+@keyframes ui-overlay-in {from{opacity:0}to{opacity:1}}
+.panel {min-width:0!important;border:1px solid var(--ui-line-strong);border-radius:var(--ui-radius);background:linear-gradient(145deg,#152632f7,#0b151ef7 65%,#101c25f7);box-shadow:var(--ui-shadow);color:var(--ui-text);padding:26px;scrollbar-color:#47718a #0b151d;scrollbar-width:thin;}
+.panel h1,.panel h2,.panel h3 {color:#f3f9ff;letter-spacing:-.035em;}
+.panel h1 {font-size:clamp(24px,3.2vw,38px);font-weight:800;line-height:1.05;}
+.panel h2 {font-size:20px;font-weight:750;}
+.panel p {color:var(--ui-muted);line-height:1.65;}
+.panel kbd {padding:3px 7px;border:1px solid #b8dff237;border-radius:5px;background:#08131a;color:#d9f4ff;box-shadow:0 2px #0005;font-size:10px;}
+#start {background:radial-gradient(ellipse at 50% 4%,#157ca544,transparent 40%),linear-gradient(180deg,#07101844,#05090ee8);backdrop-filter:blur(7px);}
+#start>.world-hub {width:min(1320px,96vw);height:min(900px,calc(100svh - 40px));min-height:min(650px,calc(100svh - 24px));grid-template-columns:218px minmax(0,1fr);border:1px solid #9ee4ff38;border-radius:24px;background:linear-gradient(130deg,#101e29f8,#09141df8);box-shadow:0 40px 140px #000c,0 0 0 1px #b6ecff09 inset;overflow:auto;overscroll-behavior:contain;}
+.launcher-rail {gap:12px;padding:30px 17px 22px;border-right:1px solid #b8dff21b;background:linear-gradient(180deg,#101c26,#0a141c 70%,#0b151c);}
+.launcher-brand {gap:12px;padding:0 7px 22px;}
+.brand-mark {width:36px;height:40px;filter:drop-shadow(0 5px 18px #52c9ff44);}
+.brand-name {font-size:15px;letter-spacing:.035em;color:#f4f9ff;}
+.brand-name small {font-size:8px;letter-spacing:.18em;color:#86b6cd;}
+.launcher-nav {gap:7px;}
+.launcher-nav .btn {min-height:46px;padding:0 13px;border-radius:11px;color:#9db1bd;font-size:12px;}
+.launcher-nav .btn[aria-current=page] {border-color:#70d9ff39;background:linear-gradient(100deg,#2ca9dd2d,#a58bff0b);box-shadow:inset 3px 0 #69d8ff,0 6px 20px #0002;color:#e3f7ff;}
+.launcher-nav svg {width:18px;height:18px;}
+.launcher-rail-bottom {padding:22px 9px 0;border-top:1px solid #b8dff218;font-size:10px;line-height:1.8;color:#788d9b;}
+.status-dot {background:#71e2ff;box-shadow:0 0 0 4px #55c8f21c,0 0 14px #6bdcffaa;border-radius:50%;}
+.launcher-rail-bottom strong {color:#c8e9f7;}
+.launcher-main {padding:clamp(22px,3vw,42px);overflow:auto;}
+.launcher-topline {margin-bottom:22px;}
+.edition-tag {padding:7px 11px;border:1px solid #9fdff22c;border-radius:999px;background:#11232e;color:#aad7e9;font:700 9px/1 ui-monospace,monospace;letter-spacing:.09em;}
+.launcher-hero {height:clamp(250px,30vh,330px);border:1px solid #9cddf841;border-bottom:1px solid #9cddf841;border-radius:18px;background:#102a39;box-shadow:0 20px 50px #0005;}
+.launcher-landscape {filter:saturate(.76) contrast(1.08);}
+.hero-shade {background:linear-gradient(90deg,#06111beF 0%,#07151bdd 32%,#08161b66 61%,transparent 100%),linear-gradient(0deg,#071117df 0%,transparent 78%);}
+.hero-copy {max-width:590px;padding:clamp(28px,4vw,48px);}
+.hero-copy .eyebrow {color:#a1e5ff;}
+#title-logo {font-size:clamp(46px,6.5vw,82px);letter-spacing:-.075em;color:#f2f9ff;text-shadow:0 4px 34px #5bcfff33;}
+#title-sub {max-width:390px;font-size:14px;line-height:1.65;color:#c2d9e5;}
+#btn-continue {min-height:48px;padding:0 20px;border-radius:12px;font-size:13px;}
+.hero-label {padding:10px 14px;border-radius:999px;background:#061821df;border-color:#66d5ff70;}
+.library-heading {margin:30px 0 16px;}
+.library-heading h2 {font-size:22px;letter-spacing:-.04em;}
+#worlds-count {display:inline-grid;place-items:center;min-width:28px;height:25px;padding:0 7px;border-radius:999px;font:700 10px ui-monospace,monospace;}
+.library-actions {gap:8px;}
+.library-actions .btn {min-height:40px;font-size:11px;}
+#worlds-search {min-height:44px;padding-left:42px;border-radius:12px;background:#08151df2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%237da3b6' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 14px center;}
+#worlds-list {max-height:min(330px,34svh);gap:10px;padding:2px;}
+.world-card {min-height:74px;padding:12px 14px;border:1px solid #a2d8ef20;border-left:1px solid #a2d8ef20;border-radius:13px;background:linear-gradient(110deg,#182b37,#101e28);}
+.world-card:hover {border-color:#5ac7ed77;background:linear-gradient(110deg,#1b3544,#122632);}
+.world-icon {width:48px;height:48px;border-radius:11px;border-color:#a7dff22a;box-shadow:inset 0 1px #ffffff33,0 4px 14px #0003;}
+.world-card h3 {font-size:14px;font-weight:750;}
+.world-card p {font-size:10px;color:#b6cad4;}
+.world-card small {color:#8298a5;}
+.world-actions {max-width:330px;gap:6px;}
+.world-actions .btn {min-height:34px;border-radius:8px;font-size:10px;}
+.world-actions .btn:first-child {background:linear-gradient(135deg,#6ce0ff,#2e94c6);border-color:#a8efff;border-bottom-color:#24789f;color:#061925;font-weight:800;}
+.world-empty {padding:32px 22px;border-radius:16px;border-color:#8bd8f933;background:linear-gradient(145deg,#142a37,#0e1c26);}
+.world-empty::before {color:#75dfff;}
+#worlds-status {font-size:10px;color:#8ca5b3;}
+.launcher-footer {margin-top:20px;border-color:#b8dff218;color:#708593;}
+.setup-heading {margin:0 0 24px;}
+.setup-heading h1 {font-size:32px;}
+.setup-layout {gap:26px;}
+.create-grid {gap:17px;}
+.create-grid label {gap:8px;color:#dcecf4;font-size:12px;font-weight:700;}
+.create-grid fieldset {padding:15px 17px;border:1px solid #8bdcf034;border-radius:13px;background:#091821;color:#d9eaf2;}
+.create-grid fieldset legend {padding:0 8px;color:#9bd9ec;font-size:11px;font-weight:750;}
+.create-grid label small {color:#8299a8;font-size:10px;}
+#world-create .create-grid input:not([type=checkbox]),#world-create .create-grid select {min-height:46px;border:1px solid #a7d8f236!important;border-radius:11px;background:#08131bf2!important;color:#edf6fc!important;box-shadow:inset 0 1px 2px #0005!important;}
+#world-create .create-grid input:not([type=checkbox]):focus,#world-create .create-grid select:focus {border-color:#72d9ff!important;box-shadow:0 0 0 3px #53c9f026,inset 0 1px 2px #0005!important;}
+#world-create .create-grid fieldset,#world-create .world-rules {border:1px solid #a7d8f236!important;border-radius:12px;background:#091821!important;}
+#world-create .world-rules legend {padding:0 8px;color:#9bd9ec!important;}
+#world-create .world-rules small {color:#91a8b5!important;}
+.setup-preview {border:1px solid #a1ddf127;border-radius:15px;background:#101f29;box-shadow:0 14px 32px #0003;}
+.preview-picture {height:142px;}
+.setup-preview h3 {font-size:15px;color:#dcf3fc;}
+.setup-preview p {color:#9cb4c2;}
+.preview-spec {border-color:#b8dff220;color:#74c9e7;}
+.setup-actions {margin-top:25px;padding-top:18px;border-color:#b8dff222;}
+.setup-actions .btn {min-height:43px;border-radius:10px;}
+.pack-tabs {margin:16px 0 22px;padding:6px;border-radius:13px;border-color:#b8dff225;background:#09151ef2;}
+.pack-tabs .btn {border-radius:9px;min-height:46px;}
+.pack-tabs .btn[aria-selected=true] {background:linear-gradient(120deg,#164762,#173142)!important;border-color:#6ed8ff71!important;color:#e7f8ff!important;box-shadow:inset 0 0 0 1px #74d9ff25,0 7px 20px #0003;}
+.pack-notes {font-size:11px;line-height:1.7;}
+#builtin-packs .builtin-grid,.builtin-grid {gap:13px;}
+.builtin-card {border-radius:14px!important;border-color:#b8dff221!important;background:linear-gradient(145deg,#152631,#0e1a23)!important;box-shadow:0 10px 26px #0002;}
+#screen.overlay {background:radial-gradient(ellipse at center,#163247bb,#050b11ed 75%);}
+#screen-panel {width:min(1040px,96vw);max-height:min(90svh,900px);padding:24px 26px;border-radius:20px;}
+#screen-panel h2 {margin:0 0 18px;font-size:22px;}
+#screen-tools {top:-24px;padding:8px 0 13px;border-bottom:1px solid #b8dff222;background:linear-gradient(#12212cf9,#12212cf5);color:#c4d7e2;}
+#screen-tools .btn {min-width:82px;}
+#screen-panel .section .title {color:#9cc5d6;font-size:10px;letter-spacing:.14em;}
+#screen-panel .section {padding:13px;border:1px solid #b8dff21c;border-radius:13px;background:#09151c6e;}
+#screen-panel .row {gap:12px;}
+#screen-panel .slot {border:1px solid #9ecde044;border-radius:9px;background:linear-gradient(145deg,#203441,#13222b);box-shadow:0 3px 8px #0003,inset 0 1px #ffffff12;transition:transform .12s,border-color .12s,background .12s;}
+#screen-panel .slot:hover {background:linear-gradient(145deg,#294658,#19303e);border-color:#73d9ff9c;transform:translateY(-1px);}
+#screen-panel .slot:focus-visible {outline:2px solid #72d7ff;outline-offset:2px;}
+#screen-panel .slot.result {border-color:#77dfff88;background:linear-gradient(145deg,#214459,#132d3b);box-shadow:0 0 20px #2ba5d628;}
+#screen-panel .catalog {padding:8px;gap:4px;border:1px solid #a1d8ef32;border-radius:14px;background:#08151de8;}
+#screen-panel [data-tab] {min-height:38px;padding:0 13px;border-radius:999px;background:#152630;color:#a9bfca;}
+#screen-panel [data-tab].sel {background:linear-gradient(120deg,#57cff4,#2389bd);border-color:#a0edff;color:#061923;box-shadow:0 4px 18px #169dd33d;}
+#screen-panel [data-tab]:hover {transform:translateY(-1px);}
+#screen-panel #screen-tools label {font-size:11px;}
+#screen-panel .field-guide {margin-top:20px;border:1px solid #a2dff22c;border-radius:14px;background:linear-gradient(145deg,#112530,#0a161f);}
+#screen-panel .field-guide>summary {padding:13px 15px;color:#bdeeff;font-weight:750;}
+#screen-panel .field-body {gap:12px;}
+#screen-panel .recipe-choice {border-radius:10px;background:#10212b;color:#e5f3f9;}
+#screen-panel .recipe-choice[aria-pressed=true] {border-color:#63d5ff;background:#15394a;}
+#screen-panel .recipe-detail {border-radius:12px;background:#0b1922;}
+#tooltip {border:1px solid #88def68c;border-radius:10px;background:#091720f5;color:#e8f7ff;box-shadow:0 12px 32px #0009;font:12px/1.6 ui-monospace,monospace;padding:9px 12px;backdrop-filter:blur(12px);}
+#pause.overlay,#settings.overlay,#chat.overlay,#mods.overlay,#death.overlay {background:radial-gradient(ellipse at 50% 32%,#163248bd,#04090eea 75%);}
+#pause>.panel {width:min(720px,96vw);max-height:90svh;padding:clamp(22px,4vw,40px);border-radius:22px;}
+#pause h1 {margin:0 0 24px;font-size:32px;}
+#pause>.panel>.row:first-of-type {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+#pause>.panel>.row:first-of-type .btn {min-width:0;min-height:46px;text-align:left;padding-left:14px;}
+#pause>.panel>.row:first-of-type #btn-resume {grid-column:1/-1;min-height:54px;text-align:center;font-size:14px;}
+#pause>.panel>.row:nth-of-type(2) {margin-top:14px;}
+#pause .controls {padding:16px;border:1px solid #b8dff220;border-radius:13px;background:#08151c85;columns:2;column-gap:24px;line-height:1.8;}
+#pause .warn {color:#a7bdc8;}
+#settings-panel {width:min(980px,96vw);max-height:90svh;padding:clamp(20px,3vw,34px);border-radius:21px;}
+.settings-heading {padding-bottom:16px;border-bottom:1px solid #b8dff220;}
+.settings-heading h1 {margin:2px 0 0;font-size:32px;}
+#settings details {margin-top:16px;padding:15px 17px;border:1px solid #b8dff21c;border-radius:14px;background:linear-gradient(120deg,#101e28,#0b161f);}
+#settings details>summary {display:flex;align-items:center;gap:11px;padding:4px 0;color:#e0f3fb;font-size:14px;font-weight:750;letter-spacing:-.01em;list-style:none;}
+#settings details>summary::-webkit-details-marker {display:none;}
+#settings details>summary::before {content:'+';display:grid;place-items:center;width:24px;height:24px;border:1px solid #76d8f738;border-radius:8px;background:#142c38;color:#84ddfb;font:700 16px/1 ui-monospace,monospace;}
+#settings details[open]>summary::before {content:'−';}
+.setting-grid {gap:10px;padding:16px 0 6px;}
+.setting-grid>label,.setting-grid>div {padding:11px 12px;border:1px solid #b8dff218;border-radius:10px;background:#08151d9c;color:#d7e8f0;font-size:11px;}
+.setting-grid label:has(input[type=checkbox]) {display:flex;align-items:center;gap:9px;}
+.setting-grid input[type=checkbox] {accent-color:#54c9f0;}
+.setting-grid input[type=range] {accent-color:#58c9ed;}
+#settings .setting-note {padding:10px 12px;border-left:2px solid #56c9ed77;border-radius:0 8px 8px 0;background:#10212a;color:#96adba;}
+#settings input[type=file] {border-radius:9px;background:#07141b;}
+#chat-panel {width:min(760px,96vw);border-radius:20px;}
+#chat-log {border:1px solid #b8dff22a;border-radius:13px;background:#07131be8;}
+#chat-tools,#chat-quick {gap:7px;}
+#chat-form input {border-radius:11px 0 0 11px;}
+#chat-form .btn {border-radius:0 11px 11px 0;}
+#mods-panel {width:min(1040px,96vw);max-height:90svh;padding:clamp(18px,3vw,34px);border:1px solid #85d9f34f;border-radius:20px;background:linear-gradient(145deg,#12232ef7,#09151ef7);box-shadow:var(--ui-shadow);font-family:Inter,ui-sans-serif,system-ui,sans-serif;}
+#mods-panel h1 {font-size:32px;}
+#mods-panel h2 {color:#eaf8ff;}
+#mods-panel .btn {min-height:40px;border-radius:9px;background:#152833;border-color:#aadff333;color:#d9edf6;}
+#mods-panel .btn.mod-primary {background:linear-gradient(135deg,#6ce0ff,#278cba);border-color:#a8f0ff;color:#061a25;}
+#mods .mod-card,#mods .mod-guide,#mods-review,#world-mod-editor {border:1px solid #a9dff225;border-radius:13px;background:#0b1922;}
+#mods .mod-muted,#mods .mod-lead {color:#a5bbc8;}
+#death>.panel {width:min(560px,94vw);padding:clamp(24px,5vw,46px);border-color:#ff8f9e73;border-radius:23px;text-align:center;}
+#death h1 {font-size:42px;letter-spacing:-.06em;color:#ff9ca8!important;}
+#death p {font-size:14px;}
+#loadbar {height:8px;border:0;border-radius:99px;background:#172833;}
+#loadbar i {border-radius:inherit;background:linear-gradient(90deg,#49b6e4,#8a9dff);box-shadow:0 0 18px #56bfea88;}
+#loading>.panel {border-radius:18px;}
+#hotbar {gap:5px;padding:6px;border:1px solid #d0ecf534;border-radius:16px;background:linear-gradient(180deg,#101e28ec,#081219f2);box-shadow:0 12px 34px #0008,inset 0 1px #ffffff14;backdrop-filter:blur(12px);}
+.hslot {width:48px;height:48px;border:1px solid #a9d7e92a;border-radius:9px;background:linear-gradient(145deg,#1b303dca,#0c1b25e8);}
+.hslot.sel {border-color:#92e8ff;box-shadow:inset 0 0 0 1px #77dcff8c,0 0 0 2px #42b9ec33,0 0 18px #34b5e33a;background:linear-gradient(145deg,#27516a,#153447);}
+#offhand-hud {border:1px solid #94def06b;border-radius:12px;background:#10232df0;box-shadow:0 8px 22px #0007;}
+#bars {filter:drop-shadow(0 3px 4px #000b);}
+#itemname {padding:7px 12px;border:1px solid #a8e4f636;border-radius:999px;background:#081720dc;color:#e9f7fd;font-size:11px;letter-spacing:.03em;}
+#msgs {display:flex;flex-direction:column;gap:6px;}
+#msgs div {padding:8px 12px;border:1px solid #9adcf02b;border-left:2px solid #61cef0;border-radius:0 10px 10px 0;background:#0b1923e8;color:#d9eaf1;box-shadow:0 8px 26px #0004;backdrop-filter:blur(10px);font:11px/1.5 ui-monospace,monospace;}
+#mode,#debug {border:1px solid #a4d5e51b;border-radius:10px;background:#08141dcc;color:#d3e4ed;backdrop-filter:blur(10px);}
+#mode {border-color:#85dcf02a;}
+#touch-controls .touch-btn {border:1px solid #b7edff5e;border-radius:16px;background:linear-gradient(145deg,#152c3ae8,#081720eb);box-shadow:0 9px 28px #0008,inset 0 1px #ffffff1a;color:#e8f8ff;text-shadow:0 1px #000;font:750 11px/1 ui-sans-serif,system-ui,sans-serif;backdrop-filter:blur(12px);}
+#touch-controls .touch-btn:active,#touch-controls .touch-btn.held {border-color:#a8eeff;background:linear-gradient(145deg,#44b4df,#236d99);box-shadow:0 0 0 4px #4cbbe839,0 7px 22px #0008;color:#031621;}
+#touch-stick {border:1px solid #b4eaff70;background:radial-gradient(circle,#1734479e,#06131aa8);box-shadow:0 10px 28px #0006,inset 0 0 22px #4dbce522;backdrop-filter:blur(8px);}
+#touch-knob {border:1px solid #d8f6ffb8;background:linear-gradient(145deg,#c8f4ff,#4bbde6);box-shadow:0 4px 14px #0007;}
+#attack-readiness {top:calc(50% + 28px);width:92px;height:6px;border:1px solid #c7e9f65c;border-radius:99px;background:#061019cc;box-shadow:0 3px 12px #0008;overflow:visible;}
+#attack-readiness i {border-radius:99px;background:linear-gradient(90deg,#ffc979,#ff9b76);box-shadow:0 0 12px #ffbf7044;}
+#attack-readiness.ready i {background:linear-gradient(90deg,#9ae8ff,#54c4ee);box-shadow:0 0 11px #54c4ee76;}
+#attack-readiness.critical i {background:linear-gradient(90deg,#f6ecae,#ffbd6a);box-shadow:0 0 15px #ffd280;}
+#attack-readiness span {top:10px;padding:3px 7px;border:1px solid #d9edf12b;border-radius:99px;background:#07131be8;color:#dceef5;font:700 9px/1.2 ui-monospace,monospace;letter-spacing:.08em;}
+#attack-readiness.critical span {border-color:#ffe59e;color:#ffefc3;}
+#crosshair.critical {animation:crosshair-critical .48s cubic-bezier(.15,.8,.25,1) both;}
+@keyframes crosshair-critical {0%{filter:drop-shadow(0 0 0 #8feaff);transform:translate(-50%,-50%) scale(1)}45%{filter:drop-shadow(0 0 12px #83e8ff);transform:translate(-50%,-50%) scale(1.85)}100%{filter:drop-shadow(0 0 2px #83e8ff);transform:translate(-50%,-50%) scale(1)}}
+#critical-hit-fx {position:absolute;z-index:7;left:50%;top:47%;width:min(300px,70vw);height:140px;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden;color:#eefdff;}
+#critical-hit-fx.show {visibility:visible;opacity:1;}
+.critical-hit-ring {position:absolute;left:50%;top:48%;width:74px;height:74px;transform:translate(-50%,-50%);border:1px solid #a5f0ffb0;border-radius:50%;box-shadow:0 0 22px #51d3ff55,inset 0 0 24px #51d3ff36;opacity:0;}
+.critical-hit-ring::before,.critical-hit-ring::after {content:"";position:absolute;inset:9px;border:1px solid #d8f7ffb5;border-radius:50%;}
+.critical-hit-ring::after {inset:-10px;border-color:#72dfff85;}
+.critical-hit-ring i {position:absolute;left:50%;top:-12px;width:2px;height:11px;background:#dffaff;transform-origin:50% 49px;box-shadow:0 0 7px #80e5ff;}
+.critical-hit-ring i:nth-child(1){transform:translateX(-50%) rotate(0deg)}
+.critical-hit-ring i:nth-child(2){transform:translateX(-50%) rotate(90deg)}
+.critical-hit-ring i:nth-child(3){transform:translateX(-50%) rotate(180deg)}
+.critical-hit-ring i:nth-child(4){transform:translateX(-50%) rotate(270deg)}
+.critical-hit-copy {position:absolute;top:90px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:155px;opacity:0;text-shadow:0 2px 8px #000,0 0 18px #53c9f5;}
+.critical-hit-copy b {font:900 13px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.19em;color:#effcff;}
+.critical-hit-copy span {padding:4px 9px;border:1px solid #9eeaff71;border-radius:999px;background:#071821d9;color:#a9edff;font:800 9px/1 ui-monospace,monospace;letter-spacing:.08em;}
+#critical-hit-fx.show .critical-hit-ring {animation:critical-ring-in 1.05s cubic-bezier(.12,.74,.18,1) both;}
+#critical-hit-fx.show .critical-hit-copy {animation:critical-copy-in 1.15s cubic-bezier(.16,.72,.21,1) both;}
+@keyframes critical-ring-in {0%{opacity:0;transform:translate(-50%,-50%) scale(.18) rotate(-32deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.24) rotate(10deg)}40%{opacity:1;transform:translate(-50%,-50%) scale(.96) rotate(0)}78%{opacity:.8}100%{opacity:0;transform:translate(-50%,-50%) scale(1.45) rotate(14deg)}}
+@keyframes critical-copy-in {0%,10%{opacity:0;transform:translateY(12px) scale(.88);letter-spacing:.08em}24%{opacity:1;transform:translateY(0) scale(1.05)}42%,70%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-10px) scale(.98)}}
+@media(max-width:820px){#start>.world-hub{width:98vw;height:min(920px,calc(100svh - 20px));min-height:min(630px,calc(100svh - 16px));grid-template-columns:178px minmax(0,1fr);border-radius:19px}.launcher-rail{padding:24px 12px}.launcher-main{padding:22px}.launcher-hero{height:255px}.world-actions{max-width:100%}#pause>.panel{width:min(680px,96vw)}}
+@media(max-width:600px){.overlay{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.panel{padding:18px;border-radius:16px}#start>.world-hub{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;border-radius:17px}.launcher-rail{flex:none;padding:12px 14px 0}.launcher-brand{padding:0 3px 10px}.launcher-nav{overflow-x:auto;scrollbar-width:none}.launcher-nav .btn{flex:1;justify-content:center;min-width:0;min-height:42px;padding:6px 8px}.launcher-nav .btn span{font-size:10px}.launcher-main{flex:1;padding:14px;min-height:0}.launcher-topline{margin-bottom:12px}.launcher-hero{height:clamp(180px,27svh,240px);border-radius:14px}.hero-copy{padding:22px 18px}#title-logo{font-size:clamp(36px,11vw,52px)}#title-sub{font-size:11px;max-width:270px}.hero-label{display:none}.library-heading{margin:20px 0 12px;flex-wrap:wrap}.library-heading h2{font-size:19px}.library-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.library-actions .btn{width:100%;font-size:11px!important}.library-actions #world-import-pick::after{font-size:11px}#worlds-list{max-height:34svh}.world-card{padding:10px;gap:9px}.world-icon{width:40px;height:40px}.world-actions{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.world-actions .btn{min-height:38px!important}.setup-layout{grid-template-columns:1fr}.create-grid{grid-template-columns:1fr 1fr}.create-grid label{grid-column:auto}.create-grid label:first-child{grid-column:1/-1}.setup-preview{display:none}.setup-heading h1{font-size:25px}.pack-tabs{position:sticky;top:0;z-index:5}.pack-tabs .btn{font-size:10px;padding:7px 4px}#screen-panel {width:100%;max-height:calc(100svh - 16px);padding:16px;border-radius:16px}#screen-panel .catalog{grid-template-columns:repeat(9,minmax(30px,1fr));max-height:30svh}.slot{width:36px;height:36px}#screen-panel .slot.result{width:46px;height:46px}#pause>.panel,#settings-panel,#chat-panel,#mods-panel{width:100%;max-height:calc(100svh - 16px);padding:18px}#pause h1,.settings-heading h1{font-size:26px}#pause .controls{columns:1}#pause>.panel>.row:first-of-type .btn{min-height:42px}.setting-grid{grid-template-columns:1fr;gap:8px}.setting-grid>label,.setting-grid>div{padding:10px}#bars{width:clamp(260px,82vw,364px);height:40px}#hotbar{gap:3px;padding:4px;max-width:calc(100vw - 12px)}.hslot{width:clamp(32px,8.6vw,46px);height:clamp(32px,8.6vw,46px)}.hslot img{width:78%;height:78%}#critical-hit-fx{top:45%;}}
+@media(max-height:500px) and (orientation:landscape){#start>.world-hub{height:calc(100svh - 10px);min-height:0}.launcher-main{padding:13px 20px}.launcher-hero{height:175px}.hero-copy{padding:16px 22px}#title-logo{font-size:40px}#title-sub{margin:7px 0 9px}.library-heading{margin:14px 0 8px}#worlds-list{max-height:24svh}.launcher-rail-bottom{padding-top:10px}#pause>.panel,#settings-panel,#screen-panel{max-height:calc(100svh - 10px)}}
+@media(prefers-reduced-motion:reduce){.overlay:not(.hidden),#critical-hit-fx.show .critical-hit-ring,#critical-hit-fx.show .critical-hit-copy,#crosshair.critical{animation-duration:.01ms!important;animation-iteration-count:1!important}.btn,.world-card,.launcher-nav .btn{transition:none!important}}
+
+/* V2: expedition console / carved basalt. Break away from generic SaaS cards. */
+:root {
+  --ui-ink:#100d0a;
+  --ui-surface:#1b1711;
+  --ui-surface-2:#282118;
+  --ui-surface-3:#372c1e;
+  --ui-line:#d6b57835;
+  --ui-line-strong:#d7b36c91;
+  --ui-text:#f0e4ca;
+  --ui-muted:#b5a78d;
+  --ui-dim:#8c806c;
+  --ui-cyan:#e4b762;
+  --ui-blue:#ae7638;
+  --ui-violet:#d58c5b;
+  --ui-amber:#ffce76;
+  --ui-danger:#dc715f;
+  --ui-radius:2px;
+  --ui-shadow:0 24px 90px #000c,0 0 0 1px #e1c38b17 inset,0 2px 0 #e2c98e1c inset;
+}
+html,body {background:#090806;color:var(--ui-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}
+#start.overlay {display:block;padding:0;overflow:hidden;background:#080705 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cpath fill='%23120f0b' d='M0 0h96v96H0z'/%3E%3Cpath fill='%2317130d' d='M0 0h48v2H0zm50 2h46v2H50zM4 44h2v48H4zm88-28h2v42h-2zM18 78h46v2H18z'/%3E%3C/svg%3E") repeat;backdrop-filter:none;-webkit-backdrop-filter:none;}
+#start>.world-hub {position:relative;display:grid;width:100%;height:100%;min-height:0;max-width:none;grid-template-columns:minmax(0,1fr);grid-template-rows:76px minmax(0,1fr);border:0;border-radius:0;background:radial-gradient(ellipse at 73% 47%,#34291866,transparent 46%),linear-gradient(180deg,#17120c,#0d0b08 80%);box-shadow:none;overflow:hidden;}
+#start>.world-hub::before {content:"";position:absolute;inset:76px 0 0;pointer-events:none;opacity:.25;background:repeating-linear-gradient(0deg,transparent 0 47px,#c29a5d0c 48px,#c29a5d0c 49px),repeating-linear-gradient(90deg,transparent 0 47px,#c29a5d0a 48px,#c29a5d0a 49px);mask-image:linear-gradient(90deg,#000,transparent 45%,#000);}
+.launcher-rail {z-index:2;display:grid;grid-template-columns:minmax(230px,1fr) auto minmax(190px,1fr);align-items:center;gap:24px;padding:0 clamp(20px,4vw,60px);border:0;border-bottom:1px solid #d3ae6b55;background:linear-gradient(180deg,#292116,#19150f);box-shadow:0 4px 0 #080705,0 10px 24px #0007;}
+.launcher-rail::after {content:"";position:absolute;left:0;right:0;bottom:3px;height:1px;background:#f3dba41a;}
+.launcher-brand {gap:13px;padding:0;border:0;}
+.brand-mark {width:39px;height:42px;filter:drop-shadow(0 3px 0 #0008);}
+.brand-name {font-size:16px;letter-spacing:.11em;color:#f2e6cb;text-shadow:0 2px #0008;}
+.brand-name small {color:#c19a5c;letter-spacing:.2em;}
+.launcher-nav {display:flex;flex-direction:row;gap:5px;align-items:stretch;}
+.launcher-nav .btn {position:relative;justify-content:center;min-width:116px;min-height:50px;padding:0 18px;border:0;border-right:1px solid #f3ddb817;border-radius:0;background:transparent;box-shadow:none;color:#bcad91;font-size:11px;letter-spacing:.12em;text-transform:uppercase;}
+.launcher-nav .btn::after {content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;background:transparent;}
+.launcher-nav .btn:hover:not(:disabled) {transform:none;border-color:#f3ddb817;background:linear-gradient(180deg,#fff0,#e8c98512);box-shadow:none;color:#fff2d7;}
+.launcher-nav .btn[aria-current=page] {border-color:#f3ddb817;background:linear-gradient(180deg,#fff0,#e8c98516);box-shadow:none;color:#f5d696;}
+.launcher-nav .btn[aria-current=page]::after {background:linear-gradient(90deg,#a86b31,#ffdc84,#a86b31);box-shadow:0 0 12px #e7ae54aa;}
+.launcher-nav svg {width:16px;height:16px;stroke:#d8b46e;}
+.launcher-rail-bottom {justify-self:end;margin:0;padding:0;border:0;text-align:right;color:#97866c;font:10px/1.5 ui-monospace,monospace;letter-spacing:.04em;}
+.launcher-rail-bottom strong {color:#ead4a8;letter-spacing:.1em;text-transform:uppercase;}
+.status-dot {display:inline-block;margin-right:6px;background:#dbab5b;box-shadow:0 0 0 3px #d7a34a25,0 0 11px #efba60;}
+.launcher-main {position:relative;z-index:1;width:min(1540px,100%);height:100%;min-height:0;margin:0 auto;padding:24px clamp(22px,4vw,62px) 30px;overflow:auto;overscroll-behavior:contain;}
+.launcher-topline {margin:0 0 16px;padding:0 0 10px;border-bottom:1px solid #d7b36c22;}
+.launcher-kicker,.eyebrow {color:#d6ad67;font-size:10px;letter-spacing:.2em;}
+.edition-tag {padding:5px 8px;border:1px solid #b88c4b55;border-radius:1px;background:#17120c;color:#cbb38a;font-size:9px;letter-spacing:.13em;}
+#launcher-library {display:grid;grid-template-columns:minmax(330px,.82fr) minmax(0,1.18fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:clamp(24px,4vw,64px);row-gap:12px;align-items:start;}
+.launcher-hero {grid-column:2;grid-row:1/5;height:100%;min-height:480px;border:1px solid #b58b4e8c;border-bottom:4px solid #090705;border-radius:1px;background:#342b1b;box-shadow:0 0 0 1px #f5d49119 inset,0 24px 60px #0008;}
+.launcher-hero::after {content:"";position:absolute;inset:8px;border:1px solid #e7c67b55;pointer-events:none;}
+.launcher-landscape {filter:saturate(.68) sepia(.15) contrast(1.14);}
+.hero-shade {background:linear-gradient(90deg,#100d08ef 0%,#100d08b5 28%,#100d0830 66%,transparent),linear-gradient(0deg,#100d08eF 0%,transparent 64%);}
+.hero-copy {max-width:560px;padding:clamp(28px,4vw,58px);}
+.hero-copy .eyebrow {color:#e5bd72;}
+#title-logo {font-size:clamp(48px,7vw,94px);font-weight:950;letter-spacing:-.085em;color:#f0e5cf;text-shadow:0 4px 0 #3d2c18,0 9px 28px #000d;}
+#title-sub {max-width:390px;color:#d7c8ae;font-size:15px;}
+#btn-continue {min-height:48px;margin-top:8px;padding:0 20px;}
+.hero-label {right:28px;bottom:25px;padding:10px 13px;border:1px solid #dfb96b9c;border-radius:1px;background:#100d0beF;color:#edd7a8;}
+#launcher-feature-badge {border:1px solid #dfbd7d;background:#100d09;color:#e7d4ad;box-shadow:0 3px 0 #080705,inset 0 1px #fff2;}
+#launcher-feature-badge b,#launcher-feature-copy {color:#edc66f;}
+.feature-orb {background:#e7b957;box-shadow:0 0 0 3px #d6a44a2a,0 0 13px #e5ac48;}
+.library-heading {grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:10px 0 11px;border-bottom:1px solid #d4b16c55;}
+.library-heading h2 {font-size:20px;color:#f1e4c9;letter-spacing:.015em;}
+#worlds-count {border:1px solid #a78045;border-radius:1px;background:#342719;color:#eac77c;}
+.library-actions {gap:7px;}
+.library-actions .btn {min-height:36px;padding:8px 12px;border-radius:1px;font-size:10px;}
+#worlds-search {grid-column:1;grid-row:2;min-height:40px;border:1px solid #98774666;border-radius:1px;background:#13100bf2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23b18b4f' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 12px center;color:#f0e5cf;}
+#worlds-search::placeholder {color:#8b7e69;}
+#worlds-list {grid-column:1;grid-row:3;display:flex;flex-direction:column;gap:7px;max-height:min(54svh,550px);padding:2px 7px 8px 0;overflow:auto;}
+.world-card {position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;row-gap:8px;align-items:center;min-height:96px;padding:11px 12px;border:1px solid #8870446b;border-left:3px solid #876537;border-radius:1px;background:linear-gradient(90deg,#30271b,#1b1711 58%,#201a12);box-shadow:0 3px 0 #080705,inset 0 1px #f1d09312;}
+.world-card-body {grid-column:2;grid-row:1;min-width:0;width:100%;}
+.world-card h3 {overflow-wrap:normal;word-break:normal;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;}
+.world-actions {grid-column:1/-1;width:100%;max-width:none;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px;}
+.world-actions .btn {flex:1 1 auto;min-width:0;}
+.world-card::before {content:"";position:absolute;inset:0 0 auto 12px;height:1px;background:linear-gradient(90deg,#f5daa04a,transparent);}
+.world-card:hover {transform:translateX(3px);border-color:#dab66d;border-left-color:#efbd64;background:linear-gradient(90deg,#47351f,#21190f 65%);}
+.world-icon {width:52px;height:52px;border:1px solid #b78d4d;border-radius:1px;background-color:#282115;box-shadow:0 2px 0 #0c0906,inset 0 1px #fff2;image-rendering:pixelated;}
+.world-card h3 {color:#f0e3c8;font-size:13px;letter-spacing:.02em;}
+.world-card p {color:#b7a68a;}
+.world-card small {color:#8f8067;}
+.world-actions .btn {min-height:31px;border:1px solid #6c5737;border-radius:1px;font-size:9px;}
+.world-actions .btn:first-child {border:1px solid #edcb7a;background:linear-gradient(180deg,#d8aa58,#93622e);color:#1b1308;box-shadow:0 2px 0 #50371a,inset 0 1px #fff5;font-weight:900;}
+.world-empty {padding:22px;border:1px dashed #987746;background:#17120d;color:#ad9a79;}
+.world-empty::before {color:#d3a855;}
+#worlds-status {grid-column:1;grid-row:4;padding-top:6px;color:#99896e;font:10px ui-monospace,monospace;}
+.launcher-footer {border-color:#d2ad6830;color:#88785e;}
+.btn {position:relative;min-height:38px;padding:8px 13px;border:1px solid #716043;border-bottom:2px solid #3f321d;border-radius:1px;background:linear-gradient(180deg,#443722,#2a2115 55%,#211a11);box-shadow:0 2px 0 #080705,inset 0 1px #fff2,inset 0 -1px #05040355;color:#eadcc1;text-shadow:0 1px #0008;font-size:11px;font-weight:750;letter-spacing:.035em;text-transform:uppercase;transition:transform .12s,border-color .12s,filter .12s,box-shadow .12s;}
+.btn::before {content:"";position:absolute;inset:2px;border:1px solid #f0d4990a;pointer-events:none;}
+.btn:hover:not(:disabled) {transform:translateY(-1px);border-color:#d0ae70;background:linear-gradient(180deg,#5a4829,#352818 60%,#2c2113);box-shadow:0 3px 0 #080705,0 0 16px #dfa84b26,inset 0 1px #fff3;color:#fff0d1;}
+.btn:active:not(:disabled) {transform:translateY(1px);box-shadow:0 0 0 #080705,inset 0 2px 5px #08060499;}
+.btn.primary {border:1px solid #f3d184;border-bottom:3px solid #805322;background:linear-gradient(180deg,#edcb79,#c88c3e 56%,#a96c31);box-shadow:0 3px 0 #38220d,inset 0 1px #fff8,inset 0 -1px #71431e;color:#21160a;text-shadow:0 1px #fff3;font-weight:950;}
+.btn.primary:hover:not(:disabled) {border-color:#ffe7a0;background:linear-gradient(180deg,#ffe095,#d9a24c 56%,#bb7736);box-shadow:0 4px 0 #38220d,0 0 20px #e8b35844,inset 0 1px #fff9;color:#1d1207;}
+#start .btn.primary,#start .setup-actions .primary {border-color:#f3d184;border-bottom:3px solid #805322;background:linear-gradient(180deg,#edcb79,#c88c3e 56%,#a96c31);box-shadow:0 3px 0 #38220d,inset 0 1px #fff8,inset 0 -1px #71431e;color:#21160a;text-shadow:0 1px #fff3;font-weight:950;}
+#start .btn.primary:hover:not(:disabled),#start .setup-actions .primary:hover:not(:disabled) {border-color:#ffe7a0;background:linear-gradient(180deg,#ffe095,#d9a24c 56%,#bb7736);box-shadow:0 4px 0 #38220d,0 0 20px #e8b35844,inset 0 1px #fff9;color:#1d1207;}
+.btn.small {min-height:30px;padding:6px 9px;font-size:9px;}
+input,select,textarea {border:1px solid #8e7144!important;border-radius:1px!important;background-color:#100d09!important;color:#efe4ce!important;box-shadow:inset 0 2px 4px #0009,0 1px #eed49a13!important;}
+input::placeholder,textarea::placeholder {color:#8d8068;}
+input[type=checkbox],input[type=radio],input[type=range] {accent-color:#d4a451;}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,[tabindex]:focus-visible {outline:2px solid #e5b95e;outline-offset:3px;}
+.overlay:not(#start) {padding:20px;background:radial-gradient(ellipse at center,#36291a99,#080705f5 72%);backdrop-filter:blur(5px) saturate(.55);-webkit-backdrop-filter:blur(5px) saturate(.55);}
+.panel {position:relative;border:2px solid #957344;border-radius:2px;background-color:#1b1711;background-image:repeating-linear-gradient(90deg,transparent 0 30px,#efd29004 31px,#efd29004 32px),linear-gradient(180deg,#292116,#19150f 24px,#17130e);box-shadow:0 18px 65px #000d,0 0 0 3px #090705,0 0 0 4px #674e2a80,inset 0 1px #fff2;color:#f0e4ca;}
+.panel::before {content:"";position:absolute;inset:5px;border:1px solid #d2ae6952;pointer-events:none;}
+.panel h1,.panel h2,.panel h3 {color:#f3e5c8;text-shadow:0 1px #0008;}
+.panel p {color:#b8aa91;}
+#screen-panel {border-width:3px;border-radius:2px!important;box-shadow:0 20px 80px #000e,0 0 0 5px #080705,0 0 0 6px #a47b43,inset 0 1px #fff3;}
+#pause>.panel,#settings-panel,#chat-panel,#mods-panel,#death>.panel {border-radius:2px!important;}
+#screen-panel .section,#screen-panel .catalog,#screen-panel .recipe-detail {border:1px solid #8d7044;border-radius:1px;background:#100e0a;}
+#screen-panel .slot {border:2px solid #514532;border-radius:1px;background:linear-gradient(135deg,#332a1c,#1b1711);box-shadow:0 2px 0 #080705,inset 1px 1px #dec99724,inset -2px -2px #050403aa;}
+#screen-panel .slot:hover {transform:none;border-color:#d5ad5c;background:linear-gradient(135deg,#4a3921,#261d11);}
+#screen-panel .slot.result {border-color:#e1b75e;background:linear-gradient(135deg,#534123,#241a0d);box-shadow:0 0 0 1px #f5d98755,0 2px 0 #080705,inset 1px 1px #fff4;}
+#screen-panel [data-tab],.pack-tabs {border-radius:1px;background:#110e09;color:#bba985;}
+#screen-panel [data-tab].sel,#screen-panel [data-tab][aria-selected=true],.pack-tabs .btn[aria-selected=true] {background:linear-gradient(180deg,#e6c474,#ad7638)!important;border:1px solid #f4d58b!important;color:#211709!important;box-shadow:0 2px 0 #65441f,inset 0 1px #fff7!important;}
+#pause>.panel,#settings-panel,#chat-panel,#mods-panel,#death>.panel {border:2px solid #a07a42;border-radius:2px;background-color:#1b1711;background-image:repeating-linear-gradient(90deg,transparent 0 30px,#efd29004 31px,#efd29004 32px),linear-gradient(180deg,#302519,#19150f 36px,#17130e);}
+#pause>.panel {width:min(830px,96vw);}
+#pause>.panel>.row:first-of-type .btn {min-height:48px;text-align:left;}
+#settings details,#mods .mod-card,#mods .mod-guide,#mods-review,#world-mod-editor,#chat-log {border:1px solid #85683c;border-radius:1px;background:#100e0a;}
+#settings details>summary {color:#ead6ac;}
+#settings details>summary::before {border-color:#a27d43;background:#302416;color:#ecc56b;}
+.setting-grid>label,.setting-grid>div {border:1px solid #614c2e;border-radius:1px;background:#110e09;color:#e0d1b5;}
+#settings .setting-note {border-left-color:#d3a64f;background:#221a10;color:#b9a98e;}
+.pack-tabs {padding:4px;border-color:#81633a;background:#110e09;}
+.builtin-card {border:1px solid #8b6d3e!important;border-radius:1px!important;background:linear-gradient(145deg,#2a2116,#15110c)!important;box-shadow:0 3px 0 #080705,inset 0 1px #fff2!important;}
+#mods-panel {font-family:Inter,ui-sans-serif,system-ui,sans-serif;}
+#mods-panel .btn {background:linear-gradient(180deg,#443722,#241c12);border-color:#8d7044;color:#eadcc1;}
+#mods-panel .btn.mod-primary {background:linear-gradient(180deg,#edcb79,#a96c31);border-color:#f3d184;color:#21160a;}
+#death>.panel {border-color:#a84938;}
+#death h1 {color:#ed8c6e!important;}
+#hotbar {gap:3px;padding:5px;border:2px solid #bd975a;border-bottom:4px solid #67451e;border-radius:2px;background:linear-gradient(180deg,#2a2116,#110e09);box-shadow:0 6px 0 #080705,0 12px 30px #000c,inset 0 1px #ffe8ba35;backdrop-filter:none;}
+.hslot {width:46px;height:46px;border:2px solid #57472d;border-radius:1px;background:linear-gradient(135deg,#352b1b,#1b1710);box-shadow:inset 1px 1px #fff2,inset -2px -2px #05040399;}
+.hslot.sel {border-color:#f0cb72;box-shadow:0 0 0 1px #ffdf8a99,0 0 18px #dfad494a,inset 1px 1px #fff6;background:linear-gradient(135deg,#57411f,#241a0d);}
+#offhand-hud {border:2px solid #bd975a;border-radius:1px;background:#1b150d;box-shadow:0 3px 0 #080705,0 10px 25px #0009;}
+#itemname {border:1px solid #a9874e;border-radius:1px;background:#100d09;color:#f0e2c4;font:700 10px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;}
+#msgs div {border:1px solid #a9864e;border-left:4px solid #dbad59;border-radius:1px;background:#17120ddd;color:#efdfc2;box-shadow:0 4px 0 #080705,0 12px 28px #0008;backdrop-filter:blur(4px);}
+#mode,#debug {border:1px solid #a7834a;border-radius:1px;background:#120f0be8;color:#e2d2b4;backdrop-filter:none;}
+#touch-controls .touch-btn {min-width:52px;min-height:46px;border:2px solid #bb9554;border-bottom:4px solid #68441d;border-radius:2px;background:linear-gradient(180deg,#493922,#21180e);box-shadow:0 4px 0 #080705,inset 0 1px #fff3;color:#f1e0bf;text-shadow:0 1px #000;font:850 10px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;backdrop-filter:none;}
+#touch-controls .touch-btn:active,#touch-controls .touch-btn.held {transform:translateY(2px);border-color:#f1cf7b;border-bottom-width:2px;background:linear-gradient(180deg,#e0b75e,#9b642d);box-shadow:0 1px 0 #080705,inset 0 2px 5px #573715;color:#1b1208;}
+#touch-stick {border:2px solid #bb9554;border-radius:2px;background:radial-gradient(circle,#3b2d1b,#0e0b08);box-shadow:0 5px 0 #080705,inset 0 0 20px #000;backdrop-filter:none;}
+#touch-knob {border:2px solid #ffe3a0;border-radius:2px;background:linear-gradient(145deg,#f3d48a,#b97a39);box-shadow:0 3px 0 #563718;}
+#attack-readiness {border-color:#dfbd7d;border-radius:1px;background:#100d09;}
+#attack-readiness.ready i {background:linear-gradient(90deg,#e1bd67,#f4dfa1);box-shadow:0 0 11px #efc76776;}
+#attack-readiness.critical i {background:linear-gradient(90deg,#ffe3a0,#db7654);box-shadow:0 0 15px #ffd280;}
+#attack-readiness span {border:1px solid #bc9656;border-radius:1px;background:#100d09;color:#f0dfbd;}
+#attack-readiness.critical span {border-color:#ffe59e;color:#ffefc3;}
+#critical-hit-fx {color:#fff0d5;}
+.critical-hit-ring {border-color:#ffe4a2;box-shadow:0 0 24px #f4b95788,inset 0 0 24px #ecb15f54;}
+.critical-hit-ring::before,.critical-hit-ring::after {border-color:#ffdfa0;}
+.critical-hit-ring i {background:#fff0c8;box-shadow:0 0 7px #ffcc62;}
+.critical-hit-copy {text-shadow:0 2px 8px #000,0 0 18px #f0a447;}
+.critical-hit-copy b {color:#fff4dc;}
+.critical-hit-copy span {border:1px solid #f7d188;background:#21170c;color:#ffdc89;}
+@media(min-width:1000px){.launcher-hero{min-height:510px}.hero-copy{padding-left:clamp(38px,5vw,72px)}#launcher-library{grid-template-columns:minmax(350px,.78fr) minmax(0,1.22fr)}}
+@media(max-width:999px){#start>.world-hub{grid-template-rows:68px minmax(0,1fr)}.launcher-rail{grid-template-columns:minmax(180px,1fr) auto;padding:0 18px}.launcher-rail-bottom{display:none}.launcher-main{padding:19px 20px 24px}#launcher-library{grid-template-columns:minmax(260px,.9fr) minmax(0,1.1fr);column-gap:20px}.launcher-hero{min-height:390px}}
+@media(max-width:650px){#start>.world-hub{grid-template-rows:auto minmax(0,1fr)}.launcher-rail{grid-template-columns:1fr;gap:5px;padding:9px 12px 0}.launcher-brand{display:none}.launcher-nav{width:100%;justify-content:stretch;gap:3px}.launcher-nav .btn{flex:1;min-width:0;min-height:38px;padding:0 5px;border:1px solid #7a6038;font-size:9px}.launcher-nav .btn::after{left:5px;right:5px;height:2px}.launcher-main{padding:14px 12px 20px}.launcher-topline{margin-bottom:11px}.launcher-topline .edition-tag{display:none}#launcher-library{display:flex;flex-direction:column;gap:10px}.launcher-hero{order:0;width:100%;height:clamp(220px,31svh,300px);min-height:220px}.library-heading{order:1;width:100%;margin-top:4px}.library-heading h2{font-size:16px}.library-actions .btn{min-height:33px;padding:6px 8px;font-size:8px}#worlds-search{order:2;width:100%;min-height:38px}#worlds-list{order:3;width:100%;max-height:30svh;min-height:70px}.world-card{min-height:68px}.world-icon{width:42px;height:42px}.world-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.world-actions .btn{padding:5px 4px;font-size:8px!important}#worlds-status{order:4;width:100%;margin:0}.hero-copy{padding:20px 17px}#title-logo{font-size:clamp(39px,11vw,58px)}#title-sub{font-size:12px}.hero-label{right:13px;bottom:12px;padding:7px 9px;font-size:8px}.setup-preview{display:none}.setup-layout{grid-template-columns:1fr}.create-grid{grid-template-columns:1fr 1fr;gap:11px}.create-grid label:first-child{grid-column:1/-1}.create-grid fieldset,.world-rules{padding:11px}.setup-heading h1{font-size:25px}.setup-actions{position:sticky;bottom:-14px;padding:12px 0;background:linear-gradient(0deg,#17130f 75%,transparent);z-index:4}.pack-tabs{position:sticky;top:0;z-index:5}#screen-panel{width:100%;max-height:calc(100svh - 16px);padding:14px}.slot{width:34px;height:34px}#screen-panel .catalog{grid-template-columns:repeat(9,minmax(28px,1fr));max-height:30svh}#pause>.panel,#settings-panel,#chat-panel,#mods-panel{width:100%;max-height:calc(100svh - 16px);padding:17px}#pause .controls{columns:1}.setting-grid{grid-template-columns:1fr}#bars{width:clamp(260px,82vw,364px);height:40px}#hotbar{gap:2px;padding:3px}.hslot{width:clamp(31px,8.4vw,43px);height:clamp(31px,8.4vw,43px)}}
+@media(max-height:520px) and (orientation:landscape){#start>.world-hub{grid-template-rows:56px minmax(0,1fr)}.launcher-rail{padding:0 16px}.launcher-main{padding:11px 18px}.launcher-topline{margin-bottom:7px}.launcher-hero{min-height:280px}#worlds-list{max-height:24svh}.hero-copy{padding:16px 22px}#title-logo{font-size:42px}#title-sub{margin:5px 0 8px}.overlay:not(#start){padding:6px}}
+@media(prefers-reduced-motion:reduce){.world-card:hover,.btn:hover:not(:disabled){transform:none}}
+
+/* UI_REDESIGN_END */
 </style>
 </head>
 <body>
@@ -554,6 +999,7 @@ body.touch.coordinates-enabled #clock-readout{top:128px;}
     <div id="msgs"></div>
     <div id="breakhint"><i></i></div>
     <div id="attack-readiness" role="progressbar" aria-label="Attack readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden><i></i><span>Ready</span></div>
+    <div id="critical-hit-fx" aria-hidden="true"><div class="critical-hit-ring"><i></i><i></i><i></i><i></i></div><div class="critical-hit-copy"><b>CRITICAL HIT</b><span id="critical-hit-value">1.5× DAMAGE</span></div></div>
     <div id="itemname"></div>
     <canvas id="bars" width="182" height="20"></canvas>
     <div id="hotbar"></div>
@@ -563,7 +1009,8 @@ body.touch.coordinates-enabled #clock-readout{top:128px;}
   <div id="touch-controls" aria-label="Touch game controls">
     <div id="touch-top">
       <button class="touch-btn" id="touch-inventory" aria-label="Open inventory">Bag</button>
-      <button class="touch-btn" id="touch-view">View</button>
+      <button class="touch-btn" id="touch-view" aria-label="Change camera perspective">View</button>
+      <button class="touch-btn" id="touch-zoom" aria-label="Toggle zoom" aria-pressed="false">Zoom In</button>
       <button class="touch-btn" id="touch-chat" aria-label="Open local chat">Chat</button>
       <button class="touch-btn" id="touch-pause" aria-label="Pause game">Menu</button>
     </div>
@@ -615,6 +1062,8 @@ body.touch.coordinates-enabled #clock-readout{top:128px;}
         <span id="scale-status" style="font-size:12px"></span>
       </div>
       <p>Bow: hold Use / right-click to draw, release to fire. Drawing slows movement and gently zooms the view. Very short taps cancel.</p>
+      <p><b>Critical strikes:</b> hit a mob while falling from a jump for 1.5× damage. A center-screen CRITICAL HIT seal and crosshair flash confirm it; sprinting, swimming and flying do not count.</p>
+      <p><b>Food quality:</b> blue pips beneath hunger show saturation. Cooked meals usually add more reserve; while hunger is high, saturation speeds recovery from 4 to 2 seconds per half-heart while you are well fed, using that reserve.</p>
       <p>Touch: left stick to move, swipe the world to look; hold Mine / Use. Double-tap Jump to fly in creative. Down sneaks or descends. Tap Bag to craft.</p>
       <h2>Controls</h2>
       <div class="controls">
@@ -699,16 +1148,18 @@ body.touch.coordinates-enabled #clock-readout{top:128px;}
           <label><input data-setting="uiSounds" type="checkbox"> Interface sounds</label>
           <label><input data-setting="contextHints" type="checkbox"> Contextual block &amp; tool hints</label>
           <label><input data-setting="actionReceipts" type="checkbox"> Pickup &amp; crafting receipts</label>
-          <label><input data-setting="delayBlock" type="checkbox"> Delay block · hold 0.25 seconds to destroy in Creative</label>
+          <label><input data-setting="delayBlock" type="checkbox"> Delay destroy block</label><span class="setting-note">When enabled, Creative mining takes a 0.25-second hold.</span>
           <label><input data-setting="autoJump" type="checkbox"> Smooth auto-jump over blocks (sneak to bypass)</label>
-          <label><input data-setting="thirdPerson" type="checkbox"> Third-person camera (F5 / View)</label>
+          <label>Camera perspective <select data-setting="cameraPerspective"><option value="first">First person</option><option value="back">Third-person back</option><option value="front">Third-person front</option><option value="shoulder">Third-person shoulder</option></select></label>
+          <label>Maximum zoom <output></output><input data-setting="zoomMax" type="range" min="10" max="55" step="1"></label>
+          <label>Zoom speed <output></output><input data-setting="zoomSpeed" type="range" min="2" max="18" step="1"></label>
           <label>Touch button size <output></output><input data-setting="controlSize" type="range" min="0.75" max="1.35" step="0.05"></label>
           <label>Side inset <output></output><input data-setting="controlX" type="range" min="0" max="60" step="2"></label>
           <label>Vertical offset <output></output><input data-setting="controlY" type="range" min="-24" max="90" step="2"></label>
         </div>
         <button class="btn small primary" id="settings-edit-layout">Edit mobile control layout</button>
         <button class="btn small" id="settings-reset-controls">Reset touch layout &amp; sensitivity</button>
-        <p class="setting-note">Edit layout to drag and resize each control independently, then Save. Portrait and landscape have separate saved layouts. Size/offset sliders adjust the default clusters; Reset clears custom layouts too. F5 switches camera; third-person aim still originates at the player's eye.</p>
+        <p class="setting-note">Edit layout to drag and resize each control independently, then Save. Portrait and landscape have separate saved layouts. Size/offset sliders adjust the default clusters; Reset clears custom layouts too. F5 / View enters front-facing third person, then cycles back, shoulder and first person. Zoom In toggles on mobile and is included in the editable touch layout; maximum zoom is a field-of-view reduction in degrees.</p>
       </details>
       <details><summary>Audio</summary><div class="setting-grid">
         <label>Master <output></output><input data-setting="volume" type="range" min="0" max="1" step="0.05"></label>
@@ -733,6 +1184,11 @@ body.touch.coordinates-enabled #clock-readout{top:128px;}
     <div class="panel" id="mods-panel" tabindex="-1">
       <div class="mod-topbar"><div><p class="eyebrow">BUILD BEYOND THE BLOCKS</p><h1 id="mods-title">Your mods <span id="mods-count"></span></h1></div><button class="btn small" id="mods-close">Done</button></div>
       <p class="mod-lead">New worlds. New rules. Your kind of game.</p>
+      <details class="mod-guide"><summary>Build beyond scripts · libraries, physics, animation &amp; WASM</summary>
+        <p>One reviewed ZIP can bundle third-party JavaScript libraries and share installed libraries through declared, versioned dependencies and package imports. Packages run only after world-level approval; permissions are reviewed per mod.</p>
+        <p>Approved APIs already cover owned physics/collision, custom entities and AI, real Three.js rendering, skeletal animation, workers, world/dimension hooks, audio, UI, resources and data networking. Optional managed extensions can run bundled WebAssembly through the same permissions, dependency lifecycle, resource limits and cleanup. No library is downloaded or executed merely by importing a ZIP.</p>
+        <p class="mod-muted">Author reference: <strong>APIs.md</strong> and <strong>docs/EXTENSION-RUNTIME.md</strong> in the project ZIP. This is the existing package/runtime system, not a second external-module installer.</p>
+      </details>
       <section class="mod-card" aria-labelledby="texture-import-title"><h2 id="texture-import-title">Texture packs</h2><p class="mod-muted">Minecraft Java resource-pack textures only. No executable mod approval needed. Missing textures keep their procedural artwork.</p>
           <div id="dropzone">Drop a Minecraft Java resource pack (.zip) here<button class="btn" id="launcher-pack-pick" type="button">Choose resource pack</button><input type="file" id="pack-file" accept=".zip" class="hidden"><div id="packstatus">No pack loaded — using procedural textures.</div></div>
       <button class="btn small" id="mods-texture-reset">Restore procedural textures</button></section>
@@ -810,10 +1266,10 @@ exports.activate = ctx =&gt; {
           <button class="btn" id="launcher-packs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8M12 13v9"/></svg><span>Packs</span></button>
           <button class="btn" id="btn-title-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3M16 8l3-3"/></svg><span>Settings</span></button>
         </nav>
-        <div class="launcher-rail-bottom"><span class="status-dot"></span><strong>Ready to play</strong><br>Single-player · Browser edition<br>Your world. Your rules.</div>
+        <div class="launcher-rail-bottom"><span class="status-dot"></span><strong>Worlds ready</strong><br>Single-player · Offline-friendly<br>Your world. Your rules.</div>
       </aside>
       <main class="launcher-main">
-        <div class="launcher-topline"><span class="launcher-kicker">LET'S BUILD SOMETHING.</span><span class="edition-tag">BROWSER EDITION</span></div>
+        <div class="launcher-topline"><span class="launcher-kicker">YOUR NEXT ADVENTURE STARTS HERE</span><span class="edition-tag">WORLD HUB · SINGLE PLAYER</span></div>
         <section id="launcher-library" aria-label="World library">
           <div class="launcher-hero"><svg class="launcher-landscape" viewBox="0 0 1000 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
  <path fill="#88b8cd" d="M0 0h1000v330H0z"/><path fill="#b5c6a0" d="M0 90h1000v240H0z"/>
@@ -830,7 +1286,7 @@ exports.activate = ctx =&gt; {
  <path fill="#203b1e" d="M0 321h120v-12h156v12h226v-9h151v9h168v-10h179v19H0z"/>
  </svg><div class="hero-shade"></div>
             <div class="hero-copy"><div class="eyebrow">MINE. BUILD. MAKE IT YOURS.</div><h1 id="title-logo">VOXELCRAFT</h1><p id="title-sub">Big adventures start with a single block.</p><button class="btn primary" id="btn-continue">▶ Continue playing</button></div>
-            <div class="hero-label"><b>NEW</b> THE NETHER AWAITS</div>
+            <div class="hero-label" id="launcher-feature-badge"><i class="feature-orb" aria-hidden="true"></i><b>LIVE</b><span id="launcher-feature-copy">THE NETHER · PLAYABLE NOW</span></div>
           </div>
           <div class="library-heading"><h2>Your worlds <span id="worlds-count">0</span></h2><div class="library-actions"><button class="btn" id="world-import-pick" type="button" aria-label="Import world">Import world</button><input id="world-import" type="file" accept=".json,.zip" class="hidden"><button class="btn primary" id="worlds-new">+ New world</button></div></div>
           <input id="worlds-search" type="search" placeholder="Search your worlds…" aria-label="Search worlds">
@@ -5025,6 +5481,7 @@ const Avatar = {
     this.legs.forEach(a=>{plate(2,a,.275,.4,.275,0,-.2,0);plate(3,a,.29,.26,.34,0,-.63,-.02);});
     this.resetMotion();
     $('touch-view').onclick = () => this.toggle();
+    $('touch-zoom').onclick = () => Player.toggleZoom();
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   },
   resetMotion(){this.bodyYaw=player.yaw;this.poseTime=0;this.crouch=0;this.swim=0;this.phase=0;this.lookPitch=player.pitch;this.gaitSpeed=0;this.lastPosition=null;this.distance=4.2;},
@@ -5033,7 +5490,7 @@ const Avatar = {
       for(const mesh of parts){mesh.visible=!!armor;if(armor&&mesh.userData.armorColor!==armor.color){mesh.userData.armorColor=armor.color;mesh.material.color.set(armor.color);}}
     });
   },
-  toggle() { Settings.value.thirdPerson = !Settings.value.thirdPerson; Settings.persist(); Settings.sync(); Input.reset(); },
+  toggle() { const views=['first','front','back','shoulder'];const next=views[(views.indexOf(Settings.value.cameraPerspective)+1)%views.length];Settings.value.cameraPerspective=next;Settings.value.thirdPerson=next!=='first';Settings.persist();Settings.sync();Input.reset(); },
   cameraLimit(eye, dir, max = 4.2) {
     const ex = eye[0] + dir[0] * max, ey = eye[1] + dir[1] * max, ez = eye[2] + dir[2] * max;
     const boxes = Physics.collectBoxes(Math.min(eye[0], ex) - 0.2, Math.min(eye[1], ey) - 0.2, Math.min(eye[2], ez) - 0.2, Math.max(eye[0], ex) + 0.2, Math.max(eye[1], ey) + 0.2, Math.max(eye[2], ez) + 0.2);
@@ -5044,7 +5501,7 @@ const Avatar = {
     return max;
   },
   update(dt) {
-    const p = player, third = Settings.value.thirdPerson, active = Game.running && Game.ready && !p.dead;
+    const p = player, perspective=Settings.value.cameraPerspective|| (Settings.value.thirdPerson?'back':'first'), third=perspective!=='first', active = Game.running && Game.ready && !p.dead;
     const frame=Game.paused?0:Math.min(dt,.1),speed=Math.hypot(p.vx,p.vz),blend=1-Math.exp(-14*frame);
     this.poseTime+=frame;
     const forward=-Math.sin(p.yaw)*p.vx-Math.cos(p.yaw)*p.vz;
@@ -5061,7 +5518,7 @@ const Avatar = {
     this.lookPitch=Motion.damp(this.lookPitch,p.pitch,18,frame);
     const crouch=this.crouch,swing=Math.sin(this.phase)*Math.min(this.gaitSpeed/4,1)*.65,step=Motion.step(p,frame);
     const breathe=this.reducedMotion?0:Math.sin(this.poseTime*2.3)*.008;
-    this.root.position.set(p.x,p.y-step-crouch*.4+this.swim*.3,p.z);this.root.rotation.set(this.swim*(-Math.PI/2+p.pitch),this.bodyYaw,0,'YXZ');
+    this.root.position.set(p.x,p.y-step-crouch*.4+this.swim*.3,p.z);this.root.rotation.set(this.swim*(-Math.PI/2+p.pitch),this.bodyYaw+(Settings.value.cameraPerspective==='front'?Math.PI:0),0,'YXZ');
     this.head.rotation.set(this.lookPitch*(1-this.swim),headYaw,0);this.head.position.y=24/16-crouch+breathe;this.head.position.z=-crouch*.7;
     this.body.rotation.x=-crouch;this.body.position.z=crouch*.25;this.body.position.y=18/16-crouch*.5+breathe*.5;
     for(let i=0;i<2;i++){
@@ -5120,12 +5577,12 @@ const Avatar = {
     ShieldGuard.pose();
     const eye = Player.eye();eye[1]-=step;
     if (third && active) {
-      const look = Player.lookDir(), back = [-look[0], -look[1], -look[2]];
-      const limit = this.cameraLimit(eye, back);
-      this.distance = limit < this.distance ? limit : lerp(this.distance, limit, 1 - Math.exp(-8 * dt));
-      Game.camera.position.set(eye[0] + back[0] * this.distance, eye[1] + back[1] * this.distance, eye[2] + back[2] * this.distance);
-    } else { this.distance = 4.2; Game.camera.position.set(...eye); }
-    Game.camera.rotation.set(p.pitch, p.yaw, 0);
+      const look=Player.lookDir(),side=[Math.cos(p.yaw),0,-Math.sin(p.yaw)],front=perspective==='front',shoulder=perspective==='shoulder',back=front?look:look.map(v=>-v),offset=shoulder?.62:0,desired=shoulder?3.45:4.2;
+      const direction=[back[0]*desired+side[0]*offset,back[1]*desired,back[2]*desired+side[2]*offset],length=Math.hypot(...direction)||1,dir=direction.map(v=>v/length),limit=this.cameraLimit(eye,dir,length);
+      this.distance=limit<this.distance?limit:lerp(this.distance,limit,1-Math.exp(-8*dt));
+      Game.camera.position.set(eye[0]+dir[0]*this.distance,eye[1]+dir[1]*this.distance,eye[2]+dir[2]*this.distance);
+    } else { this.distance=4.2;Game.camera.position.set(...eye); }
+    Game.camera.rotation.set(perspective==='front'?-p.pitch:p.pitch,p.yaw+(perspective==='front'?Math.PI:0),0);
     this.root.visible = active && third && this.distance > 0.75;
   }
 };
@@ -5573,24 +6030,28 @@ const Settings = {
     High: { ...Environment.profiles.High, distance: 7, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 512, post: true },
     Ultra: { ...Environment.profiles.Ultra, distance: 9, pixelCap: 1.75, effects: true, water: true, clouds: true, shadow: 1024, post: true }
   },
-  ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 30], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
-  value: { ...Environment.profiles.Medium, attackIndicator:true, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, contextHints: true, actionReceipts: true, delayBlock: false, volumetricClouds: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
+  ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 30], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], zoomMax:[10,55], zoomSpeed:[2,18], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
+  value: { ...Environment.profiles.Medium, attackIndicator:true, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, cameraPerspective:'first', zoomMax:35, zoomSpeed:8, uiSounds: true, contextHints: true, actionReceipts: true, delayBlock: false, volumetricClouds: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
   init() {
     if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low', volumetricClouds:false });
+    let saved=null;
     try {
-      const saved = JSON.parse(localStorage.getItem(this.key));
+      saved = JSON.parse(localStorage.getItem(this.key));
       if(saved && saved.preset in Environment.profiles) for(const [key,value]of Object.entries(Environment.profiles[saved.preset])) {
         if(!(key in saved))this.value[key]=value; // migrate old named presets, preserve explicit overrides
       }
       if (saved && typeof saved === 'object') for (const [key, value] of Object.entries(saved)) {
         if (!(key in this.value)) continue;
-        if (key in this.ranges) { if (Number.isFinite(value)) this.value[key] = clamp(value, ...this.ranges[key]); }
+        if(key==='cameraPerspective'){if(['first','back','front','shoulder'].includes(value))this.value[key]=value;}
+        else if (key in this.ranges) { if (Number.isFinite(value)) this.value[key] = clamp(value, ...this.ranges[key]); }
         else if (typeof this.value[key] === 'boolean' && typeof value === 'boolean') this.value[key] = value;
         else if (key === 'fpsLimit' && [0, 30, 60].includes(value)) this.value[key] = value;
         else if (key === 'shadow' && [0, 512, 1024].includes(value)) this.value[key] = value;
         else if (key === 'preset' && [...Object.keys(this.presets), 'Custom'].includes(value)) this.value[key] = value;
       }
     } catch (_) { /* blocked storage or invalid preferences: use device defaults */ }
+    if(!saved||!Object.prototype.hasOwnProperty.call(saved,'cameraPerspective'))this.value.cameraPerspective=this.value.thirdPerson?'back':'first';
+    this.value.thirdPerson=this.value.cameraPerspective!=='first';
     this.value.distance = Math.round(this.value.distance);
     const panel = $('settings-panel');
     if(!Mesher.advanced) for(const el of panel.querySelectorAll('[data-setting]')) {
@@ -5600,7 +6061,8 @@ const Settings = {
     }
     panel.querySelectorAll('[data-setting]').forEach(el => el.addEventListener('input', () => {
       const key = el.dataset.setting;
-      this.value[key] = el.type === 'checkbox' ? el.checked : +el.value;
+      this.value[key] = el.type === 'checkbox' ? el.checked : el.tagName==='SELECT' ? el.value : +el.value;
+      if(key==='cameraPerspective')this.value.thirdPerson=this.value.cameraPerspective!=='first';
       if(key==='delayBlock')Interaction.breaking=null;
       if (['distance', 'pixelCap', 'effects', 'water', 'clouds', 'volumetricClouds', 'shadow', 'post', ...Object.keys(Environment.profiles.Medium),'windDirection','glassOpacity','glassRoughness','glassTint','heldIntensity','heldRadius','emissionStrength'].includes(key)) this.value.preset = 'Custom';
       this.apply(); this.persist();
@@ -5983,7 +6445,8 @@ const player = {
   lastSpaceTap: 0, lastWTap: 0, damageTimer: 0, spawn: [0, 80, 0], ticksAlive: 0, lastHurtBy: ''
 };
 const Player = {
-  SENS: 0.0022, fovTarget: 70,
+  SENS: 0.0022, fovTarget: 70, zoomed:false, zoomCurrent:0,
+  toggleZoom(){this.zoomed=!this.zoomed;const button=$('touch-zoom');button.setAttribute('aria-pressed',String(this.zoomed));button.textContent=this.zoomed?'Zoom Out':'Zoom In';},
   reset(spawn) {
     Object.assign(player, { x: spawn[0], y: spawn[1], z: spawn[2], vx: 0, vy: 0, vz: 0, health: 20, hunger: 20, saturation: 5, exhaustion: 0, air: 300, fire: 0, dead: false, flying: false, sprinting: false, sneaking: false, fallStart: spawn[1], yaw: 0, pitch: 0 });
     player.spawn = spawn.slice();player.visualStep=0;player.swimming=false;player.lowPose=false;player.h=1.8;player.equipment=new Array(4).fill(null);player.offhand=[null];player.eyeHeight=1.62;player.damageTimer=0;player.hurtTimer=0;player.inWater=player.headInWater=player.inLava=player.onLadder=false;player.onGround=false;player.noStep=false;Avatar.resetMotion?.();
@@ -6097,7 +6560,8 @@ const Player = {
     } else if (p.y > p.fallStart) p.fallStart = p.y;
     if (p.sprinting && !p.flying) p.exhaustion += speed * dt * 0.1; // 0.1 per metre sprinted
     // Sprint FOV
-    this.fovTarget = Settings.value.fov + (p.sprinting ? (p.flying ? 20 : 10) : 0) - Math.max(BowDraw.charge,Fishing.charge) * 12;
+    this.zoomCurrent+=((this.zoomed?Settings.value.zoomMax:0)-this.zoomCurrent)*(1-Math.exp(-Settings.value.zoomSpeed*dt));
+    this.fovTarget = Math.max(20,Settings.value.fov + (p.sprinting ? (p.flying ? 20 : 10) : 0) - Math.max(BowDraw.charge,Fishing.charge) * 12 - this.zoomCurrent);
     if (p.hurtTimer > 0) p.hurtTimer -= dt;
   },
   gravity(dt) { return Physics.GRAVITY * dt; },
@@ -6125,8 +6589,13 @@ const Player = {
     // Hunger
     if (!creative) {
       if (p.exhaustion >= 4) { p.exhaustion -= 4; if (p.saturation > 0) p.saturation = Math.max(0, p.saturation - 1); else p.hunger = Math.max(0, p.hunger - 1); }
-      if (p.hunger >= 18 && p.health < p.maxHealth) { p.regenTimer++; if (p.regenTimer >= 80) { p.regenTimer = 0; p.health = Math.min(p.maxHealth, p.health + 1); p.exhaustion += 6; } }
-      else p.regenTimer = 0;
+      // High-quality meals leave a real saturation reserve: when well fed it
+      // smooths health recovery from 4s toward 2s, paid for by normal exhaustion.
+      if (p.hunger >= 18 && p.health < p.maxHealth) {
+        p.regenTimer++;
+        const regenTicks=80-Math.min(40,Math.floor(p.saturation*2));
+        if (p.regenTimer >= regenTicks) { p.regenTimer = 0; p.health = Math.min(p.maxHealth, p.health + 1); p.exhaustion += 6; }
+      } else p.regenTimer = 0;
       if (p.hunger <= 0) { p.starveTimer++; if (p.starveTimer >= 80) { p.starveTimer = 0; if (p.health > 1) this.damage(1, 'starved to death'); } }
       if (p.ticksAlive % 1200 === 0) p.exhaustion += 0.5; // slow baseline drain
     } else { p.health = p.maxHealth; p.hunger = 20; }
@@ -6165,9 +6634,10 @@ const Player = {
     Input.lock();
   },
   eat(item) {
-    const p = player;
+    const p = player, hunger=p.hunger, saturation=p.saturation;
     p.hunger = Math.min(20, p.hunger + item.food.hunger);
     p.saturation = Math.min(p.hunger, p.saturation + item.food.saturation);
+    return {hunger:p.hunger-hunger,saturation:p.saturation-saturation};
   },
   toggleFly() { if (!this.isCreative()) return; player.flying = !player.flying; player.vy = 0; HUD.message(player.flying ? 'Flying enabled' : 'Flying disabled'); },
   handleKey(code) {
@@ -6178,6 +6648,7 @@ const Player = {
     else if (code === 'KeyW') { const now = performance.now(); if (now - p.lastWTap < 300 && p.hunger > 6) p.sprinting = true; p.lastWTap = now; }
     else if (code === 'KeyQ') Interaction.dropHeld(Input.keys.ControlLeft);
     else if (code === 'KeyF') Interaction.pickBlock();
+    else if (code === 'KeyZ') this.toggleZoom();
     else if (code === 'KeyX') this.swapHands();
     else if (code === 'KeyG') Game.toggleMode();
     else if (code === 'KeyT') Chat.open();
@@ -6209,7 +6680,7 @@ const Interaction = {
     this.buildCrackTextures();
     Events.on('atlasRebuilt', () => this.buildCrackTextures());
     Events.on('mousedown', (btn) => { if (btn === 2) this.useCooldown = 0; });
-    Events.on('worldReset',()=>{this.attackCooldown=0;CombatFeedback.blocked=0;this.breaking=null;});
+    Events.on('worldReset',()=>{this.attackCooldown=0;CombatFeedback.blocked=0;CombatFeedback.critical=0;$('critical-hit-fx')?.classList.remove('show');this.breaking=null;});
   },
   buildCrackTextures() {
     for (const t of this.crackTextures) t.dispose();
@@ -6297,7 +6768,10 @@ const Interaction = {
       const stack=Player.held(),item=stack&&Items.get(stack.name);
       if (item?.food && !this.targetRuntime && !(item.name==='carrot'&&CarrotCrop.canPlant(this.target)) && (p.hunger < 20 || Player.isCreative())) {
         this.eatTimer += dt;
-        if (this.eatTimer >= 1.6) { this.eatTimer = 0; Player.eat(item); Inventory.consumeHeld(); }
+        if (this.eatTimer >= 1.6) {
+          this.eatTimer = 0;const nutrition=Player.eat(item);Inventory.consumeHeld();
+          HUD.message(`Ate ${item.displayName||prettify(item.name)} · +${nutrition.hunger} hunger · +${Number(nutrition.saturation.toFixed(1))} saturation`,'nutrition');
+        }
       } else if (this.useCooldown <= 0) { this.eatTimer = 0; this.use(); this.useCooldown = 0.25; }
     }); else this.eatTimer = 0;
   },
@@ -6447,13 +6921,18 @@ const Interaction = {
   attack(mob) {
     if (this.attackCooldown > 0||!mob||mob.dead) return false;
     const held = Player.held(), item = held ? Items.get(held.name) : null;
-    const dmg = item ? item.damage : 1;
+    const baseDamage = item ? item.damage : 1;
     if(ShieldGuard.hand())return false;
+    // A clean falling strike rewards a deliberate jump without making airborne
+    // spam, swimming, flight, or sprint hits stronger.
+    const critical=!Player.isCreative()&&!player.onGround&&!player.inWater&&!player.inLava&&!player.flying&&!player.sprinting&&player.vy<-.1&&player.fallStart>player.y+.05;
+    const damage=baseDamage*(critical?1.5:1);
     CombatFeedback.recover(this.meleeRecovery());
     const f = Player.forward();
-    mob.hurt(dmg, 'player', [f[0] * 6, 3.5, f[2] * 6]);
+    mob.hurt(damage, 'player', [f[0] * (critical?8:6), critical?4.2:3.5, f[2] * (critical?8:6)]);
+    if(critical){CombatFeedback.criticalHit(damage);Particles.burst(mob.x,mob.y+mob.h*.68,mob.z,9,[.28,.78,1],1.35);Events.emit('criticalHit',mob,damage);}
     if (item && item.tool && item.tool.kind !== 'shears') Inventory.damageHeldTool();
-    player.exhaustion += 0.1;return true;
+    player.exhaustion += critical ? .14 : .1;return true;
   },
   dropHeld(all) {
     const s = Player.held(); if (!s) return;
@@ -6776,7 +7255,7 @@ const Screens = {
     if(it?.name==='air_canister')text+='\nAir charges '+Math.max(0,3-(s.dur||0))+' / 3 · Use in overworld air to refill';
     else if (it && it.tool && it.tool.durability) text += `\nDurability ${it.tool.durability - (s.dur || 0)} / ${it.tool.durability}`;
     if(it?.armor)text+=`\n${it.armor.points} armor · ${it.armor.durability-(s.dur||0)} / ${it.armor.durability} durability`;
-    if (it && it.food) text += `\nRestores ${it.food.hunger / 2} hunger`;
+    if (it && it.food) text += `\nNutrition +${it.food.hunger} hunger · +${it.food.saturation} saturation`;
     tip.textContent = text; tip.style.display = 'block';
     const r = el.getBoundingClientRect(), v=window.visualViewport, left=v?.offsetLeft||0, top=v?.offsetTop||0, w=v?.width||innerWidth, h=v?.height||innerHeight; tip.style.left = Math.max(left+4,Math.min(r.right+6,left+w-tip.offsetWidth-4))+'px'; tip.style.top = Math.max(top+4,Math.min(r.top,top+h-tip.offsetHeight-4))+'px';
   },
@@ -7293,6 +7772,16 @@ const Mobs = {
     for (let i = 0; i < h; i++) if (world.isSolid(x, y + i, z) || world.getDef(x, y + i, z).liquid) return false;
     return world.isSolid(x, y - 1, z);
   },
+  naturalSpawnFloor(x,y,z){
+    const floorDef=world.getDef(x,y-1,z),name=floorDef?.name||'';
+    return !!floorDef?.solid&&!floorDef.liquid&&!/(?:leaves|_log|_wood|_planks|_fence|_gate|_ladder|_scaffolding)$/.test(name);
+  },
+  canSpawnNaturally(x,y,z,def){return this.naturalSpawnFloor(x,y,z)&&this.canStand(x,y,z,def);},
+  spawnY(x,z,def,top=world.getHeight(x,z),maxSearch=12){
+    if(!Number.isFinite(top))return null;
+    for(let y=floor(top);y>=Math.max(1,floor(top)-maxSearch);y--)if(this.canSpawnNaturally(x,y,z,def))return y;
+    return null;
+  },
   spawnTick() {
     const p = player; if (!Game.running) return;
     const hostilesEnabled=Game.worldInfo?.rules?.hostiles!==false;
@@ -7311,7 +7800,7 @@ const Mobs = {
           if (world.getBlock(x, y - 1, z) === B.grass_block) {
             const type = rng.pick(['pig', 'cow', 'sheep', 'chicken', 'rabbit', 'boar', 'sheep', 'cow']);
             const n = rng.irange(2, 4);
-            for (let i = 0; i < n; i++) { const sx = x + rng.irange(-3, 3), sz = z + rng.irange(-3, 3), sy = world.getHeight(sx, sz); if (this.canStand(sx, sy, sz, MOB_TYPES[type])) this.spawnMob(type, sx + 0.5, sy, sz + 0.5); }
+            for (let i = 0; i < n; i++) { const sx = x + rng.irange(-3, 3), sz = z + rng.irange(-3, 3), sy = this.spawnY(sx, sz, MOB_TYPES[type]); if (sy!==null) this.spawnMob(type, sx + 0.5, sy, sz + 0.5); }
           }
         }
       }
@@ -7403,10 +7892,17 @@ const Mobs = {
     }
   },
   safeAhead(m,dx,dz){
-    const x=floor(m.x+dx),z=floor(m.z+dz),y=floor(m.y),feet=world.getBlock(x,y,z),below=world.getDef(x,y-1,z);
-    if(feet===B.lava||feet===B.fire||below.id===B.lava||below.id===B.fire)return false;
-    if(!world.isLoaded(x,z))return false;
-    return below.solid||world.isSolid(x,y-2,z)||(feet===B.water&&world.getBlock(floor(m.x),floor(m.y),floor(m.z))===B.water);
+    const x=floor(m.x+dx),z=floor(m.z+dz),y=floor(m.y),feet=world.getBlock(x,y,z);
+    if(!world.isLoaded(x,z)||[B.lava,B.fire].includes(feet))return false;
+    // Let ground mobs step off ledges and land naturally, but don't send them
+    // over drops deeper than the fall-damage threshold. Check the landing column
+    // because a tree trunk or hazard below a canopy is not a safe route.
+    for(let drop=1;drop<=4;drop++){
+      const id=world.getBlock(x,y-drop,z);
+      if([B.lava,B.fire,B.cactus].includes(id)||id===B.water&&feet!==B.water)return false;
+      if(world.isSolid(x,y-drop,z))return drop<=4;
+    }
+    return feet===B.water&&world.getBlock(floor(m.x),floor(m.y),floor(m.z))===B.water;
   },
   lineOfSight(m) { const ox = m.x, oy = m.y + m.h - 0.3, oz = m.z, dx = player.x - ox, dy = player.y + 1 - oy, dz = player.z - oz, l = Math.hypot(dx, dy, dz); return !Interaction.raycast(ox, oy, oz, dx / l, dy / l, dz / l, l); },
   rebuild(m) { Resources.disposeTree(m.mesh); this.buildModel(m); this.scene.add(m.mesh); },
@@ -8031,8 +8527,8 @@ const HUD = {
     else if (!s) $('itemname').style.opacity = 0;
     this.lastName = s ? s.name : null;
   },
-  message(text) {
-    const box = $('msgs'); const d = document.createElement('div'); d.textContent = text; box.appendChild(d);
+  message(text,kind='') {
+    const box = $('msgs'); const d = document.createElement('div'); d.textContent = text;if(kind)d.classList.add(kind+'-receipt'); box.appendChild(d);
     while (box.children.length > 6) box.removeChild(box.firstChild);
     setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 6000);
   },
@@ -8054,6 +8550,10 @@ const HUD = {
       this.glyph(ctx, this.FOOD, x, y, '#3a2a10');
       if (f >= 2) this.glyph(ctx, this.FOOD, x, y, '#c98a3a');
       else if (f === 1) { ctx.save(); ctx.beginPath(); ctx.rect(x + 3, y, 4, 8); ctx.clip(); this.glyph(ctx, this.FOOD, x, y, '#c98a3a'); ctx.restore(); }
+      // Blue pips show the usable saturation reserve tucked under each food icon.
+      const sat=clamp(p.saturation-(9-i)*2,0,2),satWidth=Math.round(6*sat/2);
+      ctx.fillStyle='#132b3b';ctx.fillRect(x,y+9,6,2);
+      if(satWidth){ctx.fillStyle='#54c8ff';ctx.fillRect(x,y+9,satWidth,2);}
     }
     if (p.headInWater || p.air < 300) { const bubbles = Math.ceil(p.air / 30); for (let i = 0; i < bubbles; i++) this.glyph(ctx, this.BUBBLE, 100 + (9 - i) * 8, 2, '#9fd8ff'); }
   },
@@ -8421,6 +8921,7 @@ const Worlds = {
   async export(id){try{const raw=await this.raw(id),data=await WorkerIntegration.storage('storage.decode',{raw});data.worldInfo={...data.worldInfo,...this.items.find(w=>w.id===id)};await WorldPacks.exportData(data);}catch(e){this.status('Export failed: '+e.message,true);}},
   render(){
     const root=$('worlds-list');if(!root)return;root.replaceChildren();$('worlds-count').textContent=this.items.length;
+    const spotlight=$('launcher-feature-copy');if(spotlight)spotlight.textContent=this.items.length?`NETHER READY · ${this.items.length} SAVED ${this.items.length===1?'WORLD':'WORLDS'}`:'THE NETHER · PLAYABLE NOW';
     const query=$('worlds-search').value.trim().toLowerCase(),items=[...this.items].filter(w=>w.name.toLowerCase().includes(query)).sort((a,b)=>b.updated-a.updated);
     const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;};
     if(!items.length)root.append(el('div','world-empty',query?'No worlds match that name.':'Your next adventure belongs here. Choose New world, or import a backup.'));
@@ -9501,20 +10002,28 @@ const ShieldGuard = {
 };
 
 const CombatFeedback = {
-  duration:.32, blocked:0,
+  duration:.32, blocked:0, critical:0,
   recover(seconds){Interaction.attackCooldown=seconds;this.duration=seconds;},
+  criticalHit(damage){
+    this.critical=1.15;
+    const fx=$('critical-hit-fx'),value=$('critical-hit-value');
+    if(fx&&value){value.textContent=Number.isFinite(damage)?`${Number(damage.toFixed(1))} DAMAGE · 1.5×`:'1.5× DAMAGE';fx.classList.remove('show');void fx.offsetWidth;fx.classList.add('show');}
+    const crosshair=$('crosshair');crosshair?.classList.remove('critical');if(crosshair){void crosshair.offsetWidth;crosshair.classList.add('critical');}
+  },
   update(dt) {
     this.blocked=Math.max(0,this.blocked-dt);
+    const wasCritical=this.critical>0;this.critical=Math.max(0,this.critical-dt);
+    if(wasCritical&&this.critical<=0){$('critical-hit-fx')?.classList.remove('show');$('crosshair')?.classList.remove('critical');}
     const active=Input.active(),guard=ShieldGuard.hand(),remaining=Math.max(0,Interaction.attackCooldown);
-    const visible=Settings.value.attackIndicator&&active&&(remaining>0||Interaction.targetMob||Interaction.targetRuntime||guard||this.blocked>0);
+    const visible=Settings.value.attackIndicator&&active&&(remaining>0||Interaction.targetMob||Interaction.targetRuntime||guard||this.blocked>0||this.critical>0);
     const element=$('attack-readiness');element.hidden=!visible;
     if(!visible)return;
     const progress=clamp(1-remaining/Math.max(.001,this.duration),0,1),percent=Math.round(progress*100);
     element.firstElementChild.style.transform=`scaleX(${progress})`;
-    element.classList.toggle('ready',remaining<=0);
+    element.classList.toggle('ready',remaining<=0);element.classList.toggle('critical',this.critical>0);
     element.setAttribute('aria-valuenow',String(percent));
-    element.setAttribute('aria-valuetext',guard?'Shield raised':remaining>0?`Attack recovering: ${percent}%`:'Attack ready');
-    element.lastElementChild.textContent=this.blocked>0?'Blocked':guard?'Guard':remaining>0?'Recovering':'Ready';
+    element.setAttribute('aria-valuetext',this.critical>0?'Critical hit · 1.5× damage':guard?'Shield raised':remaining>0?`Attack recovering: ${percent}%`:'Attack ready');
+    element.lastElementChild.textContent=this.critical>0?'CRITICAL · 1.5×':this.blocked>0?'Blocked':guard?'Guard':remaining>0?'Recovering':'Ready';
   }
 };
 
@@ -10809,8 +11318,12 @@ const Personality={
 };
 const LifeNav={
   budget:2,
+  naturalFloor(x,y,z){const def=world.getDef(floor(x),floor(y)-1,floor(z)),name=def?.name||'';return !!def?.solid&&!def.liquid&&!/(?:leaves|_log|_wood|_planks|_fence|_gate|_ladder|_scaffolding)$/.test(name);},
   clear(o,x,y,z){return world.isLoaded(floor(x),floor(z))&&!Physics.intersects({x,y,z,w:o.w,h:o.h})&&![B.water,B.lava,B.fire,B.cactus].includes(world.getBlock(floor(x),floor(y),floor(z)))&&world.isSolid(floor(x),floor(y-.05),floor(z));},
-  ground(o,x,z,near){for(const dy of [0,1,-1]){const y=floor(near)+dy;if(y>0&&y<124&&this.clear(o,x,y,z))return {x,y,z};}return null;},
+  ground(o,x,z,near,natural=false,maxDrop=3){const ys=[0,1,...Array.from({length:maxDrop},(_,i)=>-i-1)];for(const dy of ys){const y=floor(near)+dy;if(y>0&&y<124&&(!natural||this.naturalFloor(x,y,z))&&this.clear(o,x,y,z))return {x,y,z};}return null;},
+  clearNear(o,p,radius=3,natural=false,maxDrop=3){for(let r=0;r<=radius;r++)for(let i=0;i<(r?12:1);i++){const a=i*Math.PI/6,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,point=this.ground(o,x,z,p.y,natural,maxDrop);if(point)return point;}return null;},
+
+
   route(o,goal){
     const sx=floor(o.x),sz=floor(o.z),tx=floor(goal.x),tz=floor(goal.z);
     if(this.budget<=0)return null;this.budget--;
@@ -10829,6 +11342,9 @@ const LifeNav={
     if(LandWater.wet(o)||((o.waterLift||0)>0&&o.waterRoute)){const dx=(goal?.x??o.x)-o.x,dz=(goal?.z??o.z)-o.z;LandWater.move(o,dt,speed,dx,dz);o.path=[];o.pathTimer=0;return;}
     LandWater.dry(o);if(!goal)return;
     o.pathTimer-=dt;const moved=!o.pathGoal||Math.hypot(o.pathGoal.x-goal.x,o.pathGoal.z-goal.z)>3;
+    const drift=o.navPosition?Math.hypot(o.x-o.navPosition.x,o.z-o.navPosition.z):1;o.navPosition={x:o.x,z:o.z};
+    o.navStuck=drift<.025&&o.path?.length?(o.navStuck||0)+dt:0;
+    if(o.navStuck>.85){o.path=[];o.pathTimer=0;o.navStuck=0;if(o.onGround)o.vy=Math.max(o.vy||0,Physics.JUMP_VEL*.72);}
     if(moved||o.pathTimer<=0){const route=this.route(o,goal);if(route){o.pathTimer=1.5+o.personality.caution;o.pathGoal={x:goal.x,y:goal.y,z:goal.z};o.path=route;}}
     while(o.path?.length&&Math.hypot(o.path[0].x-o.x,o.path[0].z-o.z)<.28)o.path.shift();
     const target=o.path?.[0];if(!target){o.vx=o.vz=0;Physics.move(o,0,Physics.gravityStep(o,dt),0);return;}
@@ -11141,7 +11657,7 @@ const LifeTowns={
     if(LifeCombat.list().filter(o=>o.kind==='rager').length>=4||VoxelRuntime.objects.records.size>175||!rng.chance(.35))return null;
     const a=rng.next()*Math.PI*2,x=player.x+Math.cos(a)*35,z=player.z+Math.sin(a)*35,y=world.getHeight(floor(x),floor(z));
     if(![BIO_PLAINS,BIO_MEADOW,BIO_FOREST,BIO_TAIGA].includes(world.getBiome(floor(x),floor(z))))return null;
-    const p=this.clearNear({w:.8,h:2},{x,y,z},2);if(!p)return null;
+    const p=LifeNav.clearNear({w:.8,h:2},{x,y,z},4,true,12);if(!p)return null;
     const n=rng.next(),profile=n<.015?'friendly':n<.465?'aggressive':n<.815?'territorial':n<.935?'timid':n<.98?'protective':'loyal',key='rager.'+(hashString(Game.seed+':'+this.clock+':'+x)>>>0).toString(36);
     if(Game.worldInfo.rules?.hostiles===false&&['aggressive','territorial'].includes(profile))return null;
     return VoxelRuntime.objects.spawn('engine:LifeActor',{...p,key,town:'',kind:'rager',home:{...p},personality:Personality.create(key,profile),naturalFriendly:profile==='friendly',born:this.clock});

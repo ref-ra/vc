@@ -8,7 +8,7 @@ This is a native game update, not a mod ZIP. Existing worlds, controls, runtime 
 
 A compact bar below the crosshair shows **Recovering → Ready** using the actual native attack recovery. Axes recover in 0.5 seconds, other native melee attacks in 0.32 seconds; bow release has its existing 0.2-second recovery. Switching tools during recovery does not change the bar's original duration or bypass the cooldown. It appears while recovering or aiming at an attackable entity, and also displays Guard/Blocked shield feedback. It hides during menus, inactive input and death. Settings includes an **Attack cooldown indicator** toggle.
 
-This does not add a new damage-charge formula or change mining speed. The existing hold-to-attack behavior remains. The bar is distinct from the existing block-breaking progress indicator.
+A deliberate jump attack becomes a **critical strike** when the hit lands during the falling phase: native mob damage is multiplied by 1.5. A center-screen animated CRITICAL HIT seal, damage multiplier, crosshair flash and bright particles make success unmistakable; the readiness bar also confirms it. Sprinting, swimming, flying and creative attacks do not qualify. Hold-to-attack behavior remains, and the readiness bar is distinct from block-breaking progress.
 
 ## Shield
 
@@ -54,7 +54,7 @@ The carved-plank pattern deliberately does not overlap the existing 2×2 craftin
 | Fruit loaf | Shapeless bread + apple | 8 / 10 |
 | Trail ration | Shapeless cooked rabbit + roasted carrot + bread | 10 / 14 |
 
-Foods use the existing held-eating duration, inventory consumption, hunger/saturation limits and main/offhand use. Trail rations stack to 16; the other new foods use the normal 64-item limit.
+Foods use the existing held-eating duration, inventory consumption, hunger/saturation limits and main/offhand use. Saturation is a visible blue reserve under the hunger icons: exhaustion spends it before hunger, and while hunger is at least 18 it improves health recovery from one half-heart per four seconds to as fast as one per two seconds. Recovery spends the reserve through ordinary exhaustion. Cooked meals and crafted trail rations provide more saturation than most raw foods, so their benefit is both a longer hunger buffer and faster well-fed recovery. Hover or focus a food stack for its exact hunger/saturation values. Trail rations stack to 16; the other new foods use the normal 64-item limit.
 
 ### Renewable carrots and eggs
 

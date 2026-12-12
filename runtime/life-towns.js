@@ -80,7 +80,7 @@ const LifeTowns={
     if(LifeCombat.list().filter(o=>o.kind==='rager').length>=4||VoxelRuntime.objects.records.size>175||!rng.chance(.35))return null;
     const a=rng.next()*Math.PI*2,x=player.x+Math.cos(a)*35,z=player.z+Math.sin(a)*35,y=world.getHeight(floor(x),floor(z));
     if(![BIO_PLAINS,BIO_MEADOW,BIO_FOREST,BIO_TAIGA].includes(world.getBiome(floor(x),floor(z))))return null;
-    const p=this.clearNear({w:.8,h:2},{x,y,z},2);if(!p)return null;
+    const p=LifeNav.clearNear({w:.8,h:2},{x,y,z},4,true,12);if(!p)return null;
     const n=rng.next(),profile=n<.015?'friendly':n<.465?'aggressive':n<.815?'territorial':n<.935?'timid':n<.98?'protective':'loyal',key='rager.'+(hashString(Game.seed+':'+this.clock+':'+x)>>>0).toString(36);
     if(Game.worldInfo.rules?.hostiles===false&&['aggressive','territorial'].includes(profile))return null;
     return VoxelRuntime.objects.spawn('engine:LifeActor',{...p,key,town:'',kind:'rager',home:{...p},personality:Personality.create(key,profile),naturalFriendly:profile==='friendly',born:this.clock});

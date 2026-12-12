@@ -77,20 +77,28 @@ const ShieldGuard = {
 };
 
 const CombatFeedback = {
-  duration:.32, blocked:0,
+  duration:.32, blocked:0, critical:0,
   recover(seconds){Interaction.attackCooldown=seconds;this.duration=seconds;},
+  criticalHit(damage){
+    this.critical=1.15;
+    const fx=$('critical-hit-fx'),value=$('critical-hit-value');
+    if(fx&&value){value.textContent=Number.isFinite(damage)?`${Number(damage.toFixed(1))} DAMAGE · 1.5×`:'1.5× DAMAGE';fx.classList.remove('show');void fx.offsetWidth;fx.classList.add('show');}
+    const crosshair=$('crosshair');crosshair?.classList.remove('critical');if(crosshair){void crosshair.offsetWidth;crosshair.classList.add('critical');}
+  },
   update(dt) {
     this.blocked=Math.max(0,this.blocked-dt);
+    const wasCritical=this.critical>0;this.critical=Math.max(0,this.critical-dt);
+    if(wasCritical&&this.critical<=0){$('critical-hit-fx')?.classList.remove('show');$('crosshair')?.classList.remove('critical');}
     const active=Input.active(),guard=ShieldGuard.hand(),remaining=Math.max(0,Interaction.attackCooldown);
-    const visible=Settings.value.attackIndicator&&active&&(remaining>0||Interaction.targetMob||Interaction.targetRuntime||guard||this.blocked>0);
+    const visible=Settings.value.attackIndicator&&active&&(remaining>0||Interaction.targetMob||Interaction.targetRuntime||guard||this.blocked>0||this.critical>0);
     const element=$('attack-readiness');element.hidden=!visible;
     if(!visible)return;
     const progress=clamp(1-remaining/Math.max(.001,this.duration),0,1),percent=Math.round(progress*100);
     element.firstElementChild.style.transform=`scaleX(${progress})`;
-    element.classList.toggle('ready',remaining<=0);
+    element.classList.toggle('ready',remaining<=0);element.classList.toggle('critical',this.critical>0);
     element.setAttribute('aria-valuenow',String(percent));
-    element.setAttribute('aria-valuetext',guard?'Shield raised':remaining>0?`Attack recovering: ${percent}%`:'Attack ready');
-    element.lastElementChild.textContent=this.blocked>0?'Blocked':guard?'Guard':remaining>0?'Recovering':'Ready';
+    element.setAttribute('aria-valuetext',this.critical>0?'Critical hit · 1.5× damage':guard?'Shield raised':remaining>0?`Attack recovering: ${percent}%`:'Attack ready');
+    element.lastElementChild.textContent=this.critical>0?'CRITICAL · 1.5×':this.blocked>0?'Blocked':guard?'Guard':remaining>0?'Recovering':'Ready';
   }
 };
 
