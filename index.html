@@ -1009,7 +1009,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div id="touch-controls" aria-label="Touch game controls">
     <div id="touch-top">
       <button class="touch-btn" id="touch-inventory" aria-label="Open inventory">Bag</button>
-      <button class="touch-btn" id="touch-view">View</button>
+      <button class="touch-btn" id="touch-view" aria-label="Change camera perspective">View</button>
+      <button class="touch-btn" id="touch-zoom" aria-label="Toggle zoom" aria-pressed="false">Zoom In</button>
       <button class="touch-btn" id="touch-chat" aria-label="Open local chat">Chat</button>
       <button class="touch-btn" id="touch-pause" aria-label="Pause game">Menu</button>
     </div>
@@ -1147,16 +1148,18 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
           <label><input data-setting="uiSounds" type="checkbox"> Interface sounds</label>
           <label><input data-setting="contextHints" type="checkbox"> Contextual block &amp; tool hints</label>
           <label><input data-setting="actionReceipts" type="checkbox"> Pickup &amp; crafting receipts</label>
-          <label><input data-setting="delayBlock" type="checkbox"> Delay block · hold 0.25 seconds to destroy in Creative</label>
+          <label><input data-setting="delayBlock" type="checkbox"> Delay destroy block</label><span class="setting-note">When enabled, Creative mining takes a 0.25-second hold.</span>
           <label><input data-setting="autoJump" type="checkbox"> Smooth auto-jump over blocks (sneak to bypass)</label>
-          <label><input data-setting="thirdPerson" type="checkbox"> Third-person camera (F5 / View)</label>
+          <label>Camera perspective <select data-setting="cameraPerspective"><option value="first">First person</option><option value="back">Third-person back</option><option value="front">Third-person front</option><option value="shoulder">Third-person shoulder</option></select></label>
+          <label>Maximum zoom <output></output><input data-setting="zoomMax" type="range" min="10" max="55" step="1"></label>
+          <label>Zoom speed <output></output><input data-setting="zoomSpeed" type="range" min="2" max="18" step="1"></label>
           <label>Touch button size <output></output><input data-setting="controlSize" type="range" min="0.75" max="1.35" step="0.05"></label>
           <label>Side inset <output></output><input data-setting="controlX" type="range" min="0" max="60" step="2"></label>
           <label>Vertical offset <output></output><input data-setting="controlY" type="range" min="-24" max="90" step="2"></label>
         </div>
         <button class="btn small primary" id="settings-edit-layout">Edit mobile control layout</button>
         <button class="btn small" id="settings-reset-controls">Reset touch layout &amp; sensitivity</button>
-        <p class="setting-note">Edit layout to drag and resize each control independently, then Save. Portrait and landscape have separate saved layouts. Size/offset sliders adjust the default clusters; Reset clears custom layouts too. F5 switches camera; third-person aim still originates at the player's eye.</p>
+        <p class="setting-note">Edit layout to drag and resize each control independently, then Save. Portrait and landscape have separate saved layouts. Size/offset sliders adjust the default clusters; Reset clears custom layouts too. F5 / View cycles back, front and shoulder perspectives. Zoom In toggles on mobile and is included in the editable touch layout; maximum zoom is a field-of-view reduction in degrees.</p>
       </details>
       <details><summary>Audio</summary><div class="setting-grid">
         <label>Master <output></output><input data-setting="volume" type="range" min="0" max="1" step="0.05"></label>
@@ -1181,6 +1184,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     <div class="panel" id="mods-panel" tabindex="-1">
       <div class="mod-topbar"><div><p class="eyebrow">BUILD BEYOND THE BLOCKS</p><h1 id="mods-title">Your mods <span id="mods-count"></span></h1></div><button class="btn small" id="mods-close">Done</button></div>
       <p class="mod-lead">New worlds. New rules. Your kind of game.</p>
+      <details class="mod-guide"><summary>Build beyond scripts · libraries, physics, animation &amp; WASM</summary>
+        <p>One reviewed ZIP can bundle third-party JavaScript libraries and share installed libraries through declared, versioned dependencies and package imports. Packages run only after world-level approval; permissions are reviewed per mod.</p>
+        <p>Approved APIs already cover owned physics/collision, custom entities and AI, real Three.js rendering, skeletal animation, workers, world/dimension hooks, audio, UI, resources and data networking. Optional managed extensions can run bundled WebAssembly through the same permissions, dependency lifecycle, resource limits and cleanup. No library is downloaded or executed merely by importing a ZIP.</p>
+        <p class="mod-muted">Author reference: <strong>APIs.md</strong> and <strong>docs/EXTENSION-RUNTIME.md</strong> in the project ZIP. This is the existing package/runtime system, not a second external-module installer.</p>
+      </details>
       <section class="mod-card" aria-labelledby="texture-import-title"><h2 id="texture-import-title">Texture packs</h2><p class="mod-muted">Minecraft Java resource-pack textures only. No executable mod approval needed. Missing textures keep their procedural artwork.</p>
           <div id="dropzone">Drop a Minecraft Java resource pack (.zip) here<button class="btn" id="launcher-pack-pick" type="button">Choose resource pack</button><input type="file" id="pack-file" accept=".zip" class="hidden"><div id="packstatus">No pack loaded — using procedural textures.</div></div>
       <button class="btn small" id="mods-texture-reset">Restore procedural textures</button></section>
@@ -5473,6 +5481,7 @@ const Avatar = {
     this.legs.forEach(a=>{plate(2,a,.275,.4,.275,0,-.2,0);plate(3,a,.29,.26,.34,0,-.63,-.02);});
     this.resetMotion();
     $('touch-view').onclick = () => this.toggle();
+    $('touch-zoom').onclick = () => Player.toggleZoom();
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   },
   resetMotion(){this.bodyYaw=player.yaw;this.poseTime=0;this.crouch=0;this.swim=0;this.phase=0;this.lookPitch=player.pitch;this.gaitSpeed=0;this.lastPosition=null;this.distance=4.2;},
@@ -5481,7 +5490,7 @@ const Avatar = {
       for(const mesh of parts){mesh.visible=!!armor;if(armor&&mesh.userData.armorColor!==armor.color){mesh.userData.armorColor=armor.color;mesh.material.color.set(armor.color);}}
     });
   },
-  toggle() { Settings.value.thirdPerson = !Settings.value.thirdPerson; Settings.persist(); Settings.sync(); Input.reset(); },
+  toggle() { const views=['first','back','front','shoulder'];const next=views[(views.indexOf(Settings.value.cameraPerspective)+1)%views.length];Settings.value.cameraPerspective=next;Settings.value.thirdPerson=next!=='first';Settings.persist();Settings.sync();Input.reset(); },
   cameraLimit(eye, dir, max = 4.2) {
     const ex = eye[0] + dir[0] * max, ey = eye[1] + dir[1] * max, ez = eye[2] + dir[2] * max;
     const boxes = Physics.collectBoxes(Math.min(eye[0], ex) - 0.2, Math.min(eye[1], ey) - 0.2, Math.min(eye[2], ez) - 0.2, Math.max(eye[0], ex) + 0.2, Math.max(eye[1], ey) + 0.2, Math.max(eye[2], ez) + 0.2);
@@ -5492,7 +5501,7 @@ const Avatar = {
     return max;
   },
   update(dt) {
-    const p = player, third = Settings.value.thirdPerson, active = Game.running && Game.ready && !p.dead;
+    const p = player, perspective=Settings.value.cameraPerspective|| (Settings.value.thirdPerson?'back':'first'), third=perspective!=='first', active = Game.running && Game.ready && !p.dead;
     const frame=Game.paused?0:Math.min(dt,.1),speed=Math.hypot(p.vx,p.vz),blend=1-Math.exp(-14*frame);
     this.poseTime+=frame;
     const forward=-Math.sin(p.yaw)*p.vx-Math.cos(p.yaw)*p.vz;
@@ -5509,7 +5518,7 @@ const Avatar = {
     this.lookPitch=Motion.damp(this.lookPitch,p.pitch,18,frame);
     const crouch=this.crouch,swing=Math.sin(this.phase)*Math.min(this.gaitSpeed/4,1)*.65,step=Motion.step(p,frame);
     const breathe=this.reducedMotion?0:Math.sin(this.poseTime*2.3)*.008;
-    this.root.position.set(p.x,p.y-step-crouch*.4+this.swim*.3,p.z);this.root.rotation.set(this.swim*(-Math.PI/2+p.pitch),this.bodyYaw,0,'YXZ');
+    this.root.position.set(p.x,p.y-step-crouch*.4+this.swim*.3,p.z);this.root.rotation.set(this.swim*(-Math.PI/2+p.pitch),this.bodyYaw+(Settings.value.cameraPerspective==='front'?Math.PI:0),0,'YXZ');
     this.head.rotation.set(this.lookPitch*(1-this.swim),headYaw,0);this.head.position.y=24/16-crouch+breathe;this.head.position.z=-crouch*.7;
     this.body.rotation.x=-crouch;this.body.position.z=crouch*.25;this.body.position.y=18/16-crouch*.5+breathe*.5;
     for(let i=0;i<2;i++){
@@ -5568,12 +5577,12 @@ const Avatar = {
     ShieldGuard.pose();
     const eye = Player.eye();eye[1]-=step;
     if (third && active) {
-      const look = Player.lookDir(), back = [-look[0], -look[1], -look[2]];
-      const limit = this.cameraLimit(eye, back);
-      this.distance = limit < this.distance ? limit : lerp(this.distance, limit, 1 - Math.exp(-8 * dt));
-      Game.camera.position.set(eye[0] + back[0] * this.distance, eye[1] + back[1] * this.distance, eye[2] + back[2] * this.distance);
-    } else { this.distance = 4.2; Game.camera.position.set(...eye); }
-    Game.camera.rotation.set(p.pitch, p.yaw, 0);
+      const look=Player.lookDir(),side=[Math.cos(p.yaw),0,-Math.sin(p.yaw)],front=perspective==='front',shoulder=perspective==='shoulder',back=front?look:look.map(v=>-v),offset=shoulder?.62:0,desired=shoulder?3.45:4.2;
+      const direction=[back[0]*desired+side[0]*offset,back[1]*desired,back[2]*desired+side[2]*offset],length=Math.hypot(...direction)||1,dir=direction.map(v=>v/length),limit=this.cameraLimit(eye,dir,length);
+      this.distance=limit<this.distance?limit:lerp(this.distance,limit,1-Math.exp(-8*dt));
+      Game.camera.position.set(eye[0]+dir[0]*this.distance,eye[1]+dir[1]*this.distance,eye[2]+dir[2]*this.distance);
+    } else { this.distance=4.2;Game.camera.position.set(...eye); }
+    Game.camera.rotation.set(perspective==='front'?-p.pitch:p.pitch,p.yaw+(perspective==='front'?Math.PI:0),0);
     this.root.visible = active && third && this.distance > 0.75;
   }
 };
@@ -6021,24 +6030,28 @@ const Settings = {
     High: { ...Environment.profiles.High, distance: 7, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 512, post: true },
     Ultra: { ...Environment.profiles.Ultra, distance: 9, pixelCap: 1.75, effects: true, water: true, clouds: true, shadow: 1024, post: true }
   },
-  ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 30], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
-  value: { ...Environment.profiles.Medium, attackIndicator:true, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, uiSounds: true, contextHints: true, actionReceipts: true, delayBlock: false, volumetricClouds: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
+  ranges: { vegetation:[0,2],windIntensity:[0,2],windDirection:[0,360],glassOpacity:[0.03,0.65],glassRoughness:[0,1],glassTint:[0,3],cloudQuality:[0,3],fogQuality:[0,2],heldIntensity:[0,3],heldRadius:[2,16],emissionStrength:[0,2],waterQuality:[0,2],bloom:[0,0.7],distance: [2, 30], pixelCap: [0.5, 2], sensitivity: [0.2, 3], touchSensitivity: [0.2, 3], controlSize: [0.75, 1.35], controlX: [0, 60], controlY: [-24, 90], fov: [55, 95], zoomMax:[10,55], zoomSpeed:[2,18], volume: [0, 1], effectsVolume: [0, 1], ambientVolume: [0, 1] },
+  value: { ...Environment.profiles.Medium, attackIndicator:true, windDirection:35, glassOpacity:0.16, glassRoughness:0.18, glassTint:0, heldIntensity:1.2, heldRadius:8, emissionStrength:1, preset: 'Medium', distance: 6, lod:true, pixelCap: 1.5, effects: true, water: true, clouds: true, shadow: 0, post: false, autoScale: true, adaptiveDistance: false, fpsLimit: 60, sensitivity: 1, touchSensitivity: 1, controlSize: 1, controlX: 0, controlY: 0, fov: 70, cameraPerspective:'first', zoomMax:35, zoomSpeed:8, uiSounds: true, contextHints: true, actionReceipts: true, delayBlock: false, volumetricClouds: true, autoJump: true, thirdPerson: false, volume: 0.65, effectsVolume: 0.8, ambientVolume: 0.3 },
   init() {
     if (matchMedia('(pointer: coarse)').matches) Object.assign(this.value, this.presets.Low, { preset: 'Low', volumetricClouds:false });
+    let saved=null;
     try {
-      const saved = JSON.parse(localStorage.getItem(this.key));
+      saved = JSON.parse(localStorage.getItem(this.key));
       if(saved && saved.preset in Environment.profiles) for(const [key,value]of Object.entries(Environment.profiles[saved.preset])) {
         if(!(key in saved))this.value[key]=value; // migrate old named presets, preserve explicit overrides
       }
       if (saved && typeof saved === 'object') for (const [key, value] of Object.entries(saved)) {
         if (!(key in this.value)) continue;
-        if (key in this.ranges) { if (Number.isFinite(value)) this.value[key] = clamp(value, ...this.ranges[key]); }
+        if(key==='cameraPerspective'){if(['first','back','front','shoulder'].includes(value))this.value[key]=value;}
+        else if (key in this.ranges) { if (Number.isFinite(value)) this.value[key] = clamp(value, ...this.ranges[key]); }
         else if (typeof this.value[key] === 'boolean' && typeof value === 'boolean') this.value[key] = value;
         else if (key === 'fpsLimit' && [0, 30, 60].includes(value)) this.value[key] = value;
         else if (key === 'shadow' && [0, 512, 1024].includes(value)) this.value[key] = value;
         else if (key === 'preset' && [...Object.keys(this.presets), 'Custom'].includes(value)) this.value[key] = value;
       }
     } catch (_) { /* blocked storage or invalid preferences: use device defaults */ }
+    if(!saved||!Object.prototype.hasOwnProperty.call(saved,'cameraPerspective'))this.value.cameraPerspective=this.value.thirdPerson?'back':'first';
+    this.value.thirdPerson=this.value.cameraPerspective!=='first';
     this.value.distance = Math.round(this.value.distance);
     const panel = $('settings-panel');
     if(!Mesher.advanced) for(const el of panel.querySelectorAll('[data-setting]')) {
@@ -6048,7 +6061,8 @@ const Settings = {
     }
     panel.querySelectorAll('[data-setting]').forEach(el => el.addEventListener('input', () => {
       const key = el.dataset.setting;
-      this.value[key] = el.type === 'checkbox' ? el.checked : +el.value;
+      this.value[key] = el.type === 'checkbox' ? el.checked : el.tagName==='SELECT' ? el.value : +el.value;
+      if(key==='cameraPerspective')this.value.thirdPerson=this.value.cameraPerspective!=='first';
       if(key==='delayBlock')Interaction.breaking=null;
       if (['distance', 'pixelCap', 'effects', 'water', 'clouds', 'volumetricClouds', 'shadow', 'post', ...Object.keys(Environment.profiles.Medium),'windDirection','glassOpacity','glassRoughness','glassTint','heldIntensity','heldRadius','emissionStrength'].includes(key)) this.value.preset = 'Custom';
       this.apply(); this.persist();
@@ -6431,7 +6445,8 @@ const player = {
   lastSpaceTap: 0, lastWTap: 0, damageTimer: 0, spawn: [0, 80, 0], ticksAlive: 0, lastHurtBy: ''
 };
 const Player = {
-  SENS: 0.0022, fovTarget: 70,
+  SENS: 0.0022, fovTarget: 70, zoomed:false, zoomCurrent:0,
+  toggleZoom(){this.zoomed=!this.zoomed;const button=$('touch-zoom');button.setAttribute('aria-pressed',String(this.zoomed));button.textContent=this.zoomed?'Zoom Out':'Zoom In';},
   reset(spawn) {
     Object.assign(player, { x: spawn[0], y: spawn[1], z: spawn[2], vx: 0, vy: 0, vz: 0, health: 20, hunger: 20, saturation: 5, exhaustion: 0, air: 300, fire: 0, dead: false, flying: false, sprinting: false, sneaking: false, fallStart: spawn[1], yaw: 0, pitch: 0 });
     player.spawn = spawn.slice();player.visualStep=0;player.swimming=false;player.lowPose=false;player.h=1.8;player.equipment=new Array(4).fill(null);player.offhand=[null];player.eyeHeight=1.62;player.damageTimer=0;player.hurtTimer=0;player.inWater=player.headInWater=player.inLava=player.onLadder=false;player.onGround=false;player.noStep=false;Avatar.resetMotion?.();
@@ -6545,7 +6560,8 @@ const Player = {
     } else if (p.y > p.fallStart) p.fallStart = p.y;
     if (p.sprinting && !p.flying) p.exhaustion += speed * dt * 0.1; // 0.1 per metre sprinted
     // Sprint FOV
-    this.fovTarget = Settings.value.fov + (p.sprinting ? (p.flying ? 20 : 10) : 0) - Math.max(BowDraw.charge,Fishing.charge) * 12;
+    this.zoomCurrent+=((this.zoomed?Settings.value.zoomMax:0)-this.zoomCurrent)*(1-Math.exp(-Settings.value.zoomSpeed*dt));
+    this.fovTarget = Math.max(20,Settings.value.fov + (p.sprinting ? (p.flying ? 20 : 10) : 0) - Math.max(BowDraw.charge,Fishing.charge) * 12 - this.zoomCurrent);
     if (p.hurtTimer > 0) p.hurtTimer -= dt;
   },
   gravity(dt) { return Physics.GRAVITY * dt; },
@@ -6632,6 +6648,7 @@ const Player = {
     else if (code === 'KeyW') { const now = performance.now(); if (now - p.lastWTap < 300 && p.hunger > 6) p.sprinting = true; p.lastWTap = now; }
     else if (code === 'KeyQ') Interaction.dropHeld(Input.keys.ControlLeft);
     else if (code === 'KeyF') Interaction.pickBlock();
+    else if (code === 'KeyZ') this.toggleZoom();
     else if (code === 'KeyX') this.swapHands();
     else if (code === 'KeyG') Game.toggleMode();
     else if (code === 'KeyT') Chat.open();
@@ -11325,6 +11342,9 @@ const LifeNav={
     if(LandWater.wet(o)||((o.waterLift||0)>0&&o.waterRoute)){const dx=(goal?.x??o.x)-o.x,dz=(goal?.z??o.z)-o.z;LandWater.move(o,dt,speed,dx,dz);o.path=[];o.pathTimer=0;return;}
     LandWater.dry(o);if(!goal)return;
     o.pathTimer-=dt;const moved=!o.pathGoal||Math.hypot(o.pathGoal.x-goal.x,o.pathGoal.z-goal.z)>3;
+    const drift=o.navPosition?Math.hypot(o.x-o.navPosition.x,o.z-o.navPosition.z):1;o.navPosition={x:o.x,z:o.z};
+    o.navStuck=drift<.025&&o.path?.length?(o.navStuck||0)+dt:0;
+    if(o.navStuck>.85){o.path=[];o.pathTimer=0;o.navStuck=0;if(o.onGround)o.vy=Math.max(o.vy||0,Physics.JUMP_VEL*.72);}
     if(moved||o.pathTimer<=0){const route=this.route(o,goal);if(route){o.pathTimer=1.5+o.personality.caution;o.pathGoal={x:goal.x,y:goal.y,z:goal.z};o.path=route;}}
     while(o.path?.length&&Math.hypot(o.path[0].x-o.x,o.path[0].z-o.z)<.28)o.path.shift();
     const target=o.path?.[0];if(!target){o.vx=o.vz=0;Physics.move(o,0,Physics.gravityStep(o,dt),0);return;}
