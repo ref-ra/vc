@@ -48,6 +48,17 @@ test('native Life Towns, remembered reputation, events, personalities and Rager 
    const out=LifeSites.locate('bandit_outpost'),op=LifeSites.plan(out);return {teleported,marker,active,loot:op.tiles.some(t=>t.data.slots.some(Boolean))};
   });assert.deepEqual(r,{teleported:true,marker:true,active:true,loot:true});
  });
+ await t.test('life navigation steps safely down small ledges and ragers reject treetop spawn points',async()=>{
+  const r=await page.evaluate(()=>{
+   lifeReset();world.setBlock(4,64,4,B.oak_log);world.setBlock(4,65,4,B.oak_leaves);world.setBlock(4,66,4,B.oak_leaves);
+   const treeGround=LifeNav.naturalFloor(4.5,67,4.5),nearby=LifeNav.clearNear({w:.8,h:2},{x:4.5,y:67,z:4.5},2,true,12);
+   world.setBlock(20,64,20,B.stone);const actor=lifeActor('civilian',20.5,20.5);Object.assign(actor,{x:20.5,y:65,z:20.5,onGround:true,fallStart:65});
+   const goal={x:25.5,y:64,z:20.5},route=LifeNav.route(actor,goal),dropStep=route.some(p=>p.y<65);actor.path=route;actor.pathGoal=goal;actor.pathTimer=2;let landed=false;
+   for(let i=0;i<180;i++){LifeNav.budget=100;LifeNav.move(actor,goal,.05,1.2);if(actor.x>22&&actor.onGround){landed=true;break;}}
+   return {treeGround,nearby,dropStep,landed,x:actor.x,y:actor.y,clear:!Physics.intersects(actor)};
+  });
+  assert.equal(r.treeGround,false,JSON.stringify(r));assert.ok(r.nearby&&r.nearby.y<67&&Math.hypot(r.nearby.x-4.5,r.nearby.z-4.5)>=.5,JSON.stringify(r));assert.equal(r.dropStep,true,JSON.stringify(r));assert.equal(r.landed,true,JSON.stringify(r));assert.equal(r.clear,true,JSON.stringify(r));assert.ok(Math.abs(r.y-64)<.08,JSON.stringify(r));
+ });
  await t.test('settlements contain civilians, equipped guards, real traders and guardian models, without embedded spawn positions',async()=>{
   const r=await page.evaluate(()=>{const t=lifeReset(3),list=LifeTowns.actors(t.site.id);return {kinds:[...new Set(list.map(o=>o.kind))].sort(),safe:list.every(o=>!Physics.intersects(o)),weapons:list.filter(o=>o.kind==='guard').every(o=>!!o.parts.weapon),golem:list.find(o=>o.kind==='golem').maxHealth,traits:list.every(o=>Personality.valid(o.personality))};});assert.deepEqual(r.kinds,['civilian','golem','guard','trader']);assert.ok(r.safe&&r.weapons&&r.traits);assert.equal(r.golem,100);
  });

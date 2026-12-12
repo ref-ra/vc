@@ -44,6 +44,18 @@ test('survival combat, usable content and real renderer choices',{timeout:240000
   });
   assert.deepEqual(r,{normalDamage:6,crit:true,criticalDamage:9,criticalLabel:'CRITICAL · 1.5×',criticalParticles:true,criticalVisual:true,criticalAnimation:'critical-ring-in',criticalValue:'9 DAMAGE · 1.5×',risingDamage:6,fedHeal:true,unfedNoEarlyHeal:true,unfedHeal:true,cooked:true,blue:true,nutritionReceipt:'Ate Cooked Beef · +8 hunger · +12.8 saturation',receiptBlue:true});
  });
+ await t.test('natural spawning rejects tree canopies, and ground mobs can descend safe ledges',async()=>{
+  const r=await page.evaluate(()=>{
+   resetCombat();const spots=[[8,64,8],[8,65,8],[8,66,8],[11,66,10],[13,65,10]],before=spots.map(([x,y,z])=>world.getBlock(x,y,z));
+   world.setBlock(8,64,8,B.oak_log);world.setBlock(8,65,8,B.oak_leaves);world.setBlock(8,66,8,B.oak_leaves);
+   const treeTop=world.getHeight(8,8),canopySpawn=Mobs.spawnY(8,8,MOB_TYPES.pig,treeTop,12),clearingSpawn=Mobs.spawnY(9,8,MOB_TYPES.pig);
+   world.setBlock(11,66,10,B.stone);const mob={x:10.5,y:70,z:10.5};const safeDrop=Mobs.safeAhead(mob,1,0);
+   world.setBlock(13,65,10,B.stone);mob.x=12.5;const deepDrop=Mobs.safeAhead(mob,1,0);
+   world.setBlock(20,64,20,B.stone);const walker=Mobs.spawnMob('pig',20.5,65,20.5);Object.assign(walker,{state:'wander',stateTimer:10,moveX:1,moveZ:0,onGround:true,fallStart:65});for(let i=0;i<100;i++)Mobs.update(.05);const walkedDown=walker.x>22&&walker.onGround&&Math.abs(walker.y-64)<.08;
+   spots.forEach(([x,y,z],i)=>world.setBlock(x,y,z,before[i]));world.setBlock(20,64,20,AIR);return {treeTop,canopySpawn,clearingSpawn,safeDrop,deepDrop,walkedDown,walkerX:walker.x,walkerY:walker.y};
+  });
+  assert.equal(r.canopySpawn,null,JSON.stringify(r));assert.equal(r.clearingSpawn,64,JSON.stringify(r));assert.equal(r.safeDrop,true,JSON.stringify(r));assert.equal(r.deepDrop,false,JSON.stringify(r));assert.equal(r.walkedDown,true,JSON.stringify(r));
+ });
  await t.test('indicator hides in menus/death, can be disabled, and world reset clears recovery',async()=>{
   const r=await page.evaluate(()=>{
    resetCombat();CombatFeedback.recover(.2);CombatFeedback.update(0);const visible=!$('attack-readiness').hidden;

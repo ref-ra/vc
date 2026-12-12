@@ -23,7 +23,7 @@ test('game shell suppresses browser gestures while preserving forms and scrollin
     for(const key of ['inputSelect','inputCopy'])assert.equal(r[key],false,key);
     assert.equal(r.body,'none');assert.equal(r.sourceSelect,'none');
   });
-  await t.test('world hub uses live Nether messaging, blue native-feel tabs, and no browser branding',async()=>{
+  await t.test('world hub uses live Nether messaging, game-native framing, and no browser branding',async()=>{
     const r=await page.evaluate(()=>{
       const badge=document.querySelector('#launcher-feature-copy');
       const initial=badge?.textContent;
@@ -32,8 +32,11 @@ test('game shell suppresses browser gestures while preserving forms and scrollin
       return {
       title:document.title,badge:initial,refreshed,
       browserTag:document.querySelector('.edition-tag')?.textContent,
-      tabBlue:getComputedStyle(document.querySelector('#pack-tab-builtin')).backgroundImage,
+      tabSurface:getComputedStyle(document.querySelector('#pack-tab-builtin')).backgroundImage,
       tabSelected:document.querySelector('#pack-tab-builtin').getAttribute('aria-selected'),
+      launcherDirection:getComputedStyle(document.querySelector('.launcher-rail')).gridTemplateColumns,
+      buttonShape:getComputedStyle(document.querySelector('.launcher-nav .btn')).borderRadius,
+      buttonCase:getComputedStyle(document.querySelector('.launcher-nav .btn')).textTransform,
       animation:getComputedStyle(document.querySelector('#launcher-feature-badge')).animationName,
       hubRadius:getComputedStyle(document.querySelector('#start>.world-hub')).borderRadius,
       inventoryRadius:getComputedStyle(document.querySelector('#screen-panel')).borderRadius,
@@ -45,8 +48,8 @@ test('game shell suppresses browser gestures while preserving forms and scrollin
       };
     });
     assert.equal(r.badge,'THE NETHER · PLAYABLE NOW');assert.equal(r.refreshed,'NETHER READY · 1 SAVED WORLD');assert.match(r.browserTag,/WORLD HUB/);assert.doesNotMatch(r.browserTag,/BROWSER/i);
-    assert.equal(r.tabSelected,'true');assert.notEqual(r.tabBlue,'rgba(0, 0, 0, 0)');assert.equal(r.animation,'feature-breathe');
-    assert.deepEqual([r.hubRadius,r.inventoryRadius,r.pauseRadius,r.settingsRadius],['17px','16px','22px','21px']);
+    assert.equal(r.tabSelected,'true');assert.match(r.tabSurface,/linear-gradient/);assert.equal(r.buttonShape,'0px');assert.equal(r.buttonCase,'uppercase');assert.equal(r.animation,'feature-breathe');
+    assert.deepEqual([r.hubRadius,r.inventoryRadius,r.pauseRadius,r.settingsRadius],['0px','2px','2px','2px']);
     assert.equal(r.shell,'pan-x pan-y');assert.equal(r.canvas,'none');assert.equal(r.panel,'pan-y');
   });
   await t.test('keyboard zoom, trackpad pinch and Safari gestures are blocked without consuming ordinary wheel',async()=>{

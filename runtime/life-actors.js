@@ -7,8 +7,12 @@ const Personality={
 };
 const LifeNav={
   budget:2,
+  naturalFloor(x,y,z){const def=world.getDef(floor(x),floor(y)-1,floor(z)),name=def?.name||'';return !!def?.solid&&!def.liquid&&!/(?:leaves|_log|_wood|_planks|_fence|_gate|_ladder|_scaffolding)$/.test(name);},
   clear(o,x,y,z){return world.isLoaded(floor(x),floor(z))&&!Physics.intersects({x,y,z,w:o.w,h:o.h})&&![B.water,B.lava,B.fire,B.cactus].includes(world.getBlock(floor(x),floor(y),floor(z)))&&world.isSolid(floor(x),floor(y-.05),floor(z));},
-  ground(o,x,z,near){for(const dy of [0,1,-1]){const y=floor(near)+dy;if(y>0&&y<124&&this.clear(o,x,y,z))return {x,y,z};}return null;},
+  ground(o,x,z,near,natural=false,maxDrop=3){const ys=[0,1,...Array.from({length:maxDrop},(_,i)=>-i-1)];for(const dy of ys){const y=floor(near)+dy;if(y>0&&y<124&&(!natural||this.naturalFloor(x,y,z))&&this.clear(o,x,y,z))return {x,y,z};}return null;},
+  clearNear(o,p,radius=3,natural=false,maxDrop=3){for(let r=0;r<=radius;r++)for(let i=0;i<(r?12:1);i++){const a=i*Math.PI/6,x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,point=this.ground(o,x,z,p.y,natural,maxDrop);if(point)return point;}return null;},
+
+
   route(o,goal){
     const sx=floor(o.x),sz=floor(o.z),tx=floor(goal.x),tz=floor(goal.z);
     if(this.budget<=0)return null;this.budget--;
