@@ -36,9 +36,9 @@ test('mobile layout editing, world rules, rare structures and living poses',{tim
     assert.equal(r.blocked,true);assert.equal(r.netherBlocked,true);assert.equal(r.enabledSpawner,true);assert.equal(r.rejected,true);assert.equal(r.rules,'{"structures":false,"hostiles":false}');
     await page.evaluate(()=>{Game.loop=nativeFeatureLoop;Game.loop(performance.now());});await page.waitForFunction(()=>Game.ready,null,{timeout:90000});assert.equal(await page.evaluate(()=>{Game.pause();Game.loop=()=>{};return Game.worldInfo.rules.hostiles===false&&Game.worldInfo.rules.structures===false;}),true);
   });
-  await t.test('front, back and shoulder modes position the real camera on distinct sides',async()=>{
-    const c=await page.evaluate(()=>{const wasPaused=Game.paused;Game.paused=false;Object.assign(player,{yaw:0,pitch:0,x:0,y:65,z:0});const pos=mode=>{Settings.value.cameraPerspective=mode;Settings.value.thirdPerson=mode!=='first';Avatar.update(1/60);return Game.camera.position.toArray();};const back=pos('back'),front=pos('front'),shoulder=pos('shoulder');Game.paused=wasPaused;return {back,front,shoulder};});
-    assert.ok(c.back[2]>3,JSON.stringify(c));assert.ok(c.front[2]<-3,JSON.stringify(c));assert.ok(Math.abs(c.shoulder[0])>.35,JSON.stringify(c));
+  await t.test('F5 enters front-facing third person; back and shoulder modes stay distinct',async()=>{
+    const c=await page.evaluate(()=>{const wasPaused=Game.paused;Game.paused=false;Object.assign(player,{yaw:0,pitch:0,x:0,y:65,z:0});Settings.value.cameraPerspective='first';Settings.value.thirdPerson=false;Avatar.toggle();const entered=Settings.value.cameraPerspective;const pos=mode=>{Settings.value.cameraPerspective=mode;Settings.value.thirdPerson=mode!=='first';Avatar.update(1/60);return Game.camera.position.toArray();};const front=pos('front'),facing=Avatar.root.rotation.y,back=pos('back'),shoulder=pos('shoulder');Game.paused=wasPaused;return {entered,front,back,shoulder,facing};});
+    assert.equal(c.entered,'front');assert.ok(c.front[2]<-3,JSON.stringify(c));assert.ok(c.back[2]>3,JSON.stringify(c));assert.ok(Math.abs(c.shoulder[0])>.35,JSON.stringify(c));assert.ok(Math.abs(Math.abs(c.facing)-Math.PI)<.2,JSON.stringify(c));
     await page.evaluate(()=>EngineWorkers.shutdown());
   });
   await t.test('all thirty-four structures build valid bounded blocks/loot, rarity and generation are deterministic, disabled means none',async()=>{

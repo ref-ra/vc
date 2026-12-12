@@ -1159,7 +1159,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
         </div>
         <button class="btn small primary" id="settings-edit-layout">Edit mobile control layout</button>
         <button class="btn small" id="settings-reset-controls">Reset touch layout &amp; sensitivity</button>
-        <p class="setting-note">Edit layout to drag and resize each control independently, then Save. Portrait and landscape have separate saved layouts. Size/offset sliders adjust the default clusters; Reset clears custom layouts too. F5 / View cycles back, front and shoulder perspectives. Zoom In toggles on mobile and is included in the editable touch layout; maximum zoom is a field-of-view reduction in degrees.</p>
+        <p class="setting-note">Edit layout to drag and resize each control independently, then Save. Portrait and landscape have separate saved layouts. Size/offset sliders adjust the default clusters; Reset clears custom layouts too. F5 / View enters front-facing third person, then cycles back, shoulder and first person. Zoom In toggles on mobile and is included in the editable touch layout; maximum zoom is a field-of-view reduction in degrees.</p>
       </details>
       <details><summary>Audio</summary><div class="setting-grid">
         <label>Master <output></output><input data-setting="volume" type="range" min="0" max="1" step="0.05"></label>
@@ -5490,7 +5490,7 @@ const Avatar = {
       for(const mesh of parts){mesh.visible=!!armor;if(armor&&mesh.userData.armorColor!==armor.color){mesh.userData.armorColor=armor.color;mesh.material.color.set(armor.color);}}
     });
   },
-  toggle() { const views=['first','back','front','shoulder'];const next=views[(views.indexOf(Settings.value.cameraPerspective)+1)%views.length];Settings.value.cameraPerspective=next;Settings.value.thirdPerson=next!=='first';Settings.persist();Settings.sync();Input.reset(); },
+  toggle() { const views=['first','front','back','shoulder'];const next=views[(views.indexOf(Settings.value.cameraPerspective)+1)%views.length];Settings.value.cameraPerspective=next;Settings.value.thirdPerson=next!=='first';Settings.persist();Settings.sync();Input.reset(); },
   cameraLimit(eye, dir, max = 4.2) {
     const ex = eye[0] + dir[0] * max, ey = eye[1] + dir[1] * max, ez = eye[2] + dir[2] * max;
     const boxes = Physics.collectBoxes(Math.min(eye[0], ex) - 0.2, Math.min(eye[1], ey) - 0.2, Math.min(eye[2], ez) - 0.2, Math.max(eye[0], ex) + 0.2, Math.max(eye[1], ey) + 0.2, Math.max(eye[2], ez) + 0.2);
