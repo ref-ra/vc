@@ -12,7 +12,7 @@ test('launcher has one creation entry and separate responsive setup/packs views'
     await visible(true,false,false);assert.equal(await page.getByRole('button',{name:'+ New world',exact:true}).count(),1);assert.equal(await page.locator('#btn-play').isVisible(),false);assert.equal(await page.locator('#dropzone').isVisible(),false);assert.equal(await page.locator('#btn-continue').isDisabled(),true);
     assert.equal(await page.locator('#launcher-home').getAttribute('aria-current'),'page');
     assert.match(await page.locator('#worlds-new').evaluate(e=>getComputedStyle(e).backgroundImage),/56, 185, 235/);
-    assert.equal(await page.locator('#start>.panel').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(17, 28, 34)');
+    const hubStyle=await page.locator('#start>.panel').evaluate(e=>({background:getComputedStyle(e).backgroundImage,radius:getComputedStyle(e).borderRadius}));assert.match(hubStyle.background,/linear-gradient/);assert.equal(hubStyle.radius,'24px');
   });
   await t.test('New world opens setup only; type/mode hints update; cancel/back/Escape do not create worlds',async()=>{
     await page.locator('#worlds-new').click();await visible(false,true,false);await page.locator('#world-name').fill('Unfinished idea');await page.locator('#world-type').selectOption('flat');await page.locator('#mode-select').selectOption('creative');assert.equal(await page.locator('#setup-preview-title').innerText(),'Room to build');assert.match(await page.locator('#setup-mode-hint').innerText(),/Unlimited blocks/);

@@ -32,7 +32,7 @@ test('survival combat, usable content and real renderer choices',{timeout:240000
  await t.test('falling jump attacks crit for 1.5x and exclusions stay ordinary; saturation rewards cooked food',async()=>{
   const r=await page.evaluate(()=>{
    resetCombat();const ordinary=Mobs.spawnMob('zombie',.5,64,-2);Interaction.attack(ordinary);const normalDamage=20-ordinary.health;
-   resetCombat();const falling=Mobs.spawnMob('zombie',.5,64,-2);player.onGround=false;player.vy=-2;player.fallStart=65;const crit=Interaction.attack(falling);CombatFeedback.update(0);const criticalDamage=20-falling.health,criticalLabel=$('attack-readiness').textContent,criticalParticles=Particles.n>0;
+   resetCombat();const falling=Mobs.spawnMob('zombie',.5,64,-2);player.onGround=false;player.vy=-2;player.fallStart=65;const crit=Interaction.attack(falling);CombatFeedback.update(0);const criticalDamage=20-falling.health,criticalLabel=$('attack-readiness').textContent,criticalParticles=Particles.n>0,criticalVisual=$('critical-hit-fx').classList.contains('show')&&getComputedStyle($('critical-hit-fx')).opacity==='1',criticalAnimation=getComputedStyle(document.querySelector('.critical-hit-ring')).animationName,criticalValue=$('critical-hit-value').textContent;
    resetCombat();const rising=Mobs.spawnMob('zombie',.5,64,-2);player.onGround=false;player.vy=3;player.fallStart=64;Interaction.attack(rising);const risingDamage=20-rising.health;
    resetCombat();player.health=10;player.hunger=20;player.saturation=20;for(let i=0;i<40;i++)Player.tick();const fedHeal=player.health===11;
    player.health=10;player.hunger=20;player.saturation=0;player.exhaustion=0;player.regenTimer=0;for(let i=0;i<40;i++)Player.tick();const unfedNoEarlyHeal=player.health===10;for(let i=0;i<40;i++)Player.tick();const unfedHeal=player.health===11;
@@ -40,9 +40,9 @@ test('survival combat, usable content and real renderer choices',{timeout:240000
    HUD.drawBars();const ctx=$('bars').getContext('2d'),pixels=ctx.getImageData(0,0,364,40).data;let blue=false;for(let i=0;i<pixels.length;i+=4)if(pixels[i+2]>pixels[i]+35&&pixels[i+2]>pixels[i+1]+15&&pixels[i+2]>130){blue=true;break;}
    resetCombat();player.hunger=10;player.saturation=0;player.inventory[0]={name:'cooked_beef',count:1};Input.buttons[2]=true;Interaction.eatTimer=0;Interaction.update(1.61);
    const nutritionReceipt=$('msgs').lastElementChild?.textContent,receiptBlue=$('msgs').lastElementChild?.classList.contains('nutrition-receipt');
-   return {normalDamage,crit,criticalDamage,criticalLabel,criticalParticles,risingDamage,fedHeal,unfedNoEarlyHeal,unfedHeal,cooked,blue,nutritionReceipt,receiptBlue};
+   return {normalDamage,crit,criticalDamage,criticalLabel,criticalParticles,criticalVisual,criticalAnimation,criticalValue,risingDamage,fedHeal,unfedNoEarlyHeal,unfedHeal,cooked,blue,nutritionReceipt,receiptBlue};
   });
-  assert.deepEqual(r,{normalDamage:6,crit:true,criticalDamage:9,criticalLabel:'CRITICAL · 1.5×',criticalParticles:true,risingDamage:6,fedHeal:true,unfedNoEarlyHeal:true,unfedHeal:true,cooked:true,blue:true,nutritionReceipt:'Ate Cooked Beef · +8 hunger · +12.8 saturation',receiptBlue:true});
+  assert.deepEqual(r,{normalDamage:6,crit:true,criticalDamage:9,criticalLabel:'CRITICAL · 1.5×',criticalParticles:true,criticalVisual:true,criticalAnimation:'critical-ring-in',criticalValue:'9 DAMAGE · 1.5×',risingDamage:6,fedHeal:true,unfedNoEarlyHeal:true,unfedHeal:true,cooked:true,blue:true,nutritionReceipt:'Ate Cooked Beef · +8 hunger · +12.8 saturation',receiptBlue:true});
  });
  await t.test('indicator hides in menus/death, can be disabled, and world reset clears recovery',async()=>{
   const r=await page.evaluate(()=>{

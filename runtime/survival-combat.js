@@ -79,9 +79,16 @@ const ShieldGuard = {
 const CombatFeedback = {
   duration:.32, blocked:0, critical:0,
   recover(seconds){Interaction.attackCooldown=seconds;this.duration=seconds;},
-  criticalHit(){this.critical=.85;},
+  criticalHit(damage){
+    this.critical=1.15;
+    const fx=$('critical-hit-fx'),value=$('critical-hit-value');
+    if(fx&&value){value.textContent=Number.isFinite(damage)?`${Number(damage.toFixed(1))} DAMAGE · 1.5×`:'1.5× DAMAGE';fx.classList.remove('show');void fx.offsetWidth;fx.classList.add('show');}
+    const crosshair=$('crosshair');crosshair?.classList.remove('critical');if(crosshair){void crosshair.offsetWidth;crosshair.classList.add('critical');}
+  },
   update(dt) {
-    this.blocked=Math.max(0,this.blocked-dt);this.critical=Math.max(0,this.critical-dt);
+    this.blocked=Math.max(0,this.blocked-dt);
+    const wasCritical=this.critical>0;this.critical=Math.max(0,this.critical-dt);
+    if(wasCritical&&this.critical<=0){$('critical-hit-fx')?.classList.remove('show');$('crosshair')?.classList.remove('critical');}
     const active=Input.active(),guard=ShieldGuard.hand(),remaining=Math.max(0,Interaction.attackCooldown);
     const visible=Settings.value.attackIndicator&&active&&(remaining>0||Interaction.targetMob||Interaction.targetRuntime||guard||this.blocked>0||this.critical>0);
     const element=$('attack-readiness');element.hidden=!visible;

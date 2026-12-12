@@ -8,7 +8,7 @@ This is a native game update, not a mod ZIP. Existing worlds, controls, runtime 
 
 A compact bar below the crosshair shows **Recovering → Ready** using the actual native attack recovery. Axes recover in 0.5 seconds, other native melee attacks in 0.32 seconds; bow release has its existing 0.2-second recovery. Switching tools during recovery does not change the bar's original duration or bypass the cooldown. It appears while recovering or aiming at an attackable entity, and also displays Guard/Blocked shield feedback. It hides during menus, inactive input and death. Settings includes an **Attack cooldown indicator** toggle.
 
-A deliberate jump attack becomes a **critical strike** when the hit lands during the falling phase: native mob damage is multiplied by 1.5, with a short blue CRITICAL · 1.5× readout and matching particles. The indicator reports the real cooldown and the critical confirmation; it does not add a charge-to-damage formula or change mining speed. Sprinting, swimming, flying, creative attacks and hits made on the way up are not critical. Hold-to-attack behavior remains, and the readiness bar is distinct from block-breaking progress.
+A deliberate jump attack becomes a **critical strike** when the hit lands during the falling phase: native mob damage is multiplied by 1.5. A center-screen animated CRITICAL HIT seal, damage multiplier, crosshair flash and bright particles make success unmistakable; the readiness bar also confirms it. Sprinting, swimming, flying and creative attacks do not qualify. Hold-to-attack behavior remains, and the readiness bar is distinct from block-breaking progress.
 
 ## Shield
 
