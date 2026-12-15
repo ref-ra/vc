@@ -67,7 +67,8 @@ const Structures = {
     const ox=c.cx*16+8,oz=c.cz*16+8,put=(x,h,z,id,meta=0)=>{if(!Number.isInteger(id)||!Blocks.byId[id])throw Error('Unknown structure block in '+kind+': '+id);if(Math.abs(x)>6||Math.abs(z)>6||h+y<1||h+y>=127)throw Error('Structure exceeded footprint');const p={x:ox+x,y:y+h,z:oz+z,id,meta};plan.set(p.x+','+p.y+','+p.z,p);};
     const box=(x0,h0,z0,x1,h1,z1,id)=>{for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++)for(let h=h0;h<=h1;h++)put(x,h,z,id);};
     const floorPad=(rad=3,block=B.cobblestone)=>{for(let x=-rad;x<=rad;x++)for(let z=-rad;z<=rad;z++){put(x,-1,z,block);for(let h=-2;h>=-4;h--){if(world.isSolid(ox+x,y+h,oz+z))break;put(x,h,z,block);}}};
-    const loot=(x,h,z,rich=false)=>{put(x,h,z,B.chest);tiles.push({x:ox+x,y:y+h,z:oz+z,tile:{type:'chest',slots:Terrain.lootChest(r,rich?'portal':'discovery')}});};
+    const region=world.getBiome(ox,oz);
+    const loot=(x,h,z,rich=false)=>{put(x,h,z,B.chest);tiles.push({x:ox+x,y:y+h,z:oz+z,tile:{type:'chest',slots:Terrain.lootChest(r,rich?'portal':'discovery',region)}});};
     const post=(x,z,h=4,block=B.oak_log)=>box(x,0,z,x,h-1,z,block);
     const room=(wall=B.oak_planks,roof=B.spruce_planks)=>{floorPad();box(-3,0,-3,3,3,3,wall);box(-2,0,-2,2,3,2,AIR);for(let h=0;h<4;h++)box(-4+h,4+h,-4,4-h,4+h,4,roof);
       for(const x of [-3,3])for(const z of [-3,3])post(x,z,4,B.oak_log);

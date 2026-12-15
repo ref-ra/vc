@@ -1,17 +1,115 @@
 /* Sparse negative-Y ocean extension. Reuses native 128-cell meshing jobs and
    materials; pure water/solid sections are implicit, never giant dense columns. */
 const DeepOcean={
-  MIN_Y:-2048,edits:new Map(),sections:new Map(),columns:new Map(),lightFields:new Map(),tileKeys:new Set(),randomKeys:new Set(),serial:0,
+  MIN_Y:-8192,edits:new Map(),sections:new Map(),columns:new Map(),lightFields:new Map(),tileKeys:new Set(),randomKeys:new Set(),serial:0,siteCache:new Map(),featureCells:new Map(),testSites:new Map(),voidRadius:4096,caveChance:1/32,busy:false,
   enabled(){return VoxelRuntime.dimensions.active==='engine:overworld'&&!!Terrain.nCont&&Terrain.worldType!=='flat';},
   init(){Events.on('tick',()=>this.tick());Events.on('worldReset',()=>this.reset());Events.on('atlasRebuilt',()=>this.clearMeshes());},
   key(x,y,z){return x+','+y+','+z;},
   column(x,z){
-    if(this.seed!==Terrain.seed){this.columns.clear();this.seed=Terrain.seed;}
+    if(this.seed!==Terrain.seed){this.columns.clear();this.siteCache.clear();this.featureCells.clear();this.testSites.clear();this.seed=Terrain.seed;}
     x=floor(x);z=floor(z);const key=x+','+z;let c=this.columns.get(key);
     if(!c){c=Terrain.sample(x,z);if(this.columns.size>60000)this.columns.clear();this.columns.set(key,c);}return c;
   },
+  siteRegion(rx,rz,force=false){
+    if(this.seed!==Terrain.seed){this.columns.clear();this.siteCache.clear();this.featureCells.clear();this.testSites.clear();this.seed=Terrain.seed;}
+    const key=rx+','+rz;if(this.testSites.has(key))return this.testSites.get(key);if(!force&&this.siteCache.has(key))return this.siteCache.get(key);
+    const trench=Terrain.trenchRegion(rx,rz);if(!trench){if(!force){this.siteCache.set(key,null);if(this.siteCache.size>512)this.siteCache.delete(this.siteCache.keys().next().value);}return null;}
+    const roll=new Rand(hashString(Terrain.seed+':abyss-seam:v1:'+rx+':'+rz));if(!force&&!roll.chance(this.caveChance)){this.siteCache.set(key,null);return null;}
+    // Enter from the long axis of an existing Mariana trench. The first viable
+    // negative-Y floor point is the unobtrusive cave mouth; no marker is placed.
+    let start=null;
+    for(let i=0;i<8&&!start;i++){
+      const a=trench.angle+Math.PI/2+i*Math.PI/4,x=trench.cx+Math.cos(a)*trench.b*.86,z=trench.cz+Math.sin(a)*trench.b*.86,s=Terrain.sample(x,z);
+      if(s.biome===BIO_TRENCH&&s.h<-16&&s.h>trench.floor+160)start={x:floor(x),y:s.h-1,z:floor(z)};
+    }
+    if(!start){if(force)return null;this.siteCache.set(key,null);return null;}
+    const site={key,rx,rz,trench,start,center:{x:floor(trench.cx),z:floor(trench.cz)},exitY:trench.floor-64,voidRadius:this.voidRadius,pathColumns:null};
+    if(!force){this.siteCache.set(key,site);if(this.siteCache.size>512)this.siteCache.delete(this.siteCache.keys().next().value);}
+    return site;
+  },
+  ensureCave(site){
+    if(site.pathColumns)return site.pathColumns;
+    const dx=site.center.x-site.start.x,dz=site.center.z-site.start.z,length=Math.hypot(dx,dz),ux=dx/(length||1),uz=dz/(length||1),px=-uz,pz=ux;
+    const phase=new Rand(hashString(site.key+':passage')).next()*Math.PI*2,steps=Math.ceil(length/2),columns=new Map();
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,wave=Math.sin(t*Math.PI*13+phase)*26*Math.sin(Math.PI*t)+Math.sin(t*Math.PI*5+phase*.7)*11*Math.sin(Math.PI*t),x=site.start.x+dx*t+px*wave,z=site.start.z+dz*t+pz*wave,ground=this.column(x,z).h,descent=smoothstep(.78,1,t);
+      const y=i===0?ground-1:Math.min(ground-3,lerp(ground-3,site.exitY,descent));
+      for(let ax=-3;ax<=3;ax++)for(let az=-3;az<=3;az++)if(ax*ax+az*az<=8){const k=(floor(x)+ax)+','+(floor(z)+az),lo=floor(y-2),hi=Math.ceil(y+2),old=columns.get(k);if(old){old[0]=Math.min(old[0],lo);old[1]=Math.max(old[1],hi);}else columns.set(k,[lo,hi]);}
+    }
+    const sections=new Set();for(const [key,band]of columns){const [x,z]=key.split(',').map(Number);for(let cy=Math.floor(band[0]/128);cy<=Math.floor(band[1]/128);cy++)sections.add((x>>4)+','+cy+','+(z>>4));}
+    site.pathColumns=columns;site.pathSections=sections;return columns;
+  },
+  featureSites(x,z){
+    const gx=floor(x/128),gz=floor(z/128),key=gx+','+gz;if(this.featureCells.has(key))return this.featureCells.get(key);
+    const rx=floor(x/4096),rz=floor(z/4096),sites=[];
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const s=this.siteRegion(rx+dx,rz+dz);if(s&&Math.hypot(s.center.x-x,s.center.z-z)<=s.voidRadius+128)sites.push(s);}
+    if(this.featureCells.size>1024)this.featureCells.clear();this.featureCells.set(key,sites);return sites;
+  },
+  caveColumn(site,x,z,y){const band=this.ensureCave(site).get(x+','+z);return !!band&&y>=band[0]&&y<=band[1];},
+  voidAt(site,x,y,z){const dx=x-site.center.x,dz=z-site.center.z;return y<=site.trench.floor-64&&dx*dx+dz*dz<=site.voidRadius*site.voidRadius;},
+  naturalSiteAt(rx,rz){return this.siteRegion(rx,rz);},
+  nearestSite(radius=24,force=false){
+    if(!this.enabled())throw Error('Ocean void caves require an infinite Overworld.');
+    const rx=floor(player.x/4096),rz=floor(player.z/4096),found=[];
+    for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++){const s=this.siteRegion(rx+dx,rz+dz,force);if(s)found.push(s);}
+    const site=found.sort((a,b)=>Math.hypot(a.start.x-player.x,a.start.z-player.z)-Math.hypot(b.start.x-player.x,b.start.z-player.z))[0]||null;
+    if(force&&site){this.testSites.set(site.key,site);this.featureCells.clear();this.serial++;this.clearMeshes();}
+    return site;
+  },
+  visit(site){
+    if(this.busy||Survey.busy)throw Error('Ocean cave preparation is already running.');
+    this.busy=true;const token=++Survey.serial,epoch=world.epoch;
+    Survey.pending=(async()=>{try{await Survey.warm(site.start.x,site.start.z,token,epoch);if(token!==Survey.serial||epoch!==world.epoch)throw Error('Ocean cave travel cancelled.');
+      Watercraft.leave(false);RagerMount.leave(false);Fishing.cancel();Input.reset();Object.assign(player,{x:site.start.x+.5,y:site.start.y-1,z:site.start.z+.5,vx:0,vy:0,vz:0,fallStart:site.start.y,visualStep:0,onGround:false,inWater:false,headInWater:false});Avatar.resetMotion();ChunkManager.needsScan=true;Survey.sync();return true;
+      }catch(error){if(epoch===world.epoch){HUD.message(error.message);Chat.add('error',error.message);}return false;}finally{this.busy=false;Survey.pending=null;Survey.busy=false;}})();Survey.busy=true;return 'Preparing cave entrance…';
+  },
+  command(args=[]){
+    if(args.length>1||args.length===1&&!['locate','generate','info','reset'].includes(args[0]))throw Error('Use /oceanvoid [locate|generate|info|reset].');
+    const action=args[0]||'visit';
+    if(action==='info'){
+      const site=this.featureSites(player.x,player.z).find(s=>this.voidAt(s,floor(player.x),floor(player.y),floor(player.z))||this.caveColumn(s,floor(player.x),floor(player.z),floor(player.y)));
+      return site?'Abyss seam active · same Overworld coordinates · cave '+site.start.x+' / '+site.start.y+' / '+site.start.z+' · depth '+Math.max(0,SEA_LEVEL+1-player.y).toFixed(0)+' · lower world limit '+this.MIN_Y+' · cave columns '+this.ensureCave(site).size+'.':'No special cave/void volume at your position · coordinates '+Survey.coordinates()+'.';
+    }
+    if(action==='reset'){
+      if(!this.testSites.size)return 'No test-generated ocean caves to reset.';
+      const prior=[...this.testSites.values()];this.testSites.clear();this.featureCells.clear();this.clearMeshes();this.serial++;
+      for(const s of prior){const px=floor(player.x),py=floor(player.y),pz=floor(player.z);if(this.voidAt(s,px,py,pz)||this.caveColumn(s,px,pz,py)){player.y=SEA_LEVEL+3;player.vx=player.vy=player.vz=0;player.onGround=false;player.inWater=false;player.headInWater=false;Avatar.resetMotion();ChunkManager.needsScan=true;break;}}
+      return 'Test cave overlays cleared; native terrain, saved edits and the natural cave rarity are unchanged.';
+    }
+    const site=action==='generate'?this.nearestSite(24,true):this.nearestSite(24,false);
+    if(!site)throw Error(action==='generate'?'No eligible seeded Mariana trench in the bounded test search. Try a different seed or move to another region.':'No natural abyss cave found in this bounded search. Try /oceanvoid generate for a deterministic test cave.');
+    if(action==='locate')return 'Nearest special cave entrance: '+site.start.x+' / '+site.start.y+' / '+site.start.z+' · '+Math.hypot(site.start.x-player.x,site.start.z-player.z).toFixed(0)+' blocks away. No marker is placed. Use /oceanvoid to begin at the entrance.';
+    return this.visit(site);
+  },
   lightFactor(depth){return .015+.985*(1-smoothstep(1000,1950,depth));},
-  baseBlock(x,y,z){if(y<this.MIN_Y)return B.bedrock;const c=this.column(x,z);if(y>c.h)return B.water;if(y===this.MIN_Y)return B.bedrock;return y>c.h-3?B.gravel:y%29<3?B.granite:B.stone;},
+  baseBlock(x,y,z){
+    if(y<this.MIN_Y||y===this.MIN_Y)return B.bedrock;
+    const c=this.column(x,z);
+    for(const site of this.featureSites(x,z)){
+      if(this.voidAt(site,x,y,z)||this.caveColumn(site,x,z,y))return B.water;
+    }
+    if(y>c.h)return B.water;
+    const depth=c.h-y,noise=Terrain.nDetail.noise2(x*.018,z*.018),grain=Terrain.nDetail.noise2(x*.061+71,z*.061-31);
+    if(depth<3){
+      if(c.marine==='hadal')return noise>.15?B.basalt:B.marine_sediment;
+      if(c.marine==='abyssal'||c.marine==='rise')return grain>.28?B.silt:B.mudstone;
+      if(c.marine==='ridge'||c.marine==='seamount')return noise>.15?B.basalt:B.granite;
+      if(c.marine==='canyon')return B.shale;
+      if(c.marine==='reef'||c.marine==='guyot')return B.limestone;
+      if(c.biome===BIO_DEEP_OCEAN)return grain>.28?B.silt:B.gravel;
+      return grain>.48?B.limestone:noise>.12?B.sand:B.marine_sediment;
+    }
+    if(c.marine==='hadal'){if(depth<48)return noise>.05?B.basalt:B.shale;return depth%173<31?B.basalt:depth%71<18?B.shale:B.mudstone;}
+    if(c.marine==='ridge'||c.marine==='seamount')return depth%97<36?B.basalt:B.granite;
+    if(c.marine==='canyon')return depth%67<22?B.shale:B.mudstone;
+    if(c.marine==='reef'||c.marine==='guyot')return depth%83<28?B.limestone:B.sandstone;
+    if(c.marine==='abyssal'||c.marine==='rise'||c.marine==='kelp')return depth%121<22?B.limestone:depth%53<16?B.mudstone:depth%41<10?B.silt:B.stone;
+    if(c.biome===BIO_TRENCH)return depth%173<31?B.basalt:depth%71<18?B.shale:B.mudstone;
+    if(c.biome===BIO_DEEP_OCEAN)return depth%121<22?B.limestone:depth%53<16?B.mudstone:depth%41<10?B.silt:B.stone;
+    if(depth%83<18)return B.sandstone;
+    if(depth%37<12)return B.granite;
+    return B.stone;
+  },
   getBlock(x,y,z){if(!this.enabled())return AIR;return this.edits.get(this.key(x,y,z))?.id??this.baseBlock(x,y,z);},
   getMeta(x,y,z){return this.edits.get(this.key(x,y,z))?.meta||0;},
   skyAt(x,y,z,id,col){
@@ -83,12 +181,13 @@ const DeepOcean={
   },
   dispose(s){if(s.job)s.job.cancel();for(const mesh of s.meshes||[]){mesh.parent?.remove(mesh);mesh.geometry.dispose();}},
   clearMeshes(){for(const s of this.sections.values())this.dispose(s);this.sections.clear();},
-  reset(){this.clearMeshes();this.edits.clear();this.columns.clear();this.lightFields.clear();this.tileKeys.clear();this.randomKeys.clear();this.serial++;},
+  reset(){this.clearMeshes();this.edits.clear();this.columns.clear();this.siteCache.clear();this.featureCells.clear();this.testSites.clear();this.lightFields.clear();this.tileKeys.clear();this.randomKeys.clear();this.serial++;},
   needed(cx,cy,cz){
     const low=cy*128,high=low+127;let min=Infinity,max=-Infinity;
     for(const [dx,dz]of [[-1,-1],[16,-1],[-1,16],[16,16],[8,8]]){const h=this.column(cx*16+dx,cz*16+dz).h;min=Math.min(min,h);max=Math.max(max,h);}
     if(max>=low-8&&min<=high+8)return true;
     for(const e of this.edits.values())if(Math.abs(e.x-(cx*16+8))<24&&Math.abs(e.z-(cz*16+8))<24&&Math.abs(e.y-(cy*128+64))<80)return true;
+    const key=cx+','+cy+','+cz;for(const site of this.featureSites(cx*16+8,cz*16+8))if(this.ensureCave(site)&&site.pathSections.has(key))return true;
     return false;
   },
   payload(s){
@@ -98,7 +197,7 @@ const DeepOcean={
       const wx=ox+x,wz=oz+z,col=this.column(wx,wz);
       for(let y=-1;y<=128;y++){
         const wy=oy+y,i=pidx(x,y,z),edit=this.edits.get(this.key(wx,wy,wz));let id=edit?.id;
-        if(id===undefined)id=wy>=0?world.getBlock(wx,wy,wz):wy<this.MIN_Y?B.bedrock:wy>col.h?B.water:wy>col.h-3?B.gravel:wy%29<3?B.granite:B.stone;
+        if(id===undefined)id=wy>=0?world.getBlock(wx,wy,wz):this.baseBlock(wx,wy,wz);
         pb[i]=id;pm[i]=edit?.meta||0;ps[i]=wy>=0?world.getSky(wx,wy,wz):this.skyAt(wx,wy,wz,id,col);
         if(field)pl[i]=field.light[field.index(wx-field.ox,wy-field.oy,wz-field.oz)];
       }

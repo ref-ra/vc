@@ -13,7 +13,7 @@ test('environment: edit correctness, item models, materials and bounded GPU pass
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||await binary.executablePath(),args:binary.args,headless:true});t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:640,height:360},hasTouch:true});
-  await context.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+  await context.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(e.type()==='error'&&/shader|WebGL|THREE\./i.test(e.text()))errors.push(e.text());});
   await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>Environment.actorLight&&Avatar.root);
@@ -219,7 +219,7 @@ test('environment: edit correctness, item models, materials and bounded GPU pass
         if(gl&&type==='webgl'&&!gl.budgetPatched){const param=gl.getParameter.bind(gl);gl.getParameter=p=>p===gl.MAX_FRAGMENT_UNIFORM_VECTORS?32:param(p);gl.budgetPatched=true;}return gl;
       };
     });
-    await low.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+    await low.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
     const lp=await low.newPage();lp.on('pageerror',e=>errors.push(e.message));lp.on('console',e=>{if(e.type()==='error'&&/shader|WebGL|THREE\./i.test(e.text()))errors.push(e.text());});
     await lp.goto(`http://127.0.0.1:${server.address().port}`);await lp.waitForFunction(()=>Environment.actorLight);
     const r=await lp.evaluate(()=>{

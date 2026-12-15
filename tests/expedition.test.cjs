@@ -7,7 +7,7 @@ test('Expedition: unrestricted ocean swimming, articulated wildlife, useful gear
  const page=await browser.newPage({viewport:{width:1100,height:800},hasTouch:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(/Shader Error|VALIDATE_STATUS|NaN/.test(e.text()))errors.push(e.text());});
  if(offline)for(const scheme of ['http','https'])await page.route(scheme+'://**',r=>{errors.push('Unexpected offline request: '+r.request().url());r.abort();});
- else await page.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+ else await page.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
  await page.goto(offline?require('node:url').pathToFileURL(path.join(__dirname,'../releases/voxelcraft-offline.html')).href:'http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>Avatar.root&&ModPackages.ready&&Expedition.status);
  await page.evaluate(()=>{
   Game.loop=()=>{};Settings.setDistance(2);Game.start('expedition',null,{type:'flat',rules:{structures:false,hostiles:false}});Game.ready=true;Game.paused=false;TouchControls.enabled=true;

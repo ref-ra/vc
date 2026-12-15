@@ -8,7 +8,7 @@ test('native actor darkness, input-safe local chat, useful built-in packs and ne
   const server=createServer((q,r)=>{r.setHeader('Content-Type','text/html');r.end(q.url==='/'?html:'');});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||await binary.executablePath(),args:binary.args,headless:true});t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:1100,height:800}});
-  const route=async c=>c.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));await route(context);
+  const route=async c=>c.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));await route(context);
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(e.type()==='error'&&/WebGL|shader|THREE\./i.test(e.text()))errors.push(e.text());});
   const url=`http://127.0.0.1:${server.address().port}`;await page.goto(url);await page.waitForFunction(()=>BuiltinPacks.initialized&&ControlLayout.initialized);await page.evaluate(()=>{Game.loop=()=>{};});
   await t.test('Packs styles compile, select exclusively, persist and restore without altering quality settings',async()=>{

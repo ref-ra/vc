@@ -51,7 +51,7 @@ test("multi-language extension foundation", { timeout: 180000 }, async (t) => {
           ? "three/build/three.min.js"
           : "jszip/dist/jszip.min.js",
       ),
-      contentType: "application/javascript",
+      contentType: "application/javascript", headers: { 'Access-Control-Allow-Origin': '*' },
     }),
   );
   const errors = [];
@@ -782,7 +782,7 @@ test("multi-language extension foundation", { timeout: 180000 }, async (t) => {
               : "jszip/dist/jszip.min.js",
           ),
           contentType: "application/javascript",
-          headers: { "Cross-Origin-Resource-Policy": "cross-origin" },
+          headers: { 'Access-Control-Allow-Origin': '*', "Cross-Origin-Resource-Policy": "cross-origin" },
         }),
       );
       await p.goto(

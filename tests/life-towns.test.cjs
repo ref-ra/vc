@@ -5,7 +5,7 @@ test('native Life Towns, remembered reputation, events, personalities and Rager 
  const server=createServer((q,r)=>{r.setHeader('Content-Type','text/html');r.end(q.url==='/'?html:'');});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
  const browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:1100,height:760},hasTouch:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(/Shader Error|VALIDATE_STATUS/.test(e.text()))errors.push(e.text());});
- await page.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+ await page.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>ModPackages.ready&&Avatar.root);await page.evaluate(()=>{
   Game.loop=()=>{};Game.start('life-test',null,{type:'flat',rules:{structures:true,hostiles:true}});Game.running=Game.ready=true;Game.paused=false;TouchControls.enabled=true;
   window.lifeReset=(variant=0,kind='life_town')=>{

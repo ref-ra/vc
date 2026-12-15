@@ -8,7 +8,7 @@ test('survival combat, usable content and real renderer choices',{timeout:240000
  const url='http://127.0.0.1:'+server.address().port,errors=[];
  const setup=async p=>{
   p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(/Shader Error|VALIDATE_STATUS/.test(e.text()))errors.push(e.text());});
-  await p.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+  await p.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
  };
  const page=await browser.newPage({viewport:{width:1000,height:740},hasTouch:true});await setup(page);await page.goto(url);await page.waitForFunction(()=>ModPackages.ready&&Avatar.root);
  await page.evaluate(()=>{

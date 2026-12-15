@@ -5,7 +5,7 @@ test('demand-driven rendering: real pass counts, unchanged pixels, consumers and
  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');assert.ok(html.includes(fs.readFileSync(path.join(__dirname,'../runtime/render-pipeline.js'),'utf8')));
  const server=createServer((q,r)=>{if(q.url!=='/'){r.writeHead(404);r.end();return;}r.end(html);});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
  const browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});t.after(()=>browser.close());
- const route=p=>p.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+ const route=p=>p.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
  const page=await browser.newPage({viewport:{width:640,height:360},hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(/Shader Error|VALIDATE_STATUS/.test(m.text()))errors.push(m.text());});await route(page);
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>Avatar.root&&ModPackages.ready);
  await page.evaluate(()=>{

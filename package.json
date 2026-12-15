@@ -1,0 +1,20 @@
+{
+  "name": "voxelcraft",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone browser voxel survival game",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "sync:check": "node tools/check-sync.cjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.cjs",
+    "check": "npm run sync:check && npm test"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "158.0.1",
+    "jszip": "3.10.1",
+    "playwright-core": "1.66.0",
+    "three": "0.128.0"
+  }
+}

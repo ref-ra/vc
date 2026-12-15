@@ -27,7 +27,7 @@ test('mobile layout, multi-touch input, inventory, adaptive quality and desktop 
   // Use exact same library versions locally: tests do not require CDN access.
   await context.route('https://cdnjs.cloudflare.com/**', route => route.fulfill({
     path: require.resolve(route.request().url().includes('three.js') ? 'three/build/three.min.js' : 'jszip/dist/jszip.min.js'),
-    contentType: 'application/javascript'
+    contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }
   }));
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(() => Game.renderer && Viewport.w);
@@ -144,7 +144,7 @@ test('mobile layout, multi-touch input, inventory, adaptive quality and desktop 
   await context.close();
 
   const desktop = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  await desktop.route('https://cdnjs.cloudflare.com/**', route => route.fulfill({ path: require.resolve(route.request().url().includes('three.js') ? 'three/build/three.min.js' : 'jszip/dist/jszip.min.js'), contentType: 'application/javascript' }));
+  await desktop.route('https://cdnjs.cloudflare.com/**', route => route.fulfill({ path: require.resolve(route.request().url().includes('three.js') ? 'three/build/three.min.js' : 'jszip/dist/jszip.min.js'), contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }));
   const dp = await desktop.newPage();
   dp.on('pageerror', e => errors.push(e.message));
   await dp.goto(`http://127.0.0.1:${server.address().port}`);

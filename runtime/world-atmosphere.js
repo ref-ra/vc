@@ -1,6 +1,6 @@
 /* Native bounded world presentation. No mod, network assets or second worker pool. */
 const WorldAtmosphere = {
-  time:0,storm:0,thunder:false,flash:0,nextBolt:12,rumble:-1,phase:-1,regions:[],ripples:[],
+  time:0,storm:0,thunder:false,flash:0,nextBolt:12,rumble:-1,phase:-1,regions:[],ripples:[],windDirection:new THREE.Vector2(),windRight:new THREE.Vector2(),skyTint:new THREE.Color(.42,.45,.56),oceanTint:new THREE.Color(),fogTint:new THREE.Color(),
   overworld(){return VoxelRuntime.dimensions.active==='engine:overworld'&&!Nether.active();},
   init(){
     this.group=new THREE.Group();Game.scene.add(this.group);
@@ -54,7 +54,7 @@ const WorldAtmosphere = {
       float a=dot(d,d),b=dot(o,d),c=dot(o,o)-1.;float enter=0.,exitT=len;
       if(a<.00000001){if(c>0.)exitT=-1.;}
       else{float disc=b*b-a*c;if(disc<0.)exitT=-1.;else{float root=sqrt(disc);enter=max(0.,(-b-root)/a);exitT=min(len,(-b+root)/a);}}
-      float lower=-2048.,upper=region.y+1.7;
+      float lower=-8192.,upper=region.y+1.7;
       if(abs(dir.y)<.00001){if(cameraPosition.y<lower||cameraPosition.y>upper)exitT=-1.;}
       else{float t0=(lower-cameraPosition.y)/dir.y,t1=(upper-cameraPosition.y)/dir.y;enter=max(enter,min(t0,t1));exitT=min(exitT,max(t0,t1));}
       if(exitT>enter&&uRegionEnabled>.5){vec3 midpoint=cameraPosition+dir*(enter+exitT)*.5;float radial=1.-smoothstep(.5,1.,length((midpoint.xz-region.xz)/max(region.w,1.)));float ceiling=1.-smoothstep(upper-1.7,upper,midpoint.y);float fog=1.-exp(-(exitT-enter)*tint.w*radial*ceiling);col=mix(col,tint.rgb,min(.88,fog));}
@@ -88,10 +88,10 @@ const WorldAtmosphere = {
     Sky.group.visible=!submerged;
     if(submerged){
       const depth=this.waterDepth(c.x,c.y,c.z),bio=BIOMES[world.getBiome(floor(c.x),floor(c.z))];
-      const tint=new THREE.Color(bio.water),light=(.08+.42*Sky.skyBright)*DeepOcean.lightFactor(depth);
+      const tint=this.oceanTint.set(bio.water),light=(.08+.42*Sky.skyBright)*DeepOcean.lightFactor(depth);
       Sky.fogColor.copy(tint).multiplyScalar(light);Game.scene.fog.color.copy(Sky.fogColor);Game.scene.fog.near=2;Game.scene.fog.far=38-12*smoothstep(1000,1950,depth);Game.renderer.setClearColor(Sky.fogColor);
     }
-    if(this.flash>0&&!Avatar.reducedMotion){Sky.dome.material.uniforms.hor.value.lerp(new THREE.Color(.42,.45,.56),Math.min(.3,this.flash));}
+    if(this.flash>0&&!Avatar.reducedMotion){Sky.dome.material.uniforms.hor.value.lerp(this.skyTint,Math.min(.3,this.flash));}
   },
   isSubmerged(c){
     if(!Game.running)return false;
@@ -112,7 +112,7 @@ const WorldAtmosphere = {
     const c=Game.camera.position,rx=Math.floor(c.x/80),rz=Math.floor(c.z/80),key=rx+':'+rz+':'+Terrain.seed;
     if(key!==this.regionKey){const regions=[];for(let x=rx-1;x<=rx+1;x++)for(let z=rz-1;z<=rz+1;z++){const region=this.regionAt(x,z);if(region.present)regions.push(region);}regions.sort((a,b)=>Math.hypot(c.x-a.x,c.z-a.z)-Math.hypot(c.x-b.x,c.z-b.z));this.regions=regions.slice(0,4);this.regionKey=key;}
     const u=this.fogUniforms;u.uRegionEnabled.value=this.regions.length>0&&Settings.value.fogQuality>0&&this.overworld()&&!this.isSubmerged(c)?1:0;
-    for(let i=0;i<4;i++){const r=this.regions[i];if(!r){u.uRegionColor.value[i].set(0,0,0,0);continue;}u.uRegionCenter.value[i].set(r.x,r.y,r.z,r.radius);const color=new THREE.Color(r.color).multiplyScalar(.025+.65*Sky.skyBright);u.uRegionColor.value[i].set(color.r,color.g,color.b,r.density*(.4+.6*(1-Sky.dayFactor)+Weather.coverage*.6));}
+    for(let i=0;i<4;i++){const r=this.regions[i];if(!r){u.uRegionColor.value[i].set(0,0,0,0);continue;}u.uRegionCenter.value[i].set(r.x,r.y,r.z,r.radius);const color=this.fogTint.set(r.color).multiplyScalar(.025+.65*Sky.skyBright);u.uRegionColor.value[i].set(color.r,color.g,color.b,r.density*(.4+.6*(1-Sky.dayFactor)+Weather.coverage*.6));}
     u.uOceanAbsorb.value=this.isSubmerged(c)?Math.max(0,this.waterDepth(c.x,c.y,c.z)-1000):0;
     for(let i=0;i<(this.floorMist?.length||0);i++){
       const mesh=this.floorMist[i],region=this.regions[Math.floor(i/3)];mesh.visible=!!region&&u.uRegionEnabled.value===1;
@@ -146,7 +146,7 @@ const WorldAtmosphere = {
     if(Weather.raining&&this.storm>.5){this.nextBolt-=dt;if(this.nextBolt<=0)this.strike();}
     this.flash=Math.max(0,this.flash-dt);this.bolt.material.opacity=Avatar.reducedMotion?0:Math.min(1,this.flash*5);
     if(this.rumble>=0){this.rumble-=dt;if(this.rumble<0)this.sound('thunder');}
-    const wind=Environment.wind,mag=wind.length(),v=wind.clone().normalize(),right=new THREE.Vector2(-v.y,v.x),count=TouchControls.enabled?2:3;
+    const wind=Environment.wind,mag=wind.length(),v=this.windDirection.copy(wind).normalize(),right=this.windRight.set(-v.y,v.x),count=TouchControls.enabled?2:3;
     this.nextWind=(this.nextWind??8)-dt;this.gust=Math.max(0,(this.gust||0)-dt);
     if(this.nextWind<=0){this.gust=5.5;this.nextWind=(mag>.9?10:20)*(.9+rng.next()*.2);}
     this.windLines.visible=this.gust>0&&mag>.2&&!player.headInWater&&world.getSky(floor(player.x),floor(player.y+2),floor(player.z))>8;

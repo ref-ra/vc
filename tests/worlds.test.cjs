@@ -6,7 +6,7 @@ test('world library, UI and native Nether',{timeout:240000},async t=>{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||await binary.executablePath(),args:binary.args.filter(a=>a!=='--disable-web-security'),headless:true});t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:1100,height:900},hasTouch:true,acceptDownloads:true});
-  await context.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+  await context.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(/Shader Error|VALIDATE_STATUS/.test(m.text()))errors.push(m.text());});
   const url=`http://127.0.0.1:${server.address().port}`;await page.goto(url);await page.waitForFunction(()=>Avatar.root&&Worlds.ready);await page.evaluate(()=>Worlds.ready);
   let flatId,infiniteId;
@@ -70,7 +70,7 @@ test('world library, UI and native Nether',{timeout:240000},async t=>{
   });
   await t.test('legacy migration and explicit session library when IndexedDB/Workers are unavailable',async()=>{
     const legacy=await page.evaluate(()=>{const d=Save.serialize();delete d.worldInfo;delete d.runtime;delete d.nether;delete d.mobs;return JSON.stringify(d);});
-    const isolated=await browser.newContext({viewport:{width:390,height:844}});await isolated.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+    const isolated=await browser.newContext({viewport:{width:390,height:844}});await isolated.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
     await isolated.addInitScript(raw=>{localStorage.setItem('voxelcraft_save_v1',raw);Object.defineProperty(window,'indexedDB',{get(){throw Error('Storage denied');}});Object.defineProperty(window,'Worker',{value:undefined});},legacy);
     const p=await isolated.newPage();await p.goto(url);await p.waitForFunction(()=>Avatar.root&&Worlds.ready);await p.evaluate(()=>Worlds.ready);
     assert.equal(await p.locator('.world-card').count(),1);assert.match(await p.locator('#worlds-status').innerText(),/unavailable|session/i);

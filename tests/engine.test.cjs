@@ -22,7 +22,7 @@ test('engine upgrades: gameplay, presentation and persistence', { timeout: 24000
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', e => { if (e.type() === 'error' && /shader|WebGL|THREE\./i.test(e.text())) errors.push(e.text()); });
-  await context.route('https://cdnjs.cloudflare.com/**', route => route.fulfill({ path: require.resolve(route.request().url().includes('three.js') ? 'three/build/three.min.js' : 'jszip/dist/jszip.min.js'), contentType: 'application/javascript' }));
+  await context.route('https://cdnjs.cloudflare.com/**', route => route.fulfill({ path: require.resolve(route.request().url().includes('three.js') ? 'three/build/three.min.js' : 'jszip/dist/jszip.min.js'), contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }));
   const url = `http://127.0.0.1:${server.address().port}`;
   await page.goto(url); await page.waitForFunction(() => Avatar.root && Game.renderer);
   await page.locator('#worlds-new').click();
@@ -237,7 +237,7 @@ test('engine upgrades: gameplay, presentation and persistence', { timeout: 24000
       const get=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl2')return null;return get.call(this,type,...args);};
     });
-    await fallback.route('https://cdnjs.cloudflare.com/**',route=>route.fulfill({path:require.resolve(route.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+    await fallback.route('https://cdnjs.cloudflare.com/**',route=>route.fulfill({path:require.resolve(route.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
     const fp=await fallback.newPage(); fp.on('pageerror',e=>errors.push(e.message)); fp.on('console',e=>{if(e.type()==='error'&&/shader|WebGL|THREE\./i.test(e.text()))errors.push(e.text());});
     await fp.goto(url); await fp.waitForFunction(()=>Avatar.root&&Game.renderer);
     const result=await fp.evaluate(()=>{

@@ -18,7 +18,7 @@ test('ZIP mod packages: real UI, code loading, storage, dependency and archive s
   await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||await binary.executablePath(),args:binary.args.filter(arg=>arg!=='--disable-web-security'),headless:true});t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:1000,height:760},hasTouch:true,acceptDownloads:true});
-  const route=c=>c.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));await route(context);
+  const route=c=>c.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));await route(context);
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));const url=`http://127.0.0.1:${server.address().port}`;
   await page.goto(url);await page.waitForFunction(()=>VoxelRuntime.systems['engine:modPackages']&&ModPackages.ready);await page.evaluate(()=>ModPackages.ready);
   t.after(async()=>{if(!page.isClosed())await page.evaluate(()=>EngineWorkers.shutdown()).catch(()=>{});});

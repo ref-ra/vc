@@ -24,9 +24,14 @@ function buildOffline() {
     ],
     ["https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", zip],
   ]) {
-    const needle = '<script src="' + url + '"></script>';
-    if (!html.includes(needle)) throw Error("CDN script marker changed");
-    html = html.replace(needle, () => inline(source));
+    const tag = /<script\s+src="([^"]+)"[^>]*>\s*<\/script>/g;
+    let found = false;
+    html = html.replace(tag, (match, src) => {
+      if (src !== url) return match;
+      found = true;
+      return inline(source);
+    });
+    if (!found) throw Error("CDN script marker changed: " + url);
   }
   const worker =
     "importScripts('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');";

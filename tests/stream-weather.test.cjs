@@ -37,7 +37,7 @@ test(
             ? "three/build/three.min.js"
             : "jszip/dist/jszip.min.js",
         ),
-        contentType: "application/javascript",
+        contentType: "application/javascript", headers: { 'Access-Control-Allow-Origin': '*' },
       }),
     );
     page.on("pageerror", (e) => errors.push(e.message));

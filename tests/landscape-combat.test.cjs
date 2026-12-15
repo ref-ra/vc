@@ -5,7 +5,7 @@ test('combat recovery, filled local mist, grounded discoveries and coherent terr
   const server=createServer((q,r)=>{r.setHeader('Content-Type','text/html');r.end(q.url==='/'?html:'');});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
   const browser=await chromium.launch({executablePath:await binary.executablePath(),args:binary.args,headless:true});t.after(()=>browser.close());const page=await browser.newPage({viewport:{width:960,height:640},hasTouch:true});
   page.on('pageerror',e=>errors.push(e.message));page.on('console',e=>{if(e.type()==='error'&&/WebGL|shader|THREE\./i.test(e.text()))errors.push(e.text());});
-  await page.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript'}));
+  await page.route('https://cdnjs.cloudflare.com/**',r=>r.fulfill({path:require.resolve(r.request().url().includes('three.js')?'three/build/three.min.js':'jszip/dist/jszip.min.js'),contentType:'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }}));
   await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>WorldAtmosphere.group&&Beds.menu&&EngineWorkers);
   await page.evaluate(()=>{
     Game.loop=()=>{};Game.start('landscape-refinement',null,{type:'flat',rules:{hostiles:false,structures:false}});Game.ready=Game.running=true;Game.paused=false;Game.mode='creative';TouchControls.enabled=true;
@@ -42,7 +42,7 @@ test('combat recovery, filled local mist, grounded discoveries and coherent terr
     const r=await page.evaluate(()=>{
       Terrain.init('mist-shaft','flat');Game.camera.position.set(8,65,8);WorldAtmosphere.regionKey='0:0:'+Terrain.seed;WorldAtmosphere.regions=[{x:8,y:64,z:8,radius:20,color:'#a6b8ae',density:.04}];Settings.value.fogQuality=2;WorldAtmosphere.fog();
       const rows=WorldAtmosphere.floorMist.filter(m=>m.visible).map(m=>({bottom:m.position.y-m.scale.y,top:m.position.y+m.scale.y,rotation:m.rotation.x,height:m.scale.y*2}));Graphics.render(.1);return rows;
-    });assert.equal(r.length,3);for(const row of r){assert.ok(Math.abs(row.bottom+2048)<.001);assert.ok(Math.abs(row.top-65.7)<.001);assert.equal(row.rotation,0);assert.ok(row.height>2000);}assert.deepEqual(errors,[]);
+    });assert.equal(r.length,3);for(const row of r){assert.ok(Math.abs(row.bottom+8192)<.001);assert.ok(Math.abs(row.top-65.7)<.001);assert.equal(row.rotation,0);assert.ok(row.height>8000);}assert.deepEqual(errors,[]);
   });
   await t.test('complete-footprint structure checks reject deep cracks and clipping atomically, then build on supported ground',async()=>{
     const r=await page.evaluate(()=>{
