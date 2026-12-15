@@ -320,7 +320,8 @@ const Chat = {
   },
   command(text) {
     const [raw,...args]=text.slice(1).toLowerCase().split(/\s+/),cmd=({day:'day',night:'night',rain:'rain',clear:'clear'})[raw]||raw;
-    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /coords · /tp x y z (or ~ offsets) · /structures · /locate <name> · /tp structure <name> · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite. Chat is local only; no server or AI bot.';
+    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /coords · /tp x y z (or ~ offsets) · /structures · /locate <name> · /tp structure <name> · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite · /oceanvoid [locate|generate|info|reset]. Chat is local only; no server or AI bot.';
+    if(cmd==='oceanvoid')return DeepOcean.command(args);
     if(cmd==='town'){
       if(args.length)throw Error('Use /town for current settlement status.');const t=LifeTowns.nearby;return LifeTowns.title()+' · global reputation '+LifeTowns.reputation+(t?' · '+t.site.name+' · local '+t.local+' · supplies '+t.supplies+(t.event?' · '+WorldEventDirector.labels[t.event.type]+' / '+t.event.phase:''):' · No Life Town nearby.');
     }

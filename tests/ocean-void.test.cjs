@@ -5,6 +5,12 @@ const vm = require("node:vm");
 const test = require("node:test");
 
 const source = fs.readFileSync(path.join(__dirname, "../runtime/deep-ocean.js"), "utf8");
+const chatSource = fs.readFileSync(path.join(__dirname, "../runtime/game-features.js"), "utf8");
+
+test("chat help exposes oceanvoid and command dispatch reaches the deep-ocean system", () => {
+  assert.match(chatSource, /\/oceanvoid \[locate\|generate\|info\|reset\]/);
+  assert.match(chatSource, /if\(cmd==='oceanvoid'\)return DeepOcean\.command\(args\);/);
+});
 
 function fixture() {
   const terrain = {
