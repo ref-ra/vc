@@ -14,7 +14,7 @@ const DungeonWorld = {
     const kind=r.chance(.35)?'mineshaft':'dungeon',theme=kind==='mineshaft'?'mineshaft':r.pick(this.themes);
     // Dry, covered land only; selection never depends on loaded neighbors.
     const samples=[[-38,-38],[0,0],[30,30],[-30,30],[30,-30]].map(([a,b])=>Terrain.sample(x+a,z+b));
-    if(samples.some(s=>s.h<SEA_LEVEL+1||s.h>94||[BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH].includes(s.biome)))return this.remember(this.sites,key,null,32);
+    if(samples.some(s=>s.h<SEA_LEVEL+1||s.h>94||[BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH,BIO_HIDDEN_HIGHLANDS,BIO_HIDDEN_FOREST,BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(s.biome)))return this.remember(this.sites,key,null,32);
     const entranceH=Terrain.heightAt(x-36,z-36);
     if(entranceH<SEA_LEVEL+1||entranceH>94)return this.remember(this.sites,key,null,32);
     const y=24+r.int(9);

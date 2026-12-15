@@ -2744,9 +2744,13 @@ const BIOMES = [
   { name:'Alpine Meadow',grass:'#8ebd75',foliage:'#70a65e',water:'#548eae',trees:.008,grassP:.14,flowerP:.075 },
   { name:'Ochre Badlands',grass:'#baa05c',foliage:'#a89342',water:'#668a87',trees:0,grassP:0,flowerP:0,deadBushP:.02,cactusP:.003 },
   { name:'Rainforest',grass:'#4d9b52',foliage:'#378943',water:'#367e7c',trees:.055,grassP:.11,flowerP:.025,fernP:.08 },
-  { name:'Mariana Trench',grass:'#648e79',foliage:'#547a68',water:'#235a70',trees:0,grassP:0,flowerP:0 }
+  { name:'Mariana Trench',grass:'#648e79',foliage:'#547a68',water:'#235a70',trees:0,grassP:0,flowerP:0 },
+  { name:'Hidden Highlands',grass:'#82967d',foliage:'#73846d',water:'#566d75',trees:0,grassP:0,flowerP:0 },
+  { name:'Hidden Highlands Forest',grass:'#537b50',foliage:'#35633d',water:'#456e70',trees:.14,grassP:.075,flowerP:.008,fernP:.24 },
+  { name:'Antarctic',grass:'#d5e1e8',foliage:'#b9c8d0',water:'#294a65',trees:0,grassP:0,flowerP:0 },
+  { name:'Antarctic Ocean',grass:'#b2c3cf',foliage:'#91a8b9',water:'#183b58',trees:0,grassP:0,flowerP:0 }
 ];
-const BIO_OCEAN = 0, BIO_PLAINS = 1, BIO_FOREST = 2, BIO_DESERT = 3, BIO_MOUNTAINS = 4, BIO_SNOWY = 5, BIO_TAIGA = 6, BIO_BEACH = 7, BIO_BIRCH = 8, BIO_DEEP_OCEAN = 9, BIO_MARSH=10, BIO_MEADOW=11, BIO_BADLANDS=12, BIO_RAINFOREST=13, BIO_TRENCH=14;
+const BIO_OCEAN = 0, BIO_PLAINS = 1, BIO_FOREST = 2, BIO_DESERT = 3, BIO_MOUNTAINS = 4, BIO_SNOWY = 5, BIO_TAIGA = 6, BIO_BEACH = 7, BIO_BIRCH = 8, BIO_DEEP_OCEAN = 9, BIO_MARSH=10, BIO_MEADOW=11, BIO_BADLANDS=12, BIO_RAINFOREST=13, BIO_TRENCH=14, BIO_HIDDEN_HIGHLANDS=15, BIO_HIDDEN_FOREST=16, BIO_ANTARCTIC=17, BIO_POLAR_OCEAN=18;
 for (const b of BIOMES) { b.grassRGB = hexToRgb(b.grass); b.foliageRGB = hexToRgb(b.foliage); b.waterRGB = hexToRgb(b.water); }
 
 const Terrain = {
@@ -2758,6 +2762,23 @@ const Terrain = {
     this.nCaveA = new Noise(seed + ':caveA'); this.nCaveB = new Noise(seed + ':caveB'); this.nRavine = new Noise(seed + ':ravine');
     this.nDetail = new Noise(seed + ':detail');
     this.colCache = new Map();this.trenchCache=new Map();
+    const hidden=new Rand(hashString(String(seed)+':hidden-highlands-v1')),ha=hidden.next()*Math.PI*2,hd=26000+hidden.next()*23000;
+    this.hiddenRegion={cx:Math.cos(ha)*hd,cz:Math.sin(ha)*hd,inner:4600+hidden.next()*1300,outer:10400+hidden.next()*2400,gate:hidden.next()*Math.PI*2};
+    const polar=new Rand(hashString(String(seed)+':antarctic-continent-v1')),pa=polar.next()*Math.PI*2,pd=132000+polar.next()*45000;
+    this.antarcticRegion={cx:Math.cos(pa)*pd,cz:Math.sin(pa)*pd,radius:17800+polar.next()*6200,phase:polar.next()*Math.PI*2};
+  },
+  hiddenHighlandsAt(x,z){
+    const r=this.hiddenRegion;if(!r)return null;const dx=x-r.cx,dz=z-r.cz,limit=r.outer+1900;if(Math.abs(dx)>limit||Math.abs(dz)>limit)return null;const d=Math.hypot(dx,dz);if(d>limit)return null;
+    const edgeNoise=this.nEro.noise2(x*.00021,z*.00021)*620+this.nDetail.noise2(x*.00055+17,z*.00055-29)*190,radial=d+edgeNoise;
+    const interior=1-smoothstep(r.inner-450,r.inner+700,radial),forest=smoothstep(r.inner-850,r.inner+180,radial)*(1-smoothstep(r.outer-450,r.outer+1050,radial));
+    const along=dx*Math.cos(r.gate)+dz*Math.sin(r.gate),across=-dx*Math.sin(r.gate)+dz*Math.cos(r.gate)-Math.sin(along*.00055)*84;
+    const gate=along>r.inner*.42&&along<r.outer+900&&Math.abs(across)<7.5;
+    return {interior,forest,gate,radial,along};
+  },
+  antarcticAt(x,z){
+    const r=this.antarcticRegion;if(!r)return null;const dx=x-r.cx,dz=z-r.cz,limit=r.radius+7200;if(Math.abs(dx)>limit||Math.abs(dz)>limit)return null;const d=Math.hypot(dx,dz);if(d>limit)return null;
+    const warp=this.nEro.noise2(dx*.00031+13,dz*.00031-7)*1650+this.nDetail.noise2(dx*.0008,dz*.0008)*420,landDistance=r.radius+warp-d;
+    return {land:smoothstep(-700,650,landDistance),landDistance,d,dx,dz};
   },
   // Column sample: height of the top solid block (y) and biome id.
   sample(x, z) {
@@ -2808,7 +2829,28 @@ const Terrain = {
     // Undisturbed continental shelves remain broad; relief fields form linked
     // low-frequency rises, abyssal flats, ridge chains, guyots and canyons.
     if(!trench&&marine==='shelf'&&h<SEA_LEVEL-18)h=SEA_LEVEL-18+Math.floor(hills*2);
-    return { h, biome, temp, hum, mountain, trench, marine };
+    let hiddenInterior=0,hiddenForest=0,hiddenGate=false;
+    const highlands=this.hiddenHighlandsAt(x,z);
+    if(highlands&&(highlands.interior>.001||highlands.forest>.001)){
+      const rolling=this.nHill.fbm2((x-this.hiddenRegion.cx)*.00029,(z-this.hiddenRegion.cz)*.00029,4)*14+this.nEro.fbm2((x-this.hiddenRegion.cx)*.00012,(z-this.hiddenRegion.cz)*.00012,3)*5;
+      const innerH=clamp(76+rolling,65,101),forestH=clamp(67+this.nHill.fbm2(x*.0007,z*.0007,3)*7,63,86);
+      h=floor(lerp(h,lerp(forestH,innerH,highlands.interior),Math.max(highlands.interior,highlands.forest*.96)));
+      biome=highlands.interior>.52?BIO_HIDDEN_HIGHLANDS:BIO_HIDDEN_FOREST;
+      hiddenInterior=highlands.interior;hiddenForest=highlands.forest;hiddenGate=highlands.gate;
+      if(hiddenGate){h=Math.max(SEA_LEVEL+1,h-2-Math.floor((.5+.5*Math.sin(highlands.along*.0013))*2));biome=BIO_HIDDEN_FOREST;}
+      temp=.52;hum=.9;marine='land';
+    }
+    const antarctic=this.antarcticAt(x,z);let antarcticLand=0,polarOcean=0;
+    if(antarctic){
+      const inland=this.nEro.fbm2(antarctic.dx*.00024+this.antarcticRegion.phase,antarctic.dz*.00024,4),ridge=this.nRidge.ridge2(antarctic.dx*.00031,antarctic.dz*.00031,4);
+      const crevasse=1-smoothstep(.001,.013,Math.abs(this.nRavine.noise2(antarctic.dx*.00042,antarctic.dz*.00042)));
+      const plateau=80+inland*11+Math.max(0,ridge-.55)*90-crevasse*clamp((antarctic.landDistance+900)/900,0,1)*16;
+      const coastal=64+clamp(antarctic.landDistance,0,2400)*.007+inland*3;
+      const landH=clamp(lerp(coastal,plateau,smoothstep(450,4200,antarctic.landDistance)),64,119);
+      if(antarctic.land>.02){h=floor(lerp(h,landH,antarctic.land));biome=BIO_ANTARCTIC;temp=.02;hum=.24;marine='ice-sheet';antarcticLand=antarctic.land;}
+      else{h=floor(lerp(h,24+inland*7,1));biome=BIO_POLAR_OCEAN;temp=.01;hum=.4;marine='pack-ice';polarOcean=1;}
+    }
+    return { h, biome, temp, hum, mountain, trench, marine,hiddenInterior,hiddenForest,hiddenGate,antarcticLand,polarOcean };
   },
   trenchRegion(rx,rz){
     const key=rx+':'+rz;if(this.trenchCache.has(key))return this.trenchCache.get(key);
@@ -2858,7 +2900,10 @@ const Terrain = {
         case BIO_BADLANDS: top=B.sandstone;sub=B.sandstone;break;
         case BIO_DESERT: top = B.sand; sub = B.sand; break;
         case BIO_BEACH: top = B.sand; sub = B.sand; break;
-        case BIO_TRENCH: case BIO_OCEAN: case BIO_DEEP_OCEAN: top = (this.nDetail.noise2((ox + x) * 0.05, (oz + z) * 0.05) > 0.1) ? B.gravel : B.sand; sub = top; subDepth = 2; break;
+        case BIO_TRENCH: case BIO_OCEAN: case BIO_DEEP_OCEAN: case BIO_POLAR_OCEAN: top = (this.nDetail.noise2((ox + x) * 0.05, (oz + z) * 0.05) > 0.1) ? B.gravel : B.sand; sub = top; subDepth = 2; break;
+        case BIO_HIDDEN_HIGHLANDS: top=B.grass_block;sub=B.dirt;subDepth=3;break;
+        case BIO_HIDDEN_FOREST: top=B.grass_block;sub=B.dirt;subDepth=4;break;
+        case BIO_ANTARCTIC: top=B.ice;sub=B.ice;subDepth=8;break;
         case BIO_MOUNTAINS: top = (h > 82 || this.nDetail.noise2((ox + x) * 0.08, (oz + z) * 0.08) > 0.35) ? B.stone : B.grass_block; sub = top === B.stone ? B.stone : B.dirt; break;
         case BIO_SNOWY: top = B.grass_block; sub = B.dirt; break;
         default: top = B.grass_block; sub = B.dirt;
@@ -2877,11 +2922,12 @@ const Terrain = {
       // Desert/beach: sandstone under the sand so it does not float over caves
       if ((bio === BIO_DESERT || bio === BIO_BEACH) && h - subDepth - 3 > 0) for (let y = h - subDepth - 3; y < h - subDepth; y++) if (bl[base | y] === B.stone) bl[base | y] = B.sandstone;
       // Snow cover and frozen water
-      if ((bio === BIO_SNOWY || (bio === BIO_MOUNTAINS && h > 92) || (bio === BIO_TAIGA && h > 80)) && h > SEA_LEVEL) {
+      if ((bio === BIO_SNOWY || bio===BIO_ANTARCTIC || (bio === BIO_MOUNTAINS && h > 92) || (bio === BIO_TAIGA && h > 80)) && h > SEA_LEVEL) {
         if (bl[base | h] === B.grass_block) meta[base | h] = 1;
         bl[base | (h + 1)] = B.snow;
       }
-      if (s.temp < 0.25 && h < SEA_LEVEL) bl[base | SEA_LEVEL] = B.ice; // frozen cold seas
+      const polarChannel=bio===BIO_POLAR_OCEAN&&this.nDetail.noise2((ox+x)*.00022+17,(oz+z)*.00022-9)<.12;
+      if (s.temp < 0.25 && h < SEA_LEVEL&&!polarChannel) bl[base | SEA_LEVEL] = B.ice; // persistent pack ice, broken by seed-stable open leads
       if(z===15)yield;
     }
     yield* this.carveCavesSteps(c,cols);
@@ -2996,6 +3042,7 @@ const Terrain = {
       const s = cols[x * 16 + z], bio = BIOMES[s.biome], h = s.h, wx = ox + x, wz = oz + z;
       if(h<0)continue;
       const top = bl[bidx(x, h, z)], above = bl[bidx(x, h + 1, z)];
+      if(s.hiddenGate)continue; // a narrow, naturally irregular corridor through the concealing forest
       if(h<SEA_LEVEL-2&&h>12&&(s.biome===BIO_OCEAN||s.biome===BIO_DEEP_OCEAN)){
         // Sparse submerged rock gardens; never drain the water column.
         if(r.chance(.012)&&[h,h-1,h-2].every(y=>y>=0&&Blocks.byId[bl[bidx(x,y,z)]].solid))world.setBlockGen(wx,h+1,wz,B.mossy_cobblestone);
@@ -3021,6 +3068,14 @@ const Terrain = {
     const kind = biome === BIO_TAIGA || biome === BIO_SNOWY ? 'spruce' : biome === BIO_BIRCH ? 'birch' : (biome === BIO_FOREST && r.chance(0.2)) ? 'birch' : 'oak';
     const log = B[kind + '_log'], leaf = B[kind + '_leaves'];
     const onlyAir = (id) => id === AIR || isLeaves(id);
+    if(biome===BIO_HIDDEN_FOREST&&y<112){
+      const height=12+r.int(8),radius=3+r.int(3);for(let i=0;i<height;i++)world.setBlockGen(x,y+i,z,log);
+      for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++)for(let dy=-2;dy<=2;dy++){
+        const edge=(dx*dx+dz*dz)/(radius*radius)+(dy*dy)/7;if(edge<1.25)world.setBlockGen(x+dx,y+height-2+dy,z+dz,leaf,0,onlyAir);
+      }
+      for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]])for(let k=1;k<=2;k++)world.setBlockGen(x+dx*k,y+k,z+dz*k,log,0,onlyAir);
+      return;
+    }
     if((biome===BIO_RAINFOREST||biome===BIO_MARSH||biome===BIO_MEADOW)&&y<105){
       const height=biome===BIO_RAINFOREST?10+r.int(5):5+r.int(3),radius=biome===BIO_RAINFOREST?3:2;
       for(let i=0;i<height;i++)world.setBlockGen(x,y+i,z,log);
@@ -3146,6 +3201,7 @@ const Structures = {
     return rows;
   },
   biomeAllows(kind,biome){
+    if([BIO_HIDDEN_HIGHLANDS,BIO_HIDDEN_FOREST,BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(biome))return false;
     if(kind==='shipwreck')return [BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(biome);
     if([BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(biome))return false;
     if(['obelisk','desert_temple','caravanserai'].includes(kind))return [BIO_DESERT,BIO_BADLANDS].includes(biome);
@@ -3156,7 +3212,8 @@ const Structures = {
   },
   decorate(c,cols){
     if(Game.worldInfo?.rules?.structures===false||VoxelRuntime.dimensions.active!=='engine:overworld')return false;
-    const site=this.candidate(Terrain.seed,c.cx,c.cz);if(!site)return false;const r=new Rand(site.seed);
+    const site=this.candidate(Terrain.seed,c.cx,c.cz);if(!site)return false;const r=new Rand(site.seed),region=Terrain.sample(c.cx*16+8,c.cz*16+8).biome;
+    if([BIO_HIDDEN_HIGHLANDS,BIO_HIDDEN_FOREST,BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(region))return false;
     if(site.kind==='dungeon')return Terrain.placeDungeon(c,r)===true;
     if(site.kind==='portal'){const built=Terrain.placeRuinedPortal(c,cols,r)===true;if(built)c.discovery={kind:'portal',x:c.cx*16+8,y:Math.max(...cols.map(s=>s.h))+1,z:c.cz*16+8};return built;}
     const samples=[];for(let x=2;x<=14;x++)for(let z=2;z<=14;z++)samples.push(cols[x*16+z]);
@@ -3532,7 +3589,7 @@ vec3 windPosition(vec3 p, vec3 world) {
 `;
 
 const CHUNK_VERT = `
-uniform mat4 uShadowMatrix;
+uniform mat4 uShadowMatrix;uniform float uWater;uniform float uWaveForce;
 varying vec3 vWorld; varying vec3 vNormal; varying vec4 vShadow;
 attribute float tile; attribute vec2 light; attribute vec3 tint;
 varying vec2 vUv; varying vec4 vData; varying vec4 vTintEmission; varying vec3 vEmissionColor;
@@ -3541,7 +3598,9 @@ ${ENV_WIND_GLSL}
 #include <fog_pars_vertex>
 void main() {
   vUv=uv; vData=vec4(tile,light,surface.z); vTintEmission=vec4(tint,surface.w*2.0); vEmissionColor=emissionColor;
-  vec3 animated=windPosition(position,(modelMatrix*vec4(position,1.0)).xyz);
+  vec3 baseWorld=(modelMatrix*vec4(position,1.0)).xyz;
+  vec3 animated=windPosition(position,baseWorld);
+  if(uWater>0.5){vec2 flow=normalize(uWind+vec2(.0001,.00017));float p1=dot(baseWorld.xz,flow)*.48+uTime*(.75+uWaveForce);float p2=dot(baseWorld.xz,flow.yx)*.91-uTime*(.52+uWaveForce*.7);animated.y+=(sin(p1)+.42*sin(p2))* (.07+.2*uWaveForce);}
   vec4 worldPosition = modelMatrix * vec4(animated, 1.0); vWorld = worldPosition.xyz; vNormal = mat3(modelMatrix) * normal; vShadow = uShadowMatrix * worldPosition;
   vec4 mvPosition = modelViewMatrix * vec4(animated, 1.0);
   gl_Position = projectionMatrix * mvPosition;
@@ -3651,7 +3710,12 @@ void main() {
     if(uDepthReady>0.5) thickness=clamp(viewDepth(texture2D(uSceneDepth,uv).x)-fragmentDepth,0.0,30.0);
     if(uSceneReady>0.5 && uWaterQuality>1.5) {
       vec3 transmitted=texture2D(uSceneColor,clamp(uv+n.xz*0.009,0.001,0.999)).rgb;
-      transmitted*=exp(-vec3(0.14,0.055,0.025)*thickness);
+      vec3 extinction=vec3(.14,.055,.025);
+      if(uFogEnvironment.y>.5&&uFogEnvironment.y<1.5)extinction=vec3(.24,.095,.042);
+      else if(uFogEnvironment.y>1.5&&uFogEnvironment.y<2.5)extinction=vec3(.19,.07,.026);
+      else if(uFogEnvironment.y>2.5&&uFogEnvironment.y<3.5)extinction=vec3(.28,.12,.052);
+      else if(uFogEnvironment.y>3.5)extinction=vec3(.21,.095,.052);
+      transmitted*=exp(-extinction*thickness);
       col=mix(transmitted,col,0.3+0.5*(1.0-exp(-thickness*0.12)));
     }
     if(uReflections>0.5) col=mix(col,reflected,fresnel*vData.y);
@@ -3768,7 +3832,7 @@ const Mesher = {
     const mk = (transparent, alphaTest) => new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
         ...Environment.uniforms(),
-        uEffects: { value: 0 }, uWater: { value: 0 }, uTime: { value: 0 }, uShadowStrength: { value: 0 }, uShadowTexel: { value: 1 },
+        uEffects: { value: 0 }, uWater: { value: 0 }, uWaveForce:{value:0}, uTime: { value: 0 }, uShadowStrength: { value: 0 }, uShadowTexel: { value: 1 },
         uShadowMatrix: { value: new THREE.Matrix4() }, uShadowMap: { value: null }, uHorizon: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) },
         uAtlas: { value: null }, uTiles: { value: 1 }, uSkyBright: { value: 1 }, uAmbientFloor:{value:.002}, uAlphaTest: { value: alphaTest }, uNightTint: { value: new THREE.Vector3(0.62, 0.7, 1.0) }
       }]),
@@ -4846,14 +4910,14 @@ const FACE_PX=0,FACE_NX=1,FACE_PY=2,FACE_NY=3,FACE_PZ=4,FACE_NZ=5;
 const pidx=${pidx.toString()};
 const PX=18,PY=130,PZ=18,OPEN_SIDE=${JSON.stringify(OPEN_SIDE)},FACE_SHADE=${JSON.stringify(FACE_SHADE)},AO_CURVE=${JSON.stringify(AO_CURVE)};
 const WHITE_RGB=${JSON.stringify(WHITE_RGB)},BIRCH_RGB=${JSON.stringify(BIRCH_RGB)},SPRUCE_RGB=${JSON.stringify(SPRUCE_RGB)};
-const BIO_OCEAN=0,BIO_PLAINS=1,BIO_FOREST=2,BIO_DESERT=3,BIO_MOUNTAINS=4,BIO_SNOWY=5,BIO_TAIGA=6,BIO_BEACH=7,BIO_BIRCH=8,BIO_DEEP_OCEAN=9,BIO_MARSH=10,BIO_MEADOW=11,BIO_BADLANDS=12,BIO_RAINFOREST=13, BIO_TRENCH=14;
+const BIO_OCEAN=0,BIO_PLAINS=1,BIO_FOREST=2,BIO_DESERT=3,BIO_MOUNTAINS=4,BIO_SNOWY=5,BIO_TAIGA=6,BIO_BEACH=7,BIO_BIRCH=8,BIO_DEEP_OCEAN=9,BIO_MARSH=10,BIO_MEADOW=11,BIO_BADLANDS=12,BIO_RAINFOREST=13, BIO_TRENCH=14,BIO_HIDDEN_HIGHLANDS=15,BIO_HIDDEN_FOREST=16,BIO_ANTARCTIC=17,BIO_POLAR_OCEAN=18;
 const B=${JSON.stringify(B)},BIOMES=${JSON.stringify(BIOMES)};
 const Blocks={byId:${JSON.stringify(defs)},${Blocks.tilesFor.toString()}};
 const atlasNames=${JSON.stringify(Atlas.names)},Atlas={index(name){const i=atlasNames.indexOf(name);return i<0?atlasNames.indexOf('missing'):i;}};
 ${[coreNormalSteps,coreRleJS,createCoreCompute].map(f=>f.toString()).join('\n')}
 const CoreCompute=createCoreCompute(${JSON.stringify(CORE_KERNEL_BASE64)},true);
 ${[bidx,chunkKey,hashString,Rand,Noise,Chunk,GrowBuf,MeshBuilder,blockBoxes,drainSteps,runSteps,prepareMeshData,isolatedMesher,rleArray,storageEncodeJob,storageDecodeJob].map(f=>f.toString()).join('\n')}
-const Terrain={${methods(Terrain,['init','sample','trenchRegion','trenchAt','chunkRand','generateBaseSteps','carveCavesSteps','stabilizeOceanSteps','solidifyContactsSteps','placeVeins'])}};
+const Terrain={${methods(Terrain,['init','hiddenHighlandsAt','antarcticAt','sample','trenchRegion','trenchAt','chunkRand','generateBaseSteps','carveCavesSteps','stabilizeOceanSteps','solidifyContactsSteps','placeVeins'])}};
 const Mesher={${methods(Mesher,['greedySteps','faceVisible','tintFor','emitFace','lightAt','emitBox','emitCross','emitLiquid','emitModel','buildDataSteps'])}};
 function ensureWorkerZip(){if(typeof JSZip==='undefined'){try{importScripts('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');}catch(e){const error=new Error('Worker ZIP dependency unavailable');error.code='ZIP_UNAVAILABLE';throw error;}}}
 `;
@@ -5237,8 +5301,8 @@ const TerrainLOD={
       const begin=builder.index.n;
       for(let x=cx*16;x<(cx+1)*16;x+=step)for(let z=cz*16;z<(cz+1)*16;z+=step){
         const a=point(x,z),b=point(x+step,z),c=point(x+step,z+step),d=point(x,z+step),bio=BIOMES[a.bio];
-        const water=a.y<=SEA_LEVEL+1,ice=water&&a.bio===BIO_SNOWY;
-        let id=water?(ice?B.ice:B.water):a.bio===BIO_BADLANDS?B.sandstone:[BIO_DESERT,BIO_BEACH].includes(a.bio)?B.sand:a.bio===BIO_MOUNTAINS?(a.y>93?B.snow:B.stone):a.bio===BIO_SNOWY?B.snow:B.grass_block;
+        const water=a.y<=SEA_LEVEL+1,ice=water&&[BIO_SNOWY,BIO_POLAR_OCEAN].includes(a.bio);
+        let id=water?(ice?B.ice:B.water):a.bio===BIO_ANTARCTIC?B.snow:a.bio===BIO_BADLANDS?B.sandstone:[BIO_DESERT,BIO_BEACH].includes(a.bio)?B.sand:a.bio===BIO_MOUNTAINS?(a.y>93?B.snow:B.stone):a.bio===BIO_SNOWY?B.snow:B.grass_block;
         const def=Blocks.byId[id],tile=def.tiles[FACE_PY],tint=Mesher.tintFor(def,FACE_PY,bio);
         quad([[x,d.y,z+step],[x+step,c.y,z+step],[x+step,b.y,z],[x,a.y,z]],tile,tint);
         // Skirts bridge mixed-resolution and native/LOD boundaries, without
@@ -5979,8 +6043,9 @@ const Environment = {
       const u=m.uniforms;
       u.uLocalPosition.value.copy(this.localPosition);u.uLocalColor.value.copy(this.localColor);u.uLocalIntensity.value=this.localIntensity;u.uLocalRadius.value=this.localLight.distance;
       u.uWind.value.copy(this.wind);u.uVegetation.value=s.vegetation;u.uWetness.value=s.wetSurfaces?this.wetness:0;
-      u.uReflections.value=s.reflections?1:0;u.uRain.value=rain;u.uAtmosphere.value=s.fogQuality;
-      u.uFogEnvironment.value.set(density,0,this.cave,submerged?1:0);
+      u.uReflections.value=s.reflections?1:0;u.uRain.value=rain;u.uWaveForce.value=clamp(this.wind.length()*.12+rain*.7+Weather.coverage*.55,0,1);u.uAtmosphere.value=s.fogQuality;
+      const waterStyle=biome===BIO_POLAR_OCEAN?4:biome===BIO_TRENCH?3:biome===BIO_DEEP_OCEAN?2:[BIO_BEACH,BIO_MARSH].includes(biome)?1:0;
+      u.uFogEnvironment.value.set(density,waterStyle,this.cave,submerged?1:0);
       u.uCloudOffset.value.copy(this.cloudOffset);u.uCloudShadow.value=s.clouds&&s.cloudQuality>0&&s.cloudShadows?Sky.dayFactor*0.2:0;
       u.uHeldPosition.value.copy(this.lightPosition);u.uHeldColor.value.copy(this.lightColor);u.uHeldIntensity.value=this.lightIntensity;u.uHeldRadius.value=this.lightRadius;
       u.uEmission.value=s.emissive?s.emissionStrength:0;
@@ -8436,9 +8501,10 @@ const Sky = {
     const theta = t01 * Math.PI * 2 - Math.PI / 2; // 0 at noon
     const alt = Math.cos(theta);
     this.dayFactor = smoothstep(-0.12, 0.25, alt);
-    const rain = Math.max(Weather.coverage,Weather.amount);
+    const rain = Math.max(Weather.coverage,Weather.amount),climateBiome=world.getBiome(floor(camera.position.x),floor(camera.position.z));
+    const polarClimate=[BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(climateBiome),highlandClimate=[BIO_HIDDEN_HIGHLANDS,BIO_HIDDEN_FOREST].includes(climateBiome),polarOvercast=clamp(Math.max(Weather.coverage,Weather.amount*.72,WorldAtmosphere.storm*.6),0,1);
     const nightLight=BuiltinPacks.nightLight();
-    this.skyBright = (nightLight + (1-nightLight) * this.dayFactor) * (1 - 0.35 * rain);
+    this.skyBright = (nightLight + (1-nightLight) * this.dayFactor) * (1 - 0.35 * rain) * (polarClimate ? 1-.12-.2*polarOvercast : highlandClimate ? .84 : 1);
     // Colours
     const c = this.colors, sunset = Math.max(0, 1 - Math.abs(alt) / 0.22) * 0.85;
     let top = mixColor(c.nightTop, c.dayTop, this.dayFactor), hor = mixColor(c.nightHor, c.dayHor, this.dayFactor);
@@ -8452,7 +8518,7 @@ const Sky = {
     this.dome.material.uniforms.hor.value.setRGB(hor[0], hor[1], hor[2]);
     this.pivot.rotation.z = theta;
     this.directional.position.set(-Math.sin(theta), Math.cos(theta), 0.15);
-    this.directional.intensity = 0.12 + this.dayFactor * 0.4; this.hemisphere.intensity = 0.3 + this.dayFactor * 0.65;
+    this.directional.intensity = (0.12 + this.dayFactor * 0.4)*(polarClimate ? 1-.32*polarOvercast : highlandClimate ? .78 : 1); this.hemisphere.intensity = (0.3 + this.dayFactor * 0.65)*(polarClimate?1-.12*polarOvercast:1);
     this.stars.material.opacity = (1 - this.dayFactor) * (1 - rain);
     this.sun.material.opacity = 1 - rain * 0.8; this.sun.material.transparent = true;
     this.group.position.copy(camera.position);
@@ -8460,6 +8526,14 @@ const Sky = {
     const far = ChunkManager.renderDistance * 16;
     if (world.getBlock(floor(camera.position.x),floor(camera.position.y),floor(camera.position.z))===B.water) { this.fogColor.setRGB(0.1 * this.skyBright + 0.02, 0.25 * this.skyBright + 0.03, 0.6 * this.skyBright + 0.05); scene.fog.near = 2; scene.fog.far = 14; }
     else if (world.getBlock(floor(player.x), floor(player.y + player.eyeHeight), floor(player.z)) === B.lava) { this.fogColor.setRGB(0.8, 0.3, 0.05); scene.fog.near = 0.5; scene.fog.far = 3; }
+    else if(highlandClimate){
+      const interior=climateBiome===BIO_HIDDEN_HIGHLANDS,variation=Terrain.nDetail.noise2(camera.position.x*.0011,camera.position.z*.0011),fogFar=(interior?178:102)+variation*18;
+      this.fogColor.setRGB(.49+variation*.018,.56+variation*.02,.50+variation*.015);scene.fog.near=interior?20:9;scene.fog.far=Math.min(far,interior?fogFar:Math.min(115,fogFar));
+    }
+    else if(polarClimate){
+      const variation=Terrain.nDetail.noise2(camera.position.x*.0009,camera.position.z*.0009),fogFar=lerp(236,72,polarOvercast);
+      this.fogColor.setRGB(.48+variation*.018,.59+variation*.02,.68+variation*.025);scene.fog.near=lerp(18,8,polarOvercast);scene.fog.far=Math.min(far,fogFar+variation*22);
+    }
     else { this.fogColor.setRGB(hor[0], hor[1], hor[2]); scene.fog.near = far * 0.75; scene.fog.far = far; }
     scene.fog.color.copy(this.fogColor);
     Game.renderer.setClearColor(this.fogColor);
@@ -8501,18 +8575,18 @@ const Weather = {
     this.coverage=clamp(this.coverage+dt*(storm?1/45:-(1-this.amount*.85)/60),0,1);
     const target=storm?smoothstep(.62,.95,this.coverage):0;
     this.amount=Motion.damp(this.amount,target,storm?.12:.18,dt);
-    this.snowMode=bio===BIO_SNOWY||(bio===BIO_MOUNTAINS&&player.y>90)||(bio===BIO_TAIGA&&player.y>80);
+    this.snowMode=bio===BIO_SNOWY||bio===BIO_ANTARCTIC||bio===BIO_POLAR_OCEAN||(bio===BIO_MOUNTAINS&&player.y>90)||(bio===BIO_TAIGA&&player.y>80);
     const visible=this.amount>.008&&!WorldAtmosphere.isSubmerged(Game.camera.position);
     if(visible&&!this.wasVisible)for(let i=0;i<this.N;i++)this.reset(i,false);
     this.wasVisible=visible;
     this.points.visible=visible;this.snowMat.visible=this.snowMode;this.rain.visible=visible&&!this.snowMode;
     if(!visible)return;
     this.rainMat.opacity=this.amount*.48;this.snowMat.opacity=this.amount*.85;
-    const speed=this.snowMode?.65:18,p=this.pos;
+    const polarSnow=[BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(bio),speed=this.snowMode?(polarSnow?2.8:.65):18,p=this.pos;
     const n=floor(this.N*this.amount*(TouchControls.enabled?.5:1));
     this.points.geometry.setDrawRange(0,n);this.rain.geometry.setDrawRange(0,n*2);
     let splashBudget=TouchControls.enabled?2:4;
-    const windX=Environment.wind.x*(this.snowMode?.38:5),windZ=Environment.wind.y*(this.snowMode?.38:5);
+    const windX=Environment.wind.x*(this.snowMode?(polarSnow?1.8:.38):5),windZ=Environment.wind.y*(this.snowMode?(polarSnow?1.8:.38):5);
     for(let i=0;i<n;i++){
       const j=i*3,k=i*6,fall=speed*(.85+(i%7)*.05);
       const drift=this.snowMode?Math.sin(Graphics.time*.42+i*1.7)*.3+Math.cos(Graphics.time*.23+i)*.15:0;
@@ -9037,7 +9111,7 @@ const Game = {
     Events.on('atlasRebuilt', () => Blocks.resolveTiles(Atlas));
     Mesher.init(); ChunkManager.init(this.scene); Entities.init(this.scene); Mobs.init(this.scene); Particles.init(this.scene);
     Sky.init(this.scene); Weather.init(this.scene); Interaction.init(this.scene); Screens.init(); HUD.init(); Input.init(this.canvas); TouchControls.init(); Menus.init();
-    Waterways.init();LifeTowns.init();Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); RendererChoice.init(); AudioSystem.init();
+    Waterways.init();PolarEnvironment.init();LifeTowns.init();Graphics.init(); Avatar.init(); ItemModels.init(); Environment.init(); Settings.init(); RendererChoice.init(); AudioSystem.init();
     WorkerIntegration.init();Events.on('atlasRebuilt',()=>WorkerIntegration.refreshAtlas());
     Events.on('worldReset',()=>DungeonWorld.reset());DungeonActors.init();TerrainLOD.init();ModUI.init(); Chat.init(); BuiltinPacks.init(); PlayerExperience.init();WorldPacks.init();Expedition.init(); Events.on('worldReset',()=>BowDraw.cancel());
     window.addEventListener('pagehide',()=>EngineWorkers.shutdown());
@@ -9175,7 +9249,7 @@ const Game = {
       if (!Input.active() && BowDraw.stack) BowDraw.cancel();
       if (!Input.active() && (Fishing.draw||Fishing.state)) Fishing.cancel();
       const p = player;
-      Avatar.update(dt);Waterways.presentation(dt);LifeTowns.hud();Expedition.update(dt);
+      Avatar.update(dt);Waterways.presentation(dt);PolarEnvironment.updatePresentation(dt);LifeTowns.hud();Expedition.update(dt);
       Beds.update(dt);WorldAtmosphere.deathCamera(dt);
       if(RagerMount.riding&&Settings.value.thirdPerson){for(const leg of Avatar.legs)leg.rotation.x=1.3;Avatar.root.position.y-=.5;}
       this.fov += (Player.fovTarget - this.fov) * Math.min(1, dt * 8);
@@ -9525,9 +9599,10 @@ const WorldAtmosphere = {
     // Hiding it is essential: changing clearColor alone leaves sky in mesh gaps.
     Sky.group.visible=!submerged;
     if(submerged){
-      const depth=this.waterDepth(c.x,c.y,c.z),bio=BIOMES[world.getBiome(floor(c.x),floor(c.z))];
-      const tint=this.oceanTint.set(bio.water),light=(.08+.42*Sky.skyBright)*DeepOcean.lightFactor(depth);
-      Sky.fogColor.copy(tint).multiplyScalar(light);Game.scene.fog.color.copy(Sky.fogColor);Game.scene.fog.near=2;Game.scene.fog.far=38-12*smoothstep(1000,1950,depth);Game.renderer.setClearColor(Sky.fogColor);
+      const depth=this.waterDepth(c.x,c.y,c.z),waterBiome=world.getBiome(floor(c.x),floor(c.z)),bio=BIOMES[waterBiome];
+      const visibility=waterBiome===BIO_TRENCH?22:waterBiome===BIO_POLAR_OCEAN?30:waterBiome===BIO_DEEP_OCEAN?36:[BIO_BEACH,BIO_MARSH].includes(waterBiome)?31:42;
+      const tint=this.oceanTint.set(bio.water),light=(.08+.42*Sky.skyBright)*DeepOcean.lightFactor(depth)*(1-Weather.coverage*.18);
+      Sky.fogColor.copy(tint).multiplyScalar(light);Game.scene.fog.color.copy(Sky.fogColor);Game.scene.fog.near=2;Game.scene.fog.far=visibility-12*smoothstep(1000,1950,depth);Game.renderer.setClearColor(Sky.fogColor);
     }
     if(this.flash>0&&!Avatar.reducedMotion){Sky.dome.material.uniforms.hor.value.lerp(this.skyTint,Math.min(.3,this.flash));}
   },
@@ -10007,8 +10082,12 @@ const Chat = {
   },
   command(text) {
     const [raw,...args]=text.slice(1).toLowerCase().split(/\s+/),cmd=({day:'day',night:'night',rain:'rain',clear:'clear'})[raw]||raw;
-    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /coords · /tp x y z (or ~ offsets) · /structures · /locate <name> · /tp structure <name> · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite · /oceanvoid [locate|generate|info|reset]. Chat is local only; no server or AI bot.';
+    if(cmd==='help')return '/time set day|night|noon|sunrise|0–23999 · /weather rain|thunder|clear · /seed · /coords · /tp x y z (or ~ offsets) · /structures · /locate <name> · /tp structure <name> · /gamemode creative|survival · /waypoint set|clear · /ruler a|b|clear · /shader default|retro|nostalgic|graphite · /oceanvoid [locate|generate|info|reset] · /hiddenhighlands · /antarctic [weather|ice] · /oceanvisual · /environment info. Chat is local only; no server or AI bot.';
     if(cmd==='oceanvoid')return DeepOcean.command(args);
+    if(cmd==='hiddenhighlands'){if(args.length)throw Error('Use /hiddenhighlands.');return PolarEnvironment.hiddenHighlands();}
+    if(cmd==='antarctic')return PolarEnvironment.command(args);
+    if(cmd==='oceanvisual'){if(args.length)throw Error('Use /oceanvisual.');return PolarEnvironment.oceanVisual();}
+    if(cmd==='environment'){if(args.length!==1||args[0]!=='info')throw Error('Use /environment info.');return PolarEnvironment.info();}
     if(cmd==='town'){
       if(args.length)throw Error('Use /town for current settlement status.');const t=LifeTowns.nearby;return LifeTowns.title()+' · global reputation '+LifeTowns.reputation+(t?' · '+t.site.name+' · local '+t.local+' · supplies '+t.supplies+(t.event?' · '+WorldEventDirector.labels[t.event.type]+' / '+t.event.phase:''):' · No Life Town nearby.');
     }
@@ -10218,7 +10297,7 @@ const DungeonWorld = {
     const kind=r.chance(.35)?'mineshaft':'dungeon',theme=kind==='mineshaft'?'mineshaft':r.pick(this.themes);
     // Dry, covered land only; selection never depends on loaded neighbors.
     const samples=[[-38,-38],[0,0],[30,30],[-30,30],[30,-30]].map(([a,b])=>Terrain.sample(x+a,z+b));
-    if(samples.some(s=>s.h<SEA_LEVEL+1||s.h>94||[BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH].includes(s.biome)))return this.remember(this.sites,key,null,32);
+    if(samples.some(s=>s.h<SEA_LEVEL+1||s.h>94||[BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH,BIO_HIDDEN_HIGHLANDS,BIO_HIDDEN_FOREST,BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(s.biome)))return this.remember(this.sites,key,null,32);
     const entranceH=Terrain.heightAt(x-36,z-36);
     if(entranceH<SEA_LEVEL+1||entranceH>94)return this.remember(this.sites,key,null,32);
     const y=24+r.int(9);
@@ -11347,7 +11426,7 @@ const LifeSites={
       const x=rx*768+176+r.int(400),z=rz*768+176+r.int(400),kind=r.chance(.65)?'life_town':'bandit_outpost';
       const samples=[];for(let a=-42;a<=42;a+=14)for(let b=-42;b<=42;b+=14)samples.push(Terrain.sample(x+a,z+b));
       const low=Math.min(...samples.map(s=>s.h)),high=Math.max(...samples.map(s=>s.h));
-      let valid=low>=SEA_LEVEL+1&&high<=99&&high-low<=5&&samples.every(s=>![BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH,BIO_MOUNTAINS].includes(s.biome));
+      let valid=low>=SEA_LEVEL+1&&high<=99&&high-low<=5&&samples.every(s=>![BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH,BIO_MOUNTAINS,BIO_HIDDEN_HIGHLANDS,BIO_HIDDEN_FOREST,BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(s.biome));
       // No interpenetrating dungeon stairs or old discoveries in this footprint.
       if(valid)for(let a=-3;a<=3&&valid;a++)for(let b=-3;b<=3&&valid;b++){
         const cx=(x>>4)+a,cz=(z>>4)+b;
@@ -11699,6 +11778,179 @@ const RagerMount={
 };
 
 /* LIFE_ACTORS_END */
+
+/* POLAR_ENVIRONMENT_BEGIN */
+/* Seeded hidden/polar geography companion. Terrain stays in the native Terrain
+   sampler; this system owns bounded presentation, persistent ice and commands. */
+class PolarIceberg extends RuntimeEntity {
+  constructor(data={}) {
+    super(data);this.restore(data);this.kind=this.kind||'medium';this.size=clamp(Number(data.size)||7,2,26);this.siteId=String(data.siteId||'manual').slice(0,80);
+    this.yaw=Number.isFinite(data.yaw)?data.yaw:0;this.vx=clamp(Number(data.vx)||0,-1.5,1.5);this.vz=clamp(Number(data.vz)||0,-1.5,1.5);this.vy=clamp(Number(data.vy)||0,-1,1);this.phase=Number.isFinite(data.phase)?data.phase:0;this.integrity=clamp(Number(data.integrity)||1,.1,1);this.age=Math.max(0,Number(data.age)||0);
+    this.w=Math.min(16,Math.max(1,this.size*.44));this.h=Math.min(48,this.size*2.2);this.solid=true;this.persistent=true;this.mesh=this.buildMesh();
+  }
+  buildMesh(){
+    const root=new THREE.Group(),ice=new THREE.MeshStandardMaterial({color:0xc6e5ed,roughness:.34,metalness:.015}),deep=new THREE.MeshStandardMaterial({color:0x507f99,roughness:.26,metalness:.04});
+    const top=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),ice);top.scale.set(this.size*.56,this.size*.20,this.size*.48);top.position.y=this.size*.04;top.castShadow=true;top.receiveShadow=true;root.add(top);
+    const keel=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),deep);keel.scale.set(this.size*.40,this.size*.83,this.size*.38);keel.position.y=-this.size*.77;keel.castShadow=true;keel.receiveShadow=true;root.add(keel);
+    if(this.kind==='tabular'){
+      const slab=new THREE.Mesh(new THREE.BoxGeometry(this.size*1.02,this.size*.11,this.size*.76),ice);slab.position.y=this.size*.13;slab.castShadow=true;root.add(slab);
+    }
+    root.rotation.y=this.yaw;return root;
+  }
+  bounds(){return [this.x-this.w,this.y-this.size*.12,this.z-this.w,this.x+this.w,this.y+this.size*.2,this.z+this.w];}
+  restore(d={}){
+    super.restore(d);
+    if(d.size!==undefined&&(!Number.isFinite(d.size)||d.size<2||d.size>26)||d.siteId!==undefined&&(typeof d.siteId!=='string'||d.siteId.length>80)||['vx','vy','vz','yaw','phase','integrity','age'].some(k=>d[k]!==undefined&&!Number.isFinite(d[k])))throw Error('Invalid saved polar ice fragment');
+    return this;
+  }
+  serialize(){return {x:this.x,y:this.y,z:this.z,size:this.size,kind:this.kind,siteId:this.siteId,yaw:this.yaw,vx:this.vx,vy:this.vy,vz:this.vz,phase:this.phase,integrity:this.integrity,age:this.age};}
+  update(dt){
+    if(!Game.running||!Game.ready||Game.paused||VoxelRuntime.dimensions.active!=='engine:overworld')return;
+    dt=clamp(dt,0,.05);const dx=this.x-player.x,dz=this.z-player.z,d2=dx*dx+dz*dz;
+    if(d2>900000){this.mesh.visible=false;return;}this.mesh.visible=true;if(d2>260000)return;
+    const wind=Environment.wind,current=Terrain.nRavine.noise2(this.x*.00031,this.z*.00031),targetX=wind.x*.052+Math.cos(current*Math.PI*2)*.07,targetZ=wind.y*.052+Math.sin(current*Math.PI*2)*.07;
+    this.vx=Motion.damp(this.vx,targetX,Math.max(.025,this.size*.012),dt);this.vz=Motion.damp(this.vz,targetZ,Math.max(.025,this.size*.012),dt);
+    this.x+=this.vx*dt;this.z+=this.vz*dt;const targetY=SEA_LEVEL+.84+Math.sin((this.age+this.phase)*.7)*.055;
+    this.vy=Motion.damp(this.vy,clamp((targetY-this.y)*.5,-.25,.25),1.4,dt);this.y+=this.vy*dt;
+    const surface=world.getBlock(floor(this.x),SEA_LEVEL,floor(this.z));
+    if(world.isLoaded(floor(this.x),floor(this.z))&&surface!==B.water&&surface!==B.ice){this.vx*=-.45;this.vz*=-.45;this.x-=this.vx*dt*2;this.z-=this.vz*dt*2;}
+    for(const other of PolarEnvironment.list())if(other!==this){const ox=this.x-other.x,oz=this.z-other.z,d=Math.hypot(ox,oz),minimum=(this.w+other.w)*.72;if(d>0&&d<minimum){const push=(minimum-d)*.35;this.vx+=ox/d*push;this.vz+=oz/d*push;}}
+    this.age+=dt;this.phase+=dt*(.32+Math.hypot(this.vx,this.vz)*.45);this.integrity=Math.max(.1,this.integrity-dt*.0000015);
+    this.mesh.rotation.set(Math.sin(this.phase*.42)*.018,this.yaw+Math.sin(this.phase*.17)*.012,Math.cos(this.phase*.37)*.016);
+  }
+  interact({action}){if(action!=='attack')return;PolarEnvironment.breakIceberg(this);}
+}
+
+const PolarEnvironment={
+  fractures:new Map(),clock:0,nextScan:2,nextWeatherEvent:180,eventSerial:0,motes:null,voices:new Set(),
+  list(){return [...VoxelRuntime.objects.records.keys()].filter(o=>o instanceof PolarIceberg);},
+  init(){
+    VoxelRuntime.classes.register('engine:PolarIceberg',PolarIceberg,{metadata:{native:true,persistent:true,floating:true}});
+    VoxelRuntime.registerSystem('engine:PolarEnvironment',this,{metadata:{native:true,persistentIce:true},save:()=>this.snapshot(),load:d=>this.restore(d)});
+    Events.on('tick',()=>this.tick());Events.on('blockBroken',(x,y,z,def)=>{if(def?.id===B.ice&&y===SEA_LEVEL)this.onPackIceBroken(x,z);});Events.on('worldReset',()=>this.reset());
+    this.initMotes();
+  },
+  initMotes(){
+    const count=144,pos=new Float32Array(count*3);this.moteOffsets=[];
+    for(let i=0;i<count;i++){const u=rng.next()*Math.PI*2,r=2+rng.next()*14,y=rng.range(-8,8),o=[Math.cos(u)*r,y,Math.sin(u)*r];this.moteOffsets.push(o);pos.set(o,i*3);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
+    const mat=new THREE.PointsMaterial({color:0x91c4d1,size:.085,transparent:true,opacity:0,depthWrite:false,sizeAttenuation:true,fog:true});this.motes=new THREE.Points(g,mat);this.motes.frustumCulled=false;this.motes.visible=false;Game.scene.add(this.motes);
+  },
+  activeRegion(x=player.x,z=player.z){return [BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(Terrain.sample(x,z).biome);},
+  currentWeather(x=player.x,z=player.z){
+    const bio=Terrain.sample(x,z).biome,polar=[BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(bio),wind=Environment.wind.length(),storm=Math.max(WorldAtmosphere.storm,Weather.coverage*.55);
+    if(!polar)return {region:'temperate',state:Weather.raining?'rain':'fair',wind,visibility:Game.scene?.fog?.far||0};
+    const state=storm>.86?'whiteout':Weather.amount>.35?'snow squall':wind>1.1?'blowing snow':Weather.coverage>.35?'overcast': 'clear intervals';
+    return {region:'antarctic',state,wind:Number(wind.toFixed(2)),snow:Weather.amount,storm:Number(storm.toFixed(2)),visibility:Game.scene?.fog?.far||0,icebergs:this.list().length,fractures:this.fractures.size};
+  },
+  tick(){
+    if(!Game.running||!Game.ready||Game.paused||VoxelRuntime.dimensions.active!=='engine:overworld')return;
+    const dt=TICK_DT;this.nextScan-=dt;
+    if(this.activeRegion()){
+      this.clock+=dt;
+      if(this.nextScan<=0){this.nextScan=5;this.scanIceSites();}
+      if(this.clock>=this.nextWeatherEvent){this.nextWeatherEvent=this.clock+150+new Rand(hashString(Terrain.seed+':polar-event:'+Math.floor(this.clock/150))).next()*180;this.weatherFracture();}
+    }else this.nextScan=Math.max(this.nextScan,1);
+  },
+  scanIceSites(){
+    if(this.list().length>=22||VoxelRuntime.objects.records.size>228)return;
+    const cx=floor(player.x/144),cz=floor(player.z/144),near=this.list().filter(o=>Math.hypot(o.x-player.x,o.z-player.z)<460).length;
+    if(near>=10)return;
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+      const gx=cx+dx,gz=cz+dz,r=new Rand(hashString(Terrain.seed+':polar-berg:'+gx+':'+gz)),siteId=gx+':'+gz;
+      if(!r.chance(.2)||this.fractures.has('berg:'+siteId)||this.list().some(o=>o.siteId===siteId))continue;
+      const x=gx*144+20+r.next()*104,z=gz*144+20+r.next()*104,s=Terrain.sample(x,z);
+      if(s.biome!==BIO_POLAR_OCEAN)continue;
+      const colX=floor(x),colZ=floor(z);if(!world.isLoaded(colX,colZ))continue;
+      if(![B.water,B.ice].includes(world.getBlock(colX,SEA_LEVEL,colZ)))continue;
+      const size=4+r.next()*17,kind=size>15?'tabular':size>9?'large':size>5?'medium':'small';
+      try{VoxelRuntime.objects.spawn('engine:PolarIceberg',{x:x+.5,y:SEA_LEVEL+.84,z:z+.5,size,kind,siteId,yaw:r.next()*Math.PI*2,phase:r.next()*12,integrity:1});}catch(_){return;}
+    }
+  },
+  onPackIceBroken(x,z){
+    if(!this.activeRegion(x,z)||Terrain.sample(x,z).biome!==BIO_POLAR_OCEAN)return;
+    const key='crack:'+floor(x/32)+':'+floor(z/32);if(this.fractures.has(key))return;
+    this.fractureShelf(x,z,'player');
+  },
+  weatherFracture(){
+    if(Math.max(WorldAtmosphere.storm,Weather.amount)<.82||new Rand(hashString(Terrain.seed+':storm-break:'+Math.floor(this.clock/150))).next()>.24)return;
+    const x=floor(player.x)+(new Rand(hashString(Terrain.seed+':storm-x:'+this.eventSerial)).next()-.5)*44,z=floor(player.z)+(new Rand(hashString(Terrain.seed+':storm-z:'+this.eventSerial)).next()-.5)*44;
+    if(!world.isLoaded(floor(x),floor(z))||Terrain.sample(x,z).biome!==BIO_POLAR_OCEAN)return;
+    this.fractureShelf(floor(x),floor(z),'storm');
+  },
+  fractureShelf(x,z,source='tide'){
+    if(this.fractures.size>=96||!world.isLoaded(x,z)||Terrain.sample(x,z).biome!==BIO_POLAR_OCEAN)return false;
+    const key='crack:'+floor(x/32)+':'+floor(z/32);if(this.fractures.has(key))return false;
+    const r=new Rand(hashString(Terrain.seed+':ice-fracture:'+key)),angle=r.next()*Math.PI*2,points=[];
+    for(let t=-13;t<=13;t++)for(let w=-1;w<=1;w++){
+      if(w!==0&&r.next()>.28)continue;const along=t*1.1,side=w*.9+(r.next()-.5)*.5,px=floor(x+Math.cos(angle)*along-Math.sin(angle)*side),pz=floor(z+Math.sin(angle)*along+Math.cos(angle)*side);
+      if(!world.isLoaded(px,pz)||world.getBlock(px,SEA_LEVEL,pz)!==B.ice)continue;
+      world.setBlock(px,SEA_LEVEL,pz,B.water);points.push([px+.5,pz+.5]);
+    }
+    if(points.length<3)return false;
+    this.fractures.set(key,{x,y:SEA_LEVEL,z,source,at:this.clock,cells:points.length});this.eventSerial++;
+    this.iceSound([x,SEA_LEVEL,z],source==='storm'?'distant':'crack');
+    if(VoxelRuntime.objects.records.size<242){
+      const count=Math.min(3,1+floor(points.length/12));for(let i=0;i<count;i++){const p=points[(i*7+3)%points.length],size=2.6+r.next()*3.4,id=key+':piece:'+i;
+        try{VoxelRuntime.objects.spawn('engine:PolarIceberg',{x:p[0],y:SEA_LEVEL+.84,z:p[1],size,kind:'fragment',siteId:id,yaw:r.next()*Math.PI*2,vx:Math.cos(angle)*(.03+r.next()*.08),vz:Math.sin(angle)*(.03+r.next()*.08),phase:r.next()*12});}catch(_){break;}}
+    }
+    return true;
+  },
+  breakIceberg(o){
+    if(!this.list().includes(o))return false;const children=o.size>5?2:0,angle=o.yaw;this.fractures.set('berg-fracture:'+o.siteId,{x:floor(o.x),y:SEA_LEVEL,z:floor(o.z),source:'impact',at:this.clock,cells:0});
+    if(children&&VoxelRuntime.objects.records.size<244)for(let i=0;i<children;i++){const a=angle+(i?1:-1)*.9,size=Math.max(2,o.size*.43),siteId=o.siteId+':fragment:'+i;try{VoxelRuntime.objects.spawn('engine:PolarIceberg',{x:o.x+Math.cos(a)*o.size*.24,y:SEA_LEVEL+.84,z:o.z+Math.sin(a)*o.size*.24,size,kind:'fragment',siteId,yaw:a,vx:o.vx+Math.cos(a)*.16,vz:o.vz+Math.sin(a)*.16,phase:o.phase+i});}catch(_){break;}}
+    this.iceSound([o.x,o.y,o.z],'crack');VoxelRuntime.objects.destroy(o);return true;
+  },
+  iceSound(pos,kind='crack'){
+    const c=AudioSystem.ctx;if(!c||c.state!=='running'||!AudioSystem.noise||this.voices.size>=3||Settings.value.ambientVolume<=0)return;
+    const dx=pos[0]-player.x,dy=pos[1]-player.y,dz=pos[2]-player.z,d=Math.hypot(dx,dy,dz);if(d>1800)return;
+    try{const t=c.currentTime,source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain(),pan=c.createStereoPanner?.();source.buffer=AudioSystem.noise;source.playbackRate.value=kind==='distant'?.19:.31;filter.type='lowpass';filter.frequency.setValueAtTime(kind==='distant'?150:390,t);filter.frequency.exponentialRampToValueAtTime(70,t+2.5);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime((kind==='distant'?.055:.075)*Math.max(0,1-d/1900),t+.08);gain.gain.exponentialRampToValueAtTime(.0001,t+3.1);source.connect(filter);filter.connect(gain);if(pan){pan.pan.value=clamp((dx*Math.cos(player.yaw)-dz*Math.sin(player.yaw))/Math.max(1,d),-1,1);gain.connect(pan);pan.connect(AudioSystem.ambient);}else gain.connect(AudioSystem.ambient);this.voices.add(source);source.onended=()=>{this.voices.delete(source);source.disconnect();filter.disconnect();gain.disconnect();pan?.disconnect();};source.start(t);source.stop(t+3.2);}catch(_){/* optional browser audio */}
+  },
+  async travel(x,z,y,description){
+    if(Survey.busy)throw Error('Another destination is being prepared.');Survey.busy=true;const token=++Survey.serial,epoch=world.epoch;
+    Survey.pending=(async()=>{try{await Survey.warm(x,z,token,epoch);if(token!==Survey.serial||epoch!==world.epoch)throw Error('Travel cancelled by world change.');
+      const px=floor(x),pz=floor(z),landing=world.getHeight(px,pz)+.05;
+      Object.assign(player,{x:px+.5,y:Math.max(y,landing),z:pz+.5,vx:0,vy:0,vz:0,fallStart:Math.max(y,landing),visualStep:0,onGround:false,inWater:false,headInWater:false});Avatar.resetMotion();ChunkManager.needsScan=true;Survey.sync();return description+' · '+px+' / '+floor(player.y)+' / '+pz+'.';
+      }catch(e){HUD.message(e.message);Chat.add('error',e.message);return false;}finally{Survey.pending=null;Survey.busy=false;}})();return 'Preparing environmental destination…';
+  },
+  hiddenHighlands(){
+    if(!Terrain.hiddenRegion||Terrain.worldType==='flat')throw Error('Hidden Highlands require an infinite world.');const r=Terrain.hiddenRegion,x=floor(r.cx+Math.cos(r.gate)*(r.outer-280)),z=floor(r.cz+Math.sin(r.gate)*(r.outer-280)),s=Terrain.sample(x,z);return this.travel(x,z,s.h+1,'Hidden Highlands exterior forest passage');
+  },
+  antarctic(){
+    if(!Terrain.antarcticRegion||Terrain.worldType==='flat')throw Error('Antarctic requires an infinite world.');const r=Terrain.antarcticRegion;let best=null,score=Infinity;
+    for(let i=0;i<24;i++){const a=r.phase+i*Math.PI*2/24;for(const offset of [300,700,1200,1900]){const x=floor(r.cx+Math.cos(a)*(r.radius-offset)),z=floor(r.cz+Math.sin(a)*(r.radius-offset)),s=Terrain.sample(x,z);if(s.biome!==BIO_ANTARCTIC)continue;const edge=Terrain.antarcticAt(x,z)?.landDistance??0,cost=Math.abs(edge-180)+Math.abs(i-5)*.05;if(cost<score){score=cost;best={x,z,y:s.h+2};}}}
+    if(!best)throw Error('The seeded Antarctic coastline could not be sampled.');return this.travel(best.x,best.z,best.y,'Antarctic coastline');
+  },
+  info(){
+    const x=floor(player.x),z=floor(player.z),s=Terrain.sample(x,z),w=this.currentWeather(x,z),depth=WorldAtmosphere.isSubmerged(Game.camera.position)?WorldAtmosphere.waterDepth(Game.camera.position.x,Game.camera.position.y,Game.camera.position.z):0;
+    return 'Biome '+BIOMES[s.biome].name+' · weather '+w.state+' · wind '+w.wind.toFixed(2)+' · fog '+(Game.scene.fog.far||0).toFixed(0)+' blocks · underwater depth '+depth.toFixed(0)+' · sea ice fractures '+this.fractures.size+' · drift ice '+this.list().length+'.';
+  },
+  oceanVisual(){
+    const c=Game.camera.position,under=WorldAtmosphere.isSubmerged(c),depth=under?WorldAtmosphere.waterDepth(c.x,c.y,c.z):Math.max(0,SEA_LEVEL+1-Terrain.heightAt(c.x,c.z)),bio=Terrain.sample(c.x,c.z).biome;
+    const wave=clamp(Environment.wind.length()*.38+Weather.amount*.25+WorldAtmosphere.storm*.2,0,1);
+    return 'Water diagnostics · biome '+BIOMES[bio].name+' · '+(under?'underwater':'above surface')+' · estimated water column '+depth.toFixed(0)+' blocks · visibility '+Game.scene.fog.far.toFixed(1)+' blocks · quality '+Settings.value.waterQuality+'/2 · refraction '+(Settings.value.refraction&&Mesher.advanced?'active':'off or unsupported')+' · wind '+Environment.wind.length().toFixed(2)+' · wave force '+wave.toFixed(2)+' · underwater motes '+(this.motes?.visible?'active':'inactive')+'.';
+  },
+  command(args){
+    if(!args.length)return this.antarctic();
+    if(args.length===1&&args[0]==='weather'){const w=this.currentWeather();return 'Antarctic weather · '+w.state+' · wind '+w.wind+' · snow '+Math.round(w.snow*100)+'% · visibility '+w.visibility.toFixed(0)+' blocks · drift ice '+w.icebergs+' · fractured sites '+w.fractures+'.';}
+    if(args.length===1&&args[0]==='ice'){const list=this.list().filter(o=>Math.hypot(o.x-player.x,o.z-player.z)<900);return 'Polar ice · '+list.length+' nearby persistent fragments · '+list.map(o=>o.kind+' '+o.size.toFixed(0)+'m drifting '+Math.hypot(o.vx,o.vz).toFixed(2)+'m/s').slice(0,6).join(' · ')+' · '+this.fractures.size+' saved fracture records.';}
+    throw Error('Use /antarctic, /antarctic weather or /antarctic ice.');
+  },
+  snapshot(){return {version:1,clock:this.clock,nextWeatherEvent:this.nextWeatherEvent,eventSerial:this.eventSerial,fractures:[...this.fractures.entries()].slice(-96)};},
+  validate(d){if(!d||d.version!==1||!Number.isFinite(d.clock)||d.clock<0||d.clock>1e9||!Number.isFinite(d.nextWeatherEvent)||d.nextWeatherEvent<0||!Number.isInteger(d.eventSerial)||d.eventSerial<0||!Array.isArray(d.fractures)||d.fractures.length>96)throw Error('Invalid Antarctic simulation save');for(const [k,v]of d.fractures)if(typeof k!=='string'||k.length>100||!v||![v.x,v.y,v.z,v.at,v.cells].every(Number.isFinite)||Math.abs(v.x)>523990||Math.abs(v.z)>523990||v.cells<0||v.cells>128||typeof v.source!=='string')throw Error('Invalid saved ice-fracture record');},
+  restore(d){this.validate(d);this.clock=d.clock;this.nextWeatherEvent=d.nextWeatherEvent;this.eventSerial=d.eventSerial;this.fractures=new Map(d.fractures);},
+  reset(){this.clock=0;this.nextWeatherEvent=180;this.eventSerial=0;this.fractures.clear();this.nextScan=2;},
+  updatePresentation(dt){
+    if(!this.motes)return;const c=Game.camera.position,under=Game.running&&Game.ready&&WorldAtmosphere.isSubmerged(c),sample=under?Terrain.sample(c.x,c.z):null;
+    this.motes.visible=!!under;if(!under)return;this.motes.position.copy(c);this.motes.rotation.set(0,Graphics.time*.006,0);
+    const depth=WorldAtmosphere.waterDepth(c.x,c.y,c.z),biome=sample.biome,polar=[BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(biome),quality=Settings.value.waterQuality;
+    this.motes.material.opacity=quality===0?0:clamp((.08+Math.min(depth,1200)/2400+(polar?.12:0))*Settings.value.fogQuality*.8,.025,.24);
+    this.motes.material.color.set(polar?'#b9d8e4':depth>500?'#668fa5':'#9bc5cb');this.motes.material.size=depth>500?.11:.075;
+    const a=this.motes.geometry.attributes.position;for(let i=0;i<this.moteOffsets.length;i++){const o=this.moteOffsets[i],t=Graphics.time*.12+i*.71;a.setXYZ(i,o[0]+Math.sin(t)*.4,o[1]+Math.cos(t*.7)*.35,o[2]+Math.sin(t*.83)*.4);}a.needsUpdate=true;
+  }
+};
+
+/* POLAR_ENVIRONMENT_END */
 
 /* LIFE_TOWNS_BEGIN */
 /* Persistent per-world society state; nearby actors use the native object manager.

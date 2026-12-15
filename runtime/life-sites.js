@@ -42,7 +42,7 @@ const LifeSites={
       const x=rx*768+176+r.int(400),z=rz*768+176+r.int(400),kind=r.chance(.65)?'life_town':'bandit_outpost';
       const samples=[];for(let a=-42;a<=42;a+=14)for(let b=-42;b<=42;b+=14)samples.push(Terrain.sample(x+a,z+b));
       const low=Math.min(...samples.map(s=>s.h)),high=Math.max(...samples.map(s=>s.h));
-      let valid=low>=SEA_LEVEL+1&&high<=99&&high-low<=5&&samples.every(s=>![BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH,BIO_MOUNTAINS].includes(s.biome));
+      let valid=low>=SEA_LEVEL+1&&high<=99&&high-low<=5&&samples.every(s=>![BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH,BIO_MARSH,BIO_MOUNTAINS,BIO_HIDDEN_HIGHLANDS,BIO_HIDDEN_FOREST,BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(s.biome));
       // No interpenetrating dungeon stairs or old discoveries in this footprint.
       if(valid)for(let a=-3;a<=3&&valid;a++)for(let b=-3;b<=3&&valid;b++){
         const cx=(x>>4)+a,cz=(z>>4)+b;

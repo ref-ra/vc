@@ -15,6 +15,7 @@ const Structures = {
     return rows;
   },
   biomeAllows(kind,biome){
+    if([BIO_HIDDEN_HIGHLANDS,BIO_HIDDEN_FOREST,BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(biome))return false;
     if(kind==='shipwreck')return [BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(biome);
     if([BIO_OCEAN,BIO_DEEP_OCEAN,BIO_TRENCH].includes(biome))return false;
     if(['obelisk','desert_temple','caravanserai'].includes(kind))return [BIO_DESERT,BIO_BADLANDS].includes(biome);
@@ -25,7 +26,8 @@ const Structures = {
   },
   decorate(c,cols){
     if(Game.worldInfo?.rules?.structures===false||VoxelRuntime.dimensions.active!=='engine:overworld')return false;
-    const site=this.candidate(Terrain.seed,c.cx,c.cz);if(!site)return false;const r=new Rand(site.seed);
+    const site=this.candidate(Terrain.seed,c.cx,c.cz);if(!site)return false;const r=new Rand(site.seed),region=Terrain.sample(c.cx*16+8,c.cz*16+8).biome;
+    if([BIO_HIDDEN_HIGHLANDS,BIO_HIDDEN_FOREST,BIO_ANTARCTIC,BIO_POLAR_OCEAN].includes(region))return false;
     if(site.kind==='dungeon')return Terrain.placeDungeon(c,r)===true;
     if(site.kind==='portal'){const built=Terrain.placeRuinedPortal(c,cols,r)===true;if(built)c.discovery={kind:'portal',x:c.cx*16+8,y:Math.max(...cols.map(s=>s.h))+1,z:c.cz*16+8};return built;}
     const samples=[];for(let x=2;x<=14;x++)for(let z=2;z<=14;z++)samples.push(cols[x*16+z]);

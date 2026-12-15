@@ -87,9 +87,10 @@ const WorldAtmosphere = {
     // Hiding it is essential: changing clearColor alone leaves sky in mesh gaps.
     Sky.group.visible=!submerged;
     if(submerged){
-      const depth=this.waterDepth(c.x,c.y,c.z),bio=BIOMES[world.getBiome(floor(c.x),floor(c.z))];
-      const tint=this.oceanTint.set(bio.water),light=(.08+.42*Sky.skyBright)*DeepOcean.lightFactor(depth);
-      Sky.fogColor.copy(tint).multiplyScalar(light);Game.scene.fog.color.copy(Sky.fogColor);Game.scene.fog.near=2;Game.scene.fog.far=38-12*smoothstep(1000,1950,depth);Game.renderer.setClearColor(Sky.fogColor);
+      const depth=this.waterDepth(c.x,c.y,c.z),waterBiome=world.getBiome(floor(c.x),floor(c.z)),bio=BIOMES[waterBiome];
+      const visibility=waterBiome===BIO_TRENCH?22:waterBiome===BIO_POLAR_OCEAN?30:waterBiome===BIO_DEEP_OCEAN?36:[BIO_BEACH,BIO_MARSH].includes(waterBiome)?31:42;
+      const tint=this.oceanTint.set(bio.water),light=(.08+.42*Sky.skyBright)*DeepOcean.lightFactor(depth)*(1-Weather.coverage*.18);
+      Sky.fogColor.copy(tint).multiplyScalar(light);Game.scene.fog.color.copy(Sky.fogColor);Game.scene.fog.near=2;Game.scene.fog.far=visibility-12*smoothstep(1000,1950,depth);Game.renderer.setClearColor(Sky.fogColor);
     }
     if(this.flash>0&&!Avatar.reducedMotion){Sky.dome.material.uniforms.hor.value.lerp(this.skyTint,Math.min(.3,this.flash));}
   },

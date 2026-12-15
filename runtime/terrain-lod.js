@@ -69,8 +69,8 @@ const TerrainLOD={
       const begin=builder.index.n;
       for(let x=cx*16;x<(cx+1)*16;x+=step)for(let z=cz*16;z<(cz+1)*16;z+=step){
         const a=point(x,z),b=point(x+step,z),c=point(x+step,z+step),d=point(x,z+step),bio=BIOMES[a.bio];
-        const water=a.y<=SEA_LEVEL+1,ice=water&&a.bio===BIO_SNOWY;
-        let id=water?(ice?B.ice:B.water):a.bio===BIO_BADLANDS?B.sandstone:[BIO_DESERT,BIO_BEACH].includes(a.bio)?B.sand:a.bio===BIO_MOUNTAINS?(a.y>93?B.snow:B.stone):a.bio===BIO_SNOWY?B.snow:B.grass_block;
+        const water=a.y<=SEA_LEVEL+1,ice=water&&[BIO_SNOWY,BIO_POLAR_OCEAN].includes(a.bio);
+        let id=water?(ice?B.ice:B.water):a.bio===BIO_ANTARCTIC?B.snow:a.bio===BIO_BADLANDS?B.sandstone:[BIO_DESERT,BIO_BEACH].includes(a.bio)?B.sand:a.bio===BIO_MOUNTAINS?(a.y>93?B.snow:B.stone):a.bio===BIO_SNOWY?B.snow:B.grass_block;
         const def=Blocks.byId[id],tile=def.tiles[FACE_PY],tint=Mesher.tintFor(def,FACE_PY,bio);
         quad([[x,d.y,z+step],[x+step,c.y,z+step],[x+step,b.y,z],[x,a.y,z]],tile,tint);
         // Skirts bridge mixed-resolution and native/LOD boundaries, without
